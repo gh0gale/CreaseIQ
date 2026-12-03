@@ -34,3 +34,13 @@ Append one entry per meaningful task. Newest last.
 - **Changes:** `CLAUDE.md` and `.claude/rules/testing-and-qa.md` now say no per-task coverage targets apply, and that precedence over global config cannot be strictly verified. Approval recorded as D-008; `status.md` and KI-009 updated.
 - **Checks:** `git check-ignore` on all docs, rules, skills, agents, context and log Markdown files: none ignored, so `.gitignore` is unchanged. Git author identity already configured.
 - **Status:** Complete. Initial local commit created; no remote.
+
+---
+
+## 2026-12-03 — P1: Functional requirements and showcase scope integration
+
+- **Objective:** Integrate approved P1 documents into project context. Documentation only.
+- **Read:** `docs/functional_requirements.md`, `docs/showcase_requirements.md`, `docs/data_requirements.md` in full, alongside the three existing docs. All six docs preserved unchanged.
+- **Changes:** `CLAUDE.md` (deliverable, new source docs, state); `context/project-context.md` (showcase, F1–F6, phases); `context/decisions.md` (D-009 to D-019; pending list regrouped by P2–P6; P-007, P-009, P-010, P-011 closed; P-014 to P-020 opened); `context/status.md`; `context/known-issues.md` (KI-001/005/006/010 partial, KI-002/004 resolved, KI-011 added); `rules/product-scope.md` (showcase scope, F1–F6, secondary handling); `rules/data-integrity.md` (replay leakage cutoff, cached AI labelling).
+- **Checks:** Lightweight link/path and ID cross-reference check (see `validation-log.md`).
+- **Status:** Complete. Not committed.

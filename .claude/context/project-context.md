@@ -1,6 +1,6 @@
 # Project Context
 
-Condensed reference. The documents in `docs/` remain the source of truth; if this file disagrees with them, the docs win.
+Condensed reference. The documents in `docs/` remain the source of truth; if this file disagrees with them, the docs win. For deliverable scope, `showcase_requirements.md` overrides production infrastructure implied by older docs (D-018).
 
 ## Assignment
 
@@ -20,9 +20,34 @@ Primary: fans who care but cannot or will not follow every ball (busy, player-fo
 
 ## Product
 
-Personalised AI Cricket Companion — **user context + live match context + historical context**, delivered proactively. Pillars: Track, Understand, Analyse. Mobile-first; sections For You / Matches / Watchlist / Profile; modes: watching live, checking occasionally, unable to watch.
+Personalised AI Cricket Companion — **user context + live match context + historical context**, delivered proactively. Pillars: Track, Understand, Analyse. Fan companion sections: For You / Matches / Watchlist / Profile.
 
-## Approved features (`docs/proposed_solution.md` §3)
+## Deliverable (P1, D-010)
+
+A **deployed interactive product showcase**, not a production app. **Simulate the match, not the intelligence:** real historical IPL deliveries are replayed; analytics, evidence, personalisation and grounded AI genuinely run. Detail: `docs/showcase_requirements.md`.
+
+- Two layers: evaluator-facing website (overview, persona/experience selection, replay controls, comparisons, Behind the Intelligence) and fan-facing companion in a device frame (For You, Matches, Watchlist, Profile), usable full-screen and responsive.
+- Personas: Aarav (analytical, Bumrah + Kohli, advanced, detailed alerts), Rajesh (Mumbai Indians, simple, minimal alerts), Neha (Jadeja, balanced), Custom. Preferences only, never scripted outputs.
+- Signature demos: Traditional vs intelligent; Same Match, Different Fans; simulated absence + catch-up.
+- Replay controls: play/pause, speed, step/seek, significant-moment navigation, restart. Forward seek offers catch-up; backward seek removes future content.
+- Excluded for the deliverable: production auth/accounts, real push, live API, video, full fantasy integration, multi-sport, production-scale infra. Session state and in-app notifications suffice.
+
+## Functional modules (P1, D-009 — `docs/functional_requirements.md`)
+
+| Module | Scope |
+|---|---|
+| F1 Tracking and preferences | Player/team follows, temporary watchlist, interests, depth (Simple/Balanced/Advanced), alerts (Minimal/Balanced/Detailed/Silent), NL setup (secondary) |
+| F2 Event intelligence | Lifecycle, involvement, performance, critical situations, significance vs relevance, smart in-app notifications, grouping/dedup |
+| F3 Match intelligence | State, benchmarks, first innings vs chase, resources, progression, comparable states, outlook |
+| F4 Situational player intelligence | Bowling, batting, matchup, opposition/venue, pressure, adaptive matching, evidence |
+| F5 Personalised intelligence feed | Selection, ranking, grouping, grounded AI, depth, lifecycle, transparency |
+| F6 Catch-up and summaries | Per-persona per-match last-seen, missed events, context changes, player summaries, timeline |
+
+Data needs (logical, no provider chosen): `docs/data_requirements.md`.
+
+Phases (D-015): overs 1–6 powerplay, 7–15 middle, 16–20 death; over 20 final.
+
+## Original feature list (`docs/proposed_solution.md` §3)
 
 | # | Feature | Tier |
 |---|---|---|
