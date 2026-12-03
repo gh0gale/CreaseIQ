@@ -7,6 +7,8 @@ import datetime as dt
 import json
 import re
 
+from engine.conventions import classify_dismissal
+
 COMPETITIONS = {
     "ipl": dict(name="Indian Premier League", format="t20", team_type="club", scheduled_overs=20,
                 source_archive="ipl_json.zip"),
@@ -25,10 +27,6 @@ TEAM_RENAMES = {
     "Rising Pune Supergiants": "Rising Pune Supergiant",
 }
 
-BOWLER_CREDITED = {"bowled", "caught", "caught and bowled", "lbw", "stumped", "hit wicket"}
-NOT_BATTER_DISMISSAL = {"retired hurt", "retired not out"}
-
-
 def team_id(source_name: str) -> str:
     canonical = TEAM_RENAMES.get(source_name, source_name)
     return re.sub(r"[^a-z0-9]+", "-", canonical.lower()).strip("-")
@@ -42,8 +40,27 @@ def _date(s: str | None) -> dt.date | None:
     return dt.date.fromisoformat(s) if s else None
 
 
-def replay_ineligibility(info: dict, innings: list[dict], std_overs: int, first_innings: tuple[int, int]) -> list[str]:
-    """Standard replay filter (data_feasibility_report.md section 3.3)."""
+def source_inconsistent(info: dict, regulation: list[dict], totals: list[tuple[int, int]], std_overs: int) -> bool:
+    """Recorded target or result margin disagrees with the recorded deliveries (M2; e.g. T20I 1457218, KI-015).
+
+    totals = [(runs incl. penalty runs, batter dismissals)] per regulation innings.
+    """
+    out = info.get("outcome", {})
+    if len(totals) != 2 or out.get("method") or out.get("result"):
+        return False
+    (r1, _), (r2, w2) = totals
+    tgt = regulation[1].get("target", {})
+    if tgt.get("runs") is not None and tgt.get("overs") == std_overs and tgt["runs"] != r1 + 1:
+        return True
+    by, winner = out.get("by", {}), out.get("winner")
+    if winner == regulation[0]["team"] and by.get("runs") is not None and by["runs"] != r1 - r2:
+        return True
+    return winner == regulation[1]["team"] and by.get("wickets") is not None and by["wickets"] != 10 - w2
+
+
+def replay_ineligibility(info: dict, innings: list[dict], std_overs: int, first_innings: tuple[int, int],
+                         totals: list[tuple[int, int]] | None = None) -> list[str]:
+    """Standard replay filter (data_feasibility_report.md section 3.3), plus the M2 source-consistency check."""
     out = info.get("outcome", {})
     reasons = []
     if info.get("overs") != std_overs:
@@ -69,6 +86,8 @@ def replay_ineligibility(info: dict, innings: list[dict], std_overs: int, first_
     legal, falls = first_innings
     if regulation and legal < std_overs * 6 and falls < 10 and "revised_target_overs" not in reasons:
         reasons.append("first_innings_short")
+    if totals is not None and source_inconsistent(info, regulation, totals, std_overs):
+        reasons.append("source_inconsistency")
     return reasons
 
 
@@ -109,6 +128,7 @@ def normalise_match(match_id: str, comp: str, d: dict, source_file: str) -> dict
 
     innings = d.get("innings", [])
     first_innings = (0, 0)
+    totals: list[tuple[int, int]] = []  # regulation innings (runs incl. penalties, batter dismissals)
     for n, inn in enumerate(innings, start=1):
         bat = inn["team"]
         bowl = next((t for t in teams if t != bat), bat)
@@ -124,13 +144,14 @@ def normalise_match(match_id: str, comp: str, d: dict, source_file: str) -> dict
         for s, pp in enumerate(inn.get("powerplays", []), start=1):
             rows["powerplays"].append(dict(match_id=match_id, innings_number=n, seq=s, from_over=float(pp["from"]),
                                            to_over=float(pp["to"]), type=pp.get("type", "")))
-        seq = legal_count = falls = 0
+        seq = legal_count = falls = runs_total = 0
         for ov in inn.get("overs", []):
             for b, dl in enumerate(ov["deliveries"], start=1):
                 seq += 1
                 ex, runs = dl.get("extras", {}), dl["runs"]
                 is_legal = not ex.get("wides") and not ex.get("noballs")
                 legal_count += is_legal
+                runs_total += runs["total"]
                 wk = dl.get("wickets", [])
                 repl = dl.get("replacements", {})
                 rows["deliveries"].append(dict(
@@ -144,14 +165,14 @@ def normalise_match(match_id: str, comp: str, d: dict, source_file: str) -> dict
                     has_replacement=bool(repl)))
                 for wi, w in enumerate(wk, start=1):
                     fielders = w.get("fielders", [])
+                    credited, batter_dismissal = classify_dismissal(w["kind"])
                     rows["dismissals"].append(dict(
                         match_id=match_id, innings_number=n, delivery_seq=seq, wicket_index=wi,
                         player_out_id=pid(w["player_out"]), kind=w["kind"],
-                        bowler_credited=w["kind"] in BOWLER_CREDITED,
-                        is_batter_dismissal=w["kind"] not in NOT_BATTER_DISMISSAL,
+                        bowler_credited=credited, is_batter_dismissal=batter_dismissal,
                         fielder_ids=[pid(f["name"]) for f in fielders if f.get("name") in people],
                         fielders_json=json.dumps(fielders) if fielders else None))
-                    falls += w["kind"] not in NOT_BATTER_DISMISSAL
+                    falls += batter_dismissal
                 rs = 0
                 for rtype in ("match", "role"):
                     for r in repl.get(rtype, []):
@@ -164,9 +185,11 @@ def normalise_match(match_id: str, comp: str, d: dict, source_file: str) -> dict
                             role=r.get("role"), reason=r.get("reason")))
         if n == 1:
             first_innings = (legal_count, falls)
+        if not inn.get("super_over"):
+            totals.append((runs_total + (pen.get("pre") or 0) + (pen.get("post") or 0), falls))
 
     std = COMPETITIONS[comp]["scheduled_overs"]
-    reasons = replay_ineligibility(info, innings, std, first_innings)
+    reasons = replay_ineligibility(info, innings, std, first_innings, totals)
     ev, out, toss, dates = info.get("event", {}), info.get("outcome", {}), info.get("toss", {}), info["dates"]
     by = out.get("by", {})
     rows["matches"].append(dict(

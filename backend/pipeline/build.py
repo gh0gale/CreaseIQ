@@ -23,8 +23,11 @@ import duckdb
 from pipeline.normalise import COMPETITIONS, TEAM_RENAMES, canonical_team_name, normalise_match, team_id
 from pipeline.sources import BUILDS_DIR, MATCH_ARCHIVES, read_lock, snapshot_dir, verify_snapshot
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 3  # 2: derived analytical tables (derive.sql, M2); 3: team_dot + explicit dismissal allowlists (M3)
 SCHEMA_SQL = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
+DERIVE_SQL = Path(__file__).with_name("derive.sql").read_text(encoding="utf-8")
+DERIVED_TABLES = ("delivery_context", "over_summaries", "batting_innings", "bowling_innings", "phase_aggregates",
+                  "player_appearances")
 FACT_TABLES = ("matches", "match_outcomes", "match_players", "innings", "powerplays", "deliveries", "dismissals",
                "replacements")
 _CONVERTER = duckdb.connect()  # in-memory engine for NDJSON -> Parquet conversion
@@ -141,7 +144,10 @@ def load_duckdb(db: Path, pq: Path, info: dict) -> dict:
              *FACT_TABLES]
     for t in order:  # PRIMARY KEY constraints reject duplicate ingestion
         con.execute(f"INSERT INTO {t} BY NAME SELECT * FROM read_parquet('{(pq / t).as_posix()}/*.parquet')")
-    counts = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in order}
+    t0 = time.perf_counter()
+    con.execute(DERIVE_SQL)
+    derive_seconds = round(time.perf_counter() - t0, 1)
+    counts = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in (*order, *DERIVED_TABLES)}
     checks = {
         "deliveries_without_match": "SELECT count(*) FROM deliveries d ANTI JOIN matches m USING (match_id)",
         "matches_without_deliveries": "SELECT count(*) FROM matches m ANTI JOIN deliveries d USING (match_id)",
@@ -154,7 +160,7 @@ def load_duckdb(db: Path, pq: Path, info: dict) -> dict:
                             "OR team2_id NOT IN (SELECT team_id FROM teams)",
     }
     quality = {k: con.execute(q).fetchone()[0] for k, q in checks.items()}
-    info = {**info, "counts": counts, "quality_checks": quality}
+    info = {**info, "counts": counts, "quality_checks": quality, "derive_seconds": derive_seconds}
     con.executemany("INSERT INTO dataset_info VALUES (?, ?)", [(k, json.dumps(v)) for k, v in info.items()])
     con.execute("CHECKPOINT")
     con.close()

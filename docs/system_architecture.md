@@ -17,7 +17,8 @@ Browser (Next.js app)
 FastAPI backend (Python)
   ├─ app/          HTTP layer: health, catalogue, dataset info; later replay and intelligence routes
   ├─ pipeline/     acquire → normalise → build (offline, CLI)
-  └─ (M2+)         engine/ (I1–I2), context/ (I3–I4), intelligence/ (I5–I6), feed/ (I7), ai/ (I8)
+  ├─ engine/       I1–I2 (M2): format config, scoring conventions, state reducer, stateless replay, consistency check
+  └─ (M3+)         context/ (I3–I4), intelligence/ (I5–I6), feed/ (I7), ai/ (I8)
   │  read-only
   ▼
 data/builds/<build_version>/cricket.duckdb  (built from the Parquet files in the same directory)
@@ -34,6 +35,44 @@ data/builds/<build_version>/cricket.duckdb  (built from the Parquet files in the
   - a new build is assembled in a temporary directory and then renamed into place.
 - **Normalised facts and derived observations are kept separate.** M1 stores only normalised source facts. Derived analytical observations, such as per-innings checkpoints, are added from M2 as separate tables or views. They are computed on demand, not precomputed for every combination.
 - **The AI adapter is provider-independent.** It arrives in M6 and keeps the provider behind an interface. No secrets are kept in code or documentation.
+
+## Replay and derived data (M2, concrete)
+
+- **Event timeline.** Each replay-eligible match is a fixed event sequence with stable ids: `start`, `i{n}-start`, `i{n}-b{seq}-stage` (participants confirmed), `i{n}-b{seq}` (result), `i{n}-end`, `end` (outcome). A position is an index into that sequence.
+- **Stateless replay.** The server keeps no sessions. Each request replays events 0..position through one reducer (`engine/state.py`), so sequential play, seeking, stepping back and restarting give identical states. Per-match source data is loaded once and kept in a small LRU cache (64 matches). The browser holds the position and controls playback timing.
+- **Temporal boundary.** The reducer reads only events up to the position; `match_outcomes` is read only by the final `end` event. The full match record is never sent to the browser.
+- **Derived tables** (`pipeline/derive.sql`, built offline into the same DuckDB): `delivery_context` (before-delivery context and classification flags), `over_summaries` (over-level observations and end-of-over checkpoints), `batting_innings` (with batting-entry context), `bowling_innings`, `phase_aggregates`, `player_appearances` (inferred starters and recorded substitutes). Super overs are excluded. Measured: 2.5 s to derive; schema version 2 build is 182 MB on disk (DuckDB 165 MB; `delivery_context` ≈ 50 MB, the other derived tables ≈ 10 MB).
+- **Two implementations, one definition.** The Python engine (replay) and the SQL (bulk observations) implement the same conventions; `python -m engine.consistency` compares them across all matches.
+
+## Historical analytical engine (M3, concrete)
+
+The engine lives in `backend/history/`. It runs DuckDB queries over the derived tables.
+
+| Module | Role |
+|---|---|
+| `policy.py` | Versioned thresholds, bands, eras, Full Member dates and data-quality exclusions |
+| `scope.py` | The single `hm` CTE of eligible historical matches. It applies the cutoff (`end_date < replay start date`), the format, the competition, the exclusion of the replay match, the per-metric data-quality exclusions, and the optional venue, era and opposition-class filters. Pooling ODI with T20 raises an error |
+| `metrics.py` | The metric registry: observation SQL, summed fields and validated parameters |
+| `evaluate.py` | Per-competition and combined aggregates in one `GROUPING SETS` query; reliability tiers; Wilson intervals; distributions; the evidence record; paginated source matches |
+| `matching.py` | Builds the typed context from the backend replay state; defines the per-analysis candidate ladders; applies the deterministic selection |
+| `service.py` | The bounded in-process LRU evidence cache (2,048 entries); evidence lookup by id; player-name resolution |
+
+**Rules:**
+- All SQL is parameterised with named parameters. There is no user SQL, and user text never reaches the SQL text.
+- `match_outcomes` is read only for historical matches that are strictly before the cutoff.
+- The evidence id is a hash of: the dataset version, the metric id and version, the policy version, the scope (cutoff, replay match, competitions, filters and exclusions) and the parameters. A change to any of them changes the id, and the cache is keyed by that id. There is no Redis.
+- **Schema version 3:** `delivery_context.team_dot` was added, and dismissal kinds are classified by explicit allowlist.
+
+**Measured (local, warm OS cache):**
+
+| Measure | Value |
+|---|---|
+| Single evidence query | 11–50 ms |
+| Full replay-position analysis (8–10 analyses, 14–35 candidates), new position | median 351 ms, p90 415 ms, max 474 ms |
+| Same analysis, cached | 4–7 ms |
+| Evidence entry | about 2.4 KB serialised |
+| Process memory after 22 analyses (519 cached entries) | 251 MB (peak 301 MB), of which 95 MB is after startup |
+| New storage | none (the build is unchanged in size at 181.6 MB) |
 
 ## Technology (versions locked)
 
@@ -64,7 +103,7 @@ These are not installed yet. Each will be added in the milestone that first need
 
 | Item | Deviation | Reason |
 |---|---|---|
-| Polars | Not used | `polars` 2.2.0 hung on import on this Windows/Python 3.14 machine (it blocked for minutes). DuckDB alone handles NDJSON-to-Parquet conversion and every query. "Polars where useful" can be revisited if a later need arises. |
+| Polars | Not used (approved, P-026 closed) | `polars` 2.2.0 hung on import on this Windows/Python 3.14 machine (it blocked for minutes). DuckDB alone handles NDJSON-to-Parquet conversion and every query. "Polars where useful" can be revisited if a later need arises. |
 | `.venv` launchers | Run as `python -m pytest` and `python -m uvicorn` | Windows Application Control blocks the `.venv\Scripts\*.exe` launchers on this machine. |
 | shadcn/ui, Lucide, Zustand, Recharts | Deferred (see above) | They are not needed for the M1 development interface. |
 

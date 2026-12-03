@@ -78,3 +78,31 @@ Append one entry per meaningful task. Newest last.
 - **M1.6:** `frontend/src/app/dev-console.tsx`, `src/lib/api.ts`: readiness/dataset panel, catalogue with competition filters, replay-only toggle, search and pagination, match metadata (result hidden), player and team search.
 - **Deviations:** Polars removed (hangs on import here; P-026); shadcn/ui, Lucide, Zustand, Recharts, Playwright deferred to the milestone needing them; tools run via `python -m` (KI-020).
 - **Status:** Complete pending review. Not committed.
+
+---
+
+## 2026-12-03 — M2 Match state, metrics and replay engine
+
+- **Approval recorded:** M1 approved, P-026 closed (D-041).
+- **M2.1 conventions:** MCC Laws 2017 Code 4th ed. (2026) PDF and ICC Men's T20I/ODI playing conditions (Oct 2026) PDFs extracted locally; Cricsheet JSON format page read. Conventions and sources recorded in `docs/metric_catalogue.md` (D-042). Bowler dot changed to "no runs debited to the bowler". IPL playing-condition text not retrieved.
+- **Engine (`backend/engine/`):** `config.py` (T20/ODI configs, integer overs conversion), `conventions.py` (single definitions; `normalise.py` now imports the dismissal sets from it), `state.py` (event timeline with stage + delivery events; reducer for innings, batting/bowling cards, partnerships, FoW, overs, phases, recent balls, replacements, retirements, penalty runs, innings end reason, result at final event), `replay.py` (cached loader, navigation by event/delivery/over/innings, seek by over, render), `consistency.py` (dataset-wide check).
+- **Derived data:** `pipeline/derive.sql`, executed in `build.py`; `SCHEMA_VERSION` 1 → 2.
+- **Eligibility correction:** `normalise.source_inconsistent` adds `source_inconsistency` when a recorded target or margin disagrees with the deliveries (3 T20Is).
+- **API:** `app/main.py` replay routes (`/api/replay/{id}`, `/state`, `/step`, `/seek`); `app/schemas.py` typed replay models; 409 not replayable, 404 unknown, 422 invalid position/over/unit.
+- **Frontend:** `src/app/replay.tsx` (single in-flight request with abort; timer scheduled only after each response; play/pause, speed, step both ways, seek, restart; scoreboards, cards, partnership, recent balls, FoW, phases, substitutions, inferred squads, limitations, result at end); `dev-console.tsx` "Start replay"; replay types in `src/lib/api.ts`.
+- **Tests:** `tests/test_engine.py` (7), `tests/test_replay_api.py` (5), `test_normalise.py` +1, `test_api.py` T20I eligible count 3,253.
+- **Docs:** metric catalogue, system architecture (engine, replay, derived data), README (replay run, API, consistency command), decisions, known issues (KI-015/018/019 updated; KI-022 to KI-026 added), status, CLAUDE.md.
+- **Status:** Implemented and milestone-validated; pending review. Not committed.
+
+---
+
+## 2026-12-03 — M3 Historical analytical engine (I3 + I4)
+
+- **Approval recorded:** M2 approved (D-043).
+- **M2 follow-ups:** `engine/conventions.py` explicit allowlists (`BOWLER_CREDITED`, `BATTER_DISMISSAL_NOT_CREDITED`, `NOT_BATTER_DISMISSAL`, `classify_dismissal` raising on unknown kinds) used by `pipeline/normalise.py`; `is_team_dot`; `derive.sql` adds `team_dot`; `SCHEMA_VERSION` 2 → 3; rebuild and one consistency run.
+- **History layer (`backend/history/`):** `policy.py`, `scope.py`, `metrics.py` (12 metrics), `evaluate.py`, `matching.py`, `service.py`. Details in `docs/system_architecture.md` and `docs/intelligence_policies.md`; decisions D-044.
+- **API:** `app/main.py` routes `/api/history/metrics`, `POST /api/history/query`, `/api/history/evidence/{id}/sources`, `/api/replay/{id}/context`, `/api/replay/{id}/analysis`; CORS now GET and POST with `Content-Type` only. `app/schemas.py` evidence and analysis models; `HistoryQuery` forbids extra fields (a client cannot send a cutoff).
+- **Frontend:** `src/app/evidence-explorer.tsx` (inside the replay panel), evidence types in `src/lib/api.ts`.
+- **Tests:** `tests/test_history.py` (10 tests), `tests/test_engine.py` dot and allowlist test.
+- **Docs:** metric catalogue (team dot, allowlists, registry), intelligence policies (M3 concrete section), system architecture (history layer, measurements), README (API, explorer), decisions, known issues (KI-015, KI-022 updated; KI-027 to KI-030), status, CLAUDE.md.
+- **Status:** Implemented and validated; pending review. Not committed.

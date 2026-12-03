@@ -43,7 +43,8 @@ def test_dataset_counts_match_audited_snapshot(client):
     d = client.get("/api/dataset").json()
     by = {c["competition_id"]: c for c in d["competitions"]}
     assert {k: v["matches"] for k, v in by.items()} == {"ipl": 1243, "t20i": 3660, "odi": 2627}
-    assert {k: v["replay_available"] for k, v in by.items()} == {"ipl": 1177, "t20i": 3256, "odi": 2099}
+    # M2: 3 T20Is reclassified as source_inconsistency (P2 standard count was 3,256)
+    assert {k: v["replay_available"] for k, v in by.items()} == {"ipl": 1177, "t20i": 3253, "odi": 2099}
     assert d["counts"]["deliveries"] == 2_512_539 and "ODC-By" in d["licence"]["name"]
 
 

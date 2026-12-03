@@ -75,3 +75,10 @@ def test_replay_eligibility_reasons():
             {"team": "Mumbai Indians", "target": {"runs": 1, "overs": 20}, "overs": [{"over": 0, "deliveries": [dl(bat=1)]}]}]
     m = normalise_match("m3", "ipl", match(full), "f")["matches"][0]
     assert m["replay_eligible"], m["replay_ineligibility_reasons"]
+
+
+def test_source_inconsistency_flags_target_or_margin_disagreeing_with_deliveries():
+    full = [{"team": "Kings XI Punjab", "overs": [{"over": o, "deliveries": [dl()] * 6} for o in range(20)]},
+            {"team": "Mumbai Indians", "target": {"runs": 3, "overs": 20}, "overs": [{"over": 0, "deliveries": [dl(bat=1)]}]}]
+    m = normalise_match("m4", "ipl", match(full), "f")["matches"][0]
+    assert m["replay_ineligibility_reasons"] == ["source_inconsistency"]  # target 3 != 0 + 1

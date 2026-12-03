@@ -51,16 +51,28 @@ cd backend && uv run python -m uvicorn app.main:app --port 8000
 cd frontend && npm ci && cp .env.example .env.local && npm run dev
 ```
 
+Open http://localhost:3000, choose a match marked **replay** in the catalogue, then **Start replay**. Controls: Play/Pause,
+speed, step by event / ball / over / innings (forward and back), seek to an over of either innings, and Restart. The
+result appears only at the final event. Playback timing is synthetic; all match facts come from the backend.
+
+Inside the replay panel, open **Historical evidence explorer (development)** and press **Analyse position N**. It shows the
+backend-derived context, each analysis with its candidates (most specific first), tier, observations, distinct matches,
+per-competition contributions, uncertainty, distribution, scope, broadening, exclusions, limitations and paginated source
+matches. An analysis with no sufficient candidate is shown as insufficient, with its values withheld.
+
+If the UI runs on another port, add it to `CORS_ORIGINS` (comma-separated) before starting the API.
+
 Use `python -m …` rather than the `.venv` launcher executables. Some Windows Application Control policies block those executables.
 
 ## Checks
 
 ```bash
-cd backend && uv run python -m pytest -q && uv run ruff check app pipeline tests
+cd backend && uv run python -m pytest -q && uv run python -m ruff check .
+cd backend && uv run python -m engine.consistency      # replays every match; compares with SQL-derived tables and source targets/margins (~2.5 min)
 cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
 
-## API (M1)
+## API
 
 | Route | Purpose |
 |---|---|
@@ -71,6 +83,18 @@ cd frontend && npx tsc --noEmit && npm run lint && npm run build
 | `GET /api/matches/{match_id}` | Pre-match metadata only; the result is hidden |
 | `GET /api/players?q=` | Player search (at least 2 characters), with match counts per competition |
 | `GET /api/teams?q=` | Team search, including former franchise names |
+| `GET /api/replay/{match_id}` | Replay metadata: pre-match details, format configuration (overs, quota, phases), limitations. 409 if the match is not available for replay |
+| `GET /api/replay/{match_id}/state?position=N` | Match state after event N (0 = pre-match). Only facts revealed up to N; the result only at the final event |
+| `GET /api/replay/{match_id}/step?position=N&unit=event\|delivery\|over\|innings&direction=forward\|back` | State at the next/previous event, delivery, over start or innings boundary |
+| `GET /api/replay/{match_id}/seek?innings=I&over=O` | State at the start of over O (1-based) of innings I; 422 if that over was not bowled |
+| `GET /api/replay/{match_id}/context?position=N` | Historical context derived by the backend at position N: cutoff, format, era or opposition class, striker, bowler, phase, chase state and last completed over |
+| `GET /api/replay/{match_id}/analysis?position=N[&analysis=key…]` | Adaptive historical analyses for position N. Each returns its candidates from most to least specific, the evidence for each, and the selected candidate (or `insufficient`) |
+| `GET /api/history/metrics` | Metric registry: parameters, unit, reliability thresholds, pooling rule and data-quality exclusions |
+| `POST /api/history/query` | One metric for one scope, anchored to a replay match: `{metric_id, params, anchor_match_id, competitions?, era?, opposition_class?, at_anchor_venue?}`. The cutoff is always the anchor's start date; the client cannot set it. 422 for invalid parameters or forbidden pooling |
+| `GET /api/history/evidence/{id}/sources?page=&page_size=` | Paginated source matches behind an evidence record, most recent first (maximum 50 per page). 404 once the record has left the cache |
+
+Replays are stateless on the server: the browser holds `(match_id, position)` and each request recomputes the state
+deterministically, so separate browsers and personas never share replay state.
 
 ## Data licence and attribution
 

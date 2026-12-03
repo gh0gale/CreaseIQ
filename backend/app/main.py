@@ -1,11 +1,12 @@
-"""FastAPI application: health, dataset provenance and outcome-free catalogue endpoints (M1).
+"""FastAPI application: health, dataset provenance, outcome-free catalogue (M1), stateless replay (M2) and the
+historical analytical engine (M3).
 
 Endpoints are sync `def`: DuckDB is a blocking in-process engine, so FastAPI runs them in its threadpool.
 """
 import datetime as dt
 import os
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,16 +15,31 @@ from fastapi.responses import JSONResponse
 from app import catalogue
 from app.db import Database, default_db_path
 from app.schemas import (
+    AnalysisResponse,
     CompetitionId,
     DatasetInfo,
+    Evidence,
     Health,
+    HistoricalContext,
+    HistoryQuery,
     MatchDetail,
     MatchSummary,
+    MetricInfo,
     Page,
     PlayerResult,
     Readiness,
+    ReplayMeta,
+    ReplayState,
+    ReplayUnit,
+    SourcesPage,
     TeamResult,
 )
+from engine.config import FORMATS
+from engine.replay import UNITS, ReplayService, ReplayUnavailable, Timeline
+from history import matching, policy
+from history.metrics import METRICS, InvalidParams
+from history.scope import COMPETITION_FORMAT, InvalidScope, Scope
+from history.service import EvidenceNotFound, HistoryService
 
 MAX_PAGE_SIZE = 100
 
@@ -39,6 +55,28 @@ DB = Annotated[Database, Depends(get_db)]
 PageNo = Annotated[int, Query(ge=1, le=10_000)]
 PageSize = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
 SearchText = Annotated[str | None, Query(min_length=1, max_length=60)]
+MatchId = Annotated[str, Path(pattern=r"^[0-9A-Za-z_-]{1,32}$")]
+Position = Annotated[int, Query(ge=0, le=5_000)]
+NOT_REPLAYABLE = "This match is not available for replay."
+
+
+def get_timeline(request: Request, match_id: MatchId, db: DB) -> Timeline:
+    try:
+        tl = request.app.state.replay.get(match_id)
+    except ReplayUnavailable:
+        raise HTTPException(status_code=409, detail=NOT_REPLAYABLE) from None
+    if tl is None:
+        raise HTTPException(status_code=404, detail="match not found")
+    return tl
+
+
+TL = Annotated[Timeline, Depends(get_timeline)]
+
+
+def checked(tl: Timeline, position: int) -> int:
+    if position >= len(tl.events):
+        raise HTTPException(status_code=422, detail="position is beyond the end of this match")
+    return position
 
 
 def create_app(db: Database | None = None) -> FastAPI:
@@ -46,12 +84,14 @@ def create_app(db: Database | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.db = db or Database(default_db_path())
         app.state.db.open()
+        app.state.replay = ReplayService(app.state.db)
+        app.state.history = HistoryService(app.state.db)
         yield
         app.state.db.close()
 
     app = FastAPI(title="Cricket Companion API", version="0.1.0", lifespan=lifespan)
     origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"], allow_headers=["*"])
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
     @app.get("/api/health", response_model=Health)
     def health():
@@ -95,6 +135,82 @@ def create_app(db: Database | None = None) -> FastAPI:
     def teams(db: DB, q: SearchText = None, page: PageNo = 1, page_size: PageSize = 50,
               competition: CompetitionId | None = None):
         return catalogue.search_teams(db, q, page, page_size, competition)
+
+    @app.get("/api/replay/{match_id}", response_model=ReplayMeta)
+    def replay_meta(db: DB, tl: TL, match_id: MatchId):
+        cfg = FORMATS[tl.data.match["format"]]
+        return {"match": catalogue.get_match(db, match_id), "regulation_innings": len(tl.data.innings),
+                "first_position": 0, "units": list(UNITS), "limitations": list(tl.data.limitations),
+                "format_config": {"format": cfg.format, "overs": cfg.overs, "balls_per_over": cfg.balls_per_over,
+                                  "legal_balls": cfg.legal_balls, "bowler_quota_overs": cfg.bowler_quota_overs,
+                                  "bowler_quota_legal_balls": cfg.bowler_quota_balls,
+                                  "phases": [vars(p) for p in cfg.phases]}}
+
+    @app.get("/api/replay/{match_id}/state", response_model=ReplayState)
+    def replay_state(request: Request, tl: TL, position: Position = 0):
+        return request.app.state.replay.state(tl, checked(tl, position))
+
+    @app.get("/api/replay/{match_id}/step", response_model=ReplayState)
+    def replay_step(request: Request, tl: TL, position: Position, unit: ReplayUnit = "event",
+                    direction: Literal["forward", "back"] = "forward"):
+        svc: ReplayService = request.app.state.replay
+        return svc.state(tl, svc.step(tl, checked(tl, position), unit, direction == "forward"))
+
+    @app.get("/api/replay/{match_id}/seek", response_model=ReplayState)
+    def replay_seek(request: Request, tl: TL, innings: Annotated[int, Query(ge=1, le=2)],
+                    over: Annotated[int, Query(ge=1, le=50)]):
+        svc: ReplayService = request.app.state.replay
+        pos = svc.seek_over(tl, innings, over)
+        if pos is None:
+            raise HTTPException(status_code=422, detail=f"over {over} of innings {innings} was not bowled in this match")
+        return svc.state(tl, pos)
+
+    # ---- M3: historical evidence ------------------------------------------------------------------------------------
+    @app.get("/api/history/metrics", response_model=list[MetricInfo])
+    def history_metrics():
+        return [{"metric_id": m.id, "version": m.version, "label": m.label, "family": m.family, "unit": m.unit,
+                 "pooling": m.pooling, "thresholds": list(policy.THRESHOLDS[m.family][0]),
+                 "threshold_unit": policy.THRESHOLDS[m.family][1], "data_quality_exclusions": list(m.exclude),
+                 "params": [{"name": k, "kind": p.kind, "required": p.required,
+                             "min": p.lo if p.kind == "int" else None, "max": p.hi if p.kind == "int" else None}
+                            for k, p in m.params.items()]} for m in METRICS.values()]
+
+    @app.post("/api/history/query", response_model=Evidence)
+    def history_query(request: Request, body: HistoryQuery, db: DB):
+        metric = METRICS.get(body.metric_id)
+        if metric is None:
+            raise HTTPException(status_code=422, detail="unknown metric")
+        tl = get_timeline(request, body.anchor_match_id, db)
+        m = tl.data.match
+        comps = tuple(sorted(set(body.competitions or [m["competition_id"]])))
+        try:
+            params = metric.validate(body.params)
+            scope = Scope(COMPETITION_FORMAT[comps[0]], comps, m["start_date"], m["match_id"], metric.exclude,
+                          era=body.era, venue_id=m["venue_id"] if body.at_anchor_venue else None,
+                          opposition_class=body.opposition_class)
+            if scope.format != m["format"]:
+                raise InvalidScope("historical competitions must match the anchor match's format")
+        except (InvalidParams, InvalidScope) as e:
+            raise HTTPException(status_code=422, detail=str(e)) from None
+        return request.app.state.history.evidence(metric, scope, params)
+
+    @app.get("/api/history/evidence/{evidence_id}/sources", response_model=SourcesPage)
+    def history_sources(request: Request, evidence_id: Annotated[str, Path(pattern=r"^ev_[0-9a-f]{24}$")],
+                        page: PageNo = 1, page_size: Annotated[int, Query(ge=1, le=policy.MAX_SOURCE_PAGE)] = 20):
+        try:
+            return request.app.state.history.sources(evidence_id, page, page_size)
+        except EvidenceNotFound:
+            raise HTTPException(status_code=404, detail="evidence not found (expired from cache); re-run the query") from None
+
+    @app.get("/api/replay/{match_id}/context", response_model=HistoricalContext)
+    def replay_context(tl: TL, position: Position = 0):
+        return matching.build_context(tl, checked(tl, position)).to_dict()
+
+    @app.get("/api/replay/{match_id}/analysis", response_model=AnalysisResponse)
+    def replay_analysis(request: Request, tl: TL, position: Position = 0,
+                        analysis: Annotated[list[str] | None, Query(max_length=12)] = None):
+        pos = checked(tl, position)
+        return {"position": pos, **request.app.state.history.analyse(tl, pos, set(analysis) if analysis else None)}
 
     return app
 

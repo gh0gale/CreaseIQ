@@ -111,3 +111,116 @@ export async function api<T>(path: string, params: Params = {}, signal?: AbortSi
   }
   return body as T;
 }
+
+// ---- Replay (M2). Mirrors ReplayMeta / ReplayState in backend/app/schemas.py. ----------------------------------
+export type ReplayUnit = "event" | "delivery" | "over" | "innings";
+export type PlayerRef = { player_id: string; name: string };
+export type PhaseRef = { key: "early" | "middle" | "death"; label: string };
+export type Score = { runs: number; wickets: number; legal_balls: number };
+
+export type ReplayMeta = {
+  match: MatchDetail;
+  format_config: {
+    format: "t20" | "odi"; overs: number; balls_per_over: number; legal_balls: number;
+    bowler_quota_overs: number; bowler_quota_legal_balls: number;
+    phases: (PhaseRef & { first_over: number; last_over: number })[];
+  };
+  regulation_innings: number;
+  first_position: number;
+  units: ReplayUnit[];
+  limitations: string[];
+};
+
+export type DeliveryView = {
+  over: number; ball_in_over: number; legal: boolean;
+  runs_batter: number; runs_extras: number; runs_total: number; extras: Record<string, number>;
+  boundary: number | null; non_boundary: boolean; batter_id: string; non_striker_id: string; bowler_id: string;
+  wickets: { player_id: string; kind: string; bowler_credited: boolean; is_batter_dismissal: boolean }[];
+  label: string; before: Score; after: Score;
+};
+
+export type BattingLine = {
+  player: PlayerRef; position: number; status: "batting" | "out" | "retired_not_out";
+  runs: number; balls: number; fours: number; sixes: number; dots: number; strike_rate: number | null;
+  dismissal: { kind: string; text: string; bowler: PlayerRef | null } | null;
+  entry: { team_runs: number; team_wickets: number; legal_balls: number; over_index: number | null; overs: string };
+};
+
+export type BowlingLine = {
+  player: PlayerRef; legal_balls: number; overs: string; overs_involved: number; runs: number; wickets: number;
+  dots: number; fours: number; sixes: number; wides: number; noballs: number;
+  economy: number | null; average: number | null; strike_rate: number | null;
+  quota_legal_balls: number; quota_remaining_legal_balls: number;
+};
+
+export type InningsView = {
+  number: number; batting_team: TeamRef; bowling_team: TeamRef;
+  runs: number; wickets: number; legal_balls: number; overs: string;
+  extras: { wides: number; noballs: number; byes: number; legbyes: number; penalty: number; total: number };
+  max_legal_balls: number; balls_remaining: number; wickets_remaining: number;
+  target_runs: number | null; runs_required: number | null;
+  current_run_rate: number | null; required_run_rate: number | null;
+  phase: PhaseRef | null; closed: boolean; end_reason: string | null;
+  striker: PlayerRef | null; non_striker: PlayerRef | null; crease: PlayerRef[];
+  bowler: PlayerRef | null; previous_over_bowler: PlayerRef | null;
+  partnership: { batters: PlayerRef[]; runs: number; legal_balls: number; for_wicket: number;
+    contributions: { player: PlayerRef; runs: number }[] } | null;
+  batting: BattingLine[]; bowling: BowlingLine[];
+  fall_of_wickets: { wicket: number; player: PlayerRef; runs: number; legal_balls: number; overs: string }[];
+  overs_summary: { over: number; bowler: PlayerRef; runs: number; legal_balls: number; deliveries: number; wickets: number }[];
+  phases: { phase: string; label: string; runs: number; legal_balls: number; wickets: number; run_rate: number | null }[];
+  recent: DeliveryView[];
+};
+
+export type ReplayState = {
+  match_id: string; position: number; first_position: number;
+  event: { id: string; kind: "start" | "innings_start" | "stage" | "delivery" | "innings_end" | "end"; innings: number | null; over: number | null };
+  status: "pre_match" | "in_progress" | "innings_break" | "awaiting_result" | "complete";
+  is_final: boolean; format: "t20" | "odi"; competition_id: CompetitionId;
+  teams: TeamRef[]; toss: { team: TeamRef | null; decision: string | null };
+  notes: { type: string; text: string; player_id: string | null }[];
+  last_delivery: (DeliveryView & { batter: PlayerRef; bowler: PlayerRef }) | null;
+  innings: InningsView[];
+  squads: { team: TeamRef; players: { player: PlayerRef; inferred_starter: boolean; substitute: boolean; replaced: boolean }[] }[];
+  substitutions: { reason: string | null; team: TeamRef | null; player_in: PlayerRef | null; player_out: PlayerRef | null; text: string }[];
+  result: { winner: string | null; result: string | null; method: string | null; by_runs: number | null;
+    by_wickets: number | null; player_of_match: PlayerRef[]; text: string } | null;
+  limitations: string[];
+};
+
+// ---- Historical evidence (M3). Mirrors Evidence / AnalysisResponse in backend/app/schemas.py. --------------------
+export type Tier = "invalid" | "insufficient" | "limited" | "standard" | "stronger";
+
+export type EvidenceBlock = {
+  observations: number; observation_unit: string; rows: number; distinct_matches: number;
+  date_range: [string, string] | null; totals: Record<string, number>; tier: Tier;
+  values: Record<string, number | null> | null;
+  distribution: { percentiles: Record<string, number>; min: number; max: number; mean: number | null; note: string } | null;
+  uncertainty: { method: string; note: string; lower_pct?: number | null; upper_pct?: number | null; excluded_ties?: number | null } | null;
+  numerator?: number | null; denominator?: number | null;
+};
+
+export type Evidence = {
+  id: string; metric_id: string; metric_version: number; metric_label: string; policy_version: string;
+  dataset_version: string; subject: string; players: Record<string, string>; params: Record<string, string | number | null>;
+  unit: string; cutoff: string | null; competitions: CompetitionId[]; filters: Record<string, unknown>; scope_text: string;
+  relaxed: string[]; tier: Tier; combined: EvidenceBlock | null; by_competition: Record<string, EvidenceBlock>;
+  histogram: { category: string | number; count: number; pct: number | null }[] | null; binary_label: string | null;
+  exclusions: { replay_match?: string; rule?: string; data_quality_reasons?: string[]; matches_excluded_for_data_quality?: number };
+  limitations: string[]; invalid_reason?: string | null;
+};
+
+export type Analysis = {
+  key: string; title: string; metric_id: string; status: "selected" | "insufficient"; selected: number | null;
+  candidates: { label: string; relaxed: string[]; evidence: Evidence }[];
+};
+
+export type AnalysisResponse = {
+  position: number; selection_rule: string; analyses: Analysis[];
+  context: Record<string, string | number | boolean | null>;
+};
+
+export type SourcesPage = {
+  evidence_id: string; page: number; page_size: number; total: number;
+  items: { match_id: string; competition_id: CompetitionId; start_date: string; venue: string | null; team1: string; team2: string; observations: number }[];
+};

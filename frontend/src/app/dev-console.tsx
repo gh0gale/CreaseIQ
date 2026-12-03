@@ -16,6 +16,7 @@ import {
   type Readiness,
   type TeamResult,
 } from "@/lib/api";
+import ReplayPanel from "./replay";
 
 const COMPETITIONS: { id: CompetitionId; label: string }[] = [
   { id: "ipl", label: "IPL" },
@@ -113,7 +114,7 @@ function DatasetPanel() {
   );
 }
 
-function MatchDetailPanel({ id, onClose }: { id: string; onClose: () => void }) {
+function MatchDetailPanel({ id, onClose, onReplay }: { id: string; onClose: () => void; onReplay: (id: string) => void }) {
   const m = useApi<MatchDetail>(`/api/matches/${encodeURIComponent(id)}`, {});
   return (
     <Card title="Match metadata" right={<button className="btn" onClick={onClose}>Close</button>}>
@@ -126,7 +127,8 @@ function MatchDetailPanel({ id, onClose }: { id: string; onClose: () => void }) 
           <dt className="text-muted">Venue</dt><dd>{m.data.venue_name ?? "—"}</dd>
           <dt className="text-muted">Format</dt><dd>{m.data.match_type}, {m.data.scheduled_overs ?? "?"} overs, {m.data.balls_per_over} balls/over</dd>
           <dt className="text-muted">Toss</dt><dd>{m.data.toss.team ? `${m.data.toss.team.name} chose to ${m.data.toss.decision}` : "Not recorded"}</dd>
-          <dt className="text-muted">Replay</dt><dd>{m.data.replay_available ? "Available (standard match)" : "Not available"}</dd>
+          <dt className="text-muted">Replay</dt>
+          <dd>{m.data.replay_available ? <button className="btn btn-on" onClick={() => onReplay(m.data!.match_id)}>Start replay</button> : "Not available"}</dd>
           <dt className="text-muted">Result</dt><dd className="text-muted">Hidden until the replay reaches the end</dd>
           <dt className="text-muted">Source</dt><dd className="text-xs text-muted">{m.data.provenance.source} {m.data.provenance.source_file}, rev {m.data.provenance.source_revision ?? "?"}</dd>
         </dl>
@@ -210,18 +212,24 @@ function SearchPanel<T extends { name: string; matches: { competition_id: string
 
 export default function DevConsole() {
   const [selected, setSelected] = useState<string | null>(null);
+  const [replay, setReplay] = useState<string | null>(null);
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-4 p-4 md:grid-cols-[3fr_2fr] md:p-8">
       <header className="md:col-span-2">
         <h1 className="text-xl font-semibold">Cricket Companion · Data foundation</h1>
-        <p className="text-sm text-muted">M1 development interface. Real Cricsheet data via the backend API; match results are not exposed.</p>
+        <p className="text-sm text-muted">Development interface (M1 catalogue, M2 replay). Real Cricsheet data via the backend API; match results are revealed only at the end of a replay.</p>
       </header>
+      {replay && (
+        <div className="md:col-span-2">
+          <ReplayPanel key={replay} matchId={replay} onClose={() => setReplay(null)} />
+        </div>
+      )}
       <div className="space-y-4">
         <MatchesPanel onSelect={setSelected} />
       </div>
       <div className="space-y-4">
         <DatasetPanel />
-        {selected && <MatchDetailPanel id={selected} onClose={() => setSelected(null)} />}
+        {selected && <MatchDetailPanel id={selected} onClose={() => setSelected(null)} onReplay={setReplay} />}
         <SearchPanel<PlayerResult> title="Players" path="/api/players" minLength={2} idKey="player_id" />
         <SearchPanel<TeamResult> title="Teams" path="/api/teams" minLength={1} idKey="team_id" extra={(t) => (t.former_names.length ? `formerly ${t.former_names.join(", ")}` : "")} />
       </div>
