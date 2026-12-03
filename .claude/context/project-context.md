@@ -45,6 +45,8 @@ A **deployed interactive product showcase**, not a production app. **Simulate th
 
 Data needs: `docs/data_requirements.md`. Provider: Cricsheet (D-021). Feasibility: `docs/data_feasibility_report.md` (approved, D-024 to D-029).
 
+Design (approved P3–P6, D-030 to D-040): intelligence I1–I8 in `docs/intelligence_system_design.md` (+ metric catalogue, policies); UI direction `docs/ui_ux_design.md`; architecture/stack `docs/system_architecture.md` (FastAPI + DuckDB/Parquet backend, Next.js frontend, modular monolith); roadmap `docs/implementation_roadmap.md` (M0–M9).
+
 **Scope amendment (D-020):** limited-overs companion — IPL and men's T20I with full F1–F6; men's ODI included, depth set at P6; Test and other leagues excluded. One shared format-aware system. Pooling rules: D-022.
 
 Phases (D-015): overs 1–6 powerplay, 7–15 middle, 16–20 death; over 20 final.

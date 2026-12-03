@@ -6,31 +6,30 @@ Last updated: 2026-12-03
 
 | Milestone | Status |
 |---|---|
-| M0 — Repository and Claude initialisation | Complete — approved by ChatGPT review and user (2026-12-03) |
-| P1 — Functional requirements and showcase scope (planning) | Approved 2026-12-03 (D-009 to D-019) |
-| P2 — Data feasibility and sources | Approved 2026-12-03 (D-020 to D-029) |
-| P3 — Intelligence System Design (I1–I8) | Next |
-| P3–P6 planning; implementation milestones | Not started (P-012) |
+| M0 — Repository and Claude initialisation | Complete (approved) |
+| P1 — Functional requirements and showcase scope | Approved (D-009 to D-019) |
+| P2 — Data feasibility and sources | Approved (D-020 to D-029) |
+| P3–P6 — Intelligence design, UI/UX direction, architecture, roadmap | Approved (D-030 to D-040) |
+| M1 — Application and data foundation | Implemented 2026-12-03; awaiting ChatGPT/user review |
+| M2 — Match state, metrics and replay engine | Not started (requires instruction) |
+| M3–M9 | Not started |
 
-## Implemented features
+## Implemented features (M1)
 
-None. No application code exists.
+- Reproducible acquisition of the pinned Cricsheet snapshot (`backend/pipeline/acquire.py`, `backend/dataset.lock.json`).
+- Normalised schema and versioned DuckDB/Parquet build (`backend/pipeline/{schema.sql,normalise.py,build.py}`).
+- FastAPI: health, readiness, dataset info, outcome-free match catalogue and metadata, player and team search.
+- Next.js development UI: readiness, catalogue with IPL/T20I/ODI filters, match metadata, player and team search.
 
 ## In progress
 
 None.
 
-## Blockers to starting implementation
-
-Intelligence system design (P3, I1–I8), UX (P4), stack/architecture/persistence (P5) and milestones (P6) are pending. See `decisions.md`.
-
 ## Current handoff
 
-- **State:** Local Git repository (no remote). P2 report, research scripts and context updates not yet committed. Raw data in `research/p2/data/` (git-ignored). Product docs in `docs/`. Claude project config (`CLAUDE.md`, `.claude/rules`, `skills`, `agents`, `context`, `logs`) established.
-- **Last completed task:** P2 approval and report clarifications (`docs/data_feasibility_report.md` section 12).
-- **Active milestone:** None.
-- **Relevant decisions:** D-001 to D-029 (showcase D-010; limited-overs scope D-020; Cricsheet D-021/D-024; pooling D-022/D-025; replay realism D-023; adaptive comparison D-026; benchmarks and eras D-027; enrichment optional D-028; replay candidates D-029).
-- **Open questions:** see `known-issues.md` (open or partial: KI-003, KI-005, KI-006, KI-008, KI-010, KI-011, KI-012, KI-015, KI-016).
-- **Manual validation required:** None.
-- **Optional enrichment (not blocking):** P-015, P-021, P-022.
-- **Next approved step:** P3 — Intelligence System Design (I1–I8), planning via ChatGPT; awaiting instruction. No implementation authorised.
+- **State:** Local Git repository (no remote). M1 code and P3–P6 docs uncommitted. Raw archives and builds in git-ignored `data/`.
+- **Last completed task:** P3–P6 consolidation and M1 implementation.
+- **Relevant decisions:** D-030 to D-040; pending P-024, P-026 (Polars deviation), P-027 (AI provider), P-013 (hosting), P-023, P-020, optional P-015/P-021/P-022.
+- **Open issues:** KI-006, KI-008, KI-010, KI-011, KI-012, KI-013, KI-015, KI-016, KI-017 to KI-021. KI-019 blocks final metric implementation in M2.
+- **Manual validation:** follow README "Data setup" and "Run locally"; open http://localhost:3000.
+- **Next step:** M2 — Match state, metrics and replay engine, on explicit instruction only.

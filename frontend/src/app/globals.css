@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Direction per docs/ui_ux_design.md: dark navy/charcoal, restrained green accent, Poppins, tabular figures. */
+@theme inline {
+  --color-bg: #0b1220;
+  --color-panel: #111a2b;
+  --color-fg: #e6ebf2;
+  --color-muted: #8a97ab;
+  --color-accent: #3ecf8e;
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+}
+
+@layer components {
+  .btn {
+    @apply rounded-md border border-white/10 px-2.5 py-1 text-sm hover:bg-white/5 disabled:opacity-40;
+  }
+  .btn-on {
+    @apply border-accent/60 bg-accent/15 text-accent;
+  }
+  .input {
+    @apply rounded-md border border-white/10 bg-bg px-2.5 py-1 text-sm outline-none focus:border-accent/60;
+  }
+}

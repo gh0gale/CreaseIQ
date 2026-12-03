@@ -23,6 +23,8 @@ Approved product requirements (do not rewrite, simplify or expand without explic
 - [docs/showcase_requirements.md](docs/showcase_requirements.md) — approved deliverable; overrides older docs on deliverable scope
 - [docs/data_requirements.md](docs/data_requirements.md) — logical data needs
 - [docs/data_feasibility_report.md](docs/data_feasibility_report.md) — P2 data audit (approved)
+- [docs/intelligence_system_design.md](docs/intelligence_system_design.md), [docs/metric_catalogue.md](docs/metric_catalogue.md), [docs/intelligence_policies.md](docs/intelligence_policies.md) — P3 I1–I8 (approved; numeric values provisional)
+- [docs/ui_ux_design.md](docs/ui_ux_design.md) — P4 direction; [docs/system_architecture.md](docs/system_architecture.md) — P5 stack and architecture; [docs/implementation_roadmap.md](docs/implementation_roadmap.md) — P6 milestones M0–M9
 
 ## Collaboration model
 
@@ -34,7 +36,7 @@ Claude may raise concerns and suggest alternatives, but does not change approved
 
 ## Current state
 
-P1 and P2 approved; next is P3 Intelligence System Design (I1–I8). **No stack, architecture, database, methodology or milestones are approved yet; no application code exists.** Exploratory research lives in `research/` (data git-ignored). Check [.claude/context/status.md](.claude/context/status.md) before any work.
+P1–P6 approved (D-009 to D-040). **M1 Application and data foundation implemented, awaiting review**; M2 not started. Code: `backend/` (FastAPI, data pipeline), `frontend/` (Next.js). Data in git-ignored `data/`; pinned sources in `backend/dataset.lock.json`. Setup and commands: [README.md](README.md). Run Python tools as `python -m ...` (KI-020). Check [.claude/context/status.md](.claude/context/status.md) before any work.
 
 ## How we work
 

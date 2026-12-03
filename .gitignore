@@ -21,9 +21,20 @@ desktop.ini
 tmp/
 .tmp/
 
-# Stack-specific entries (dependencies, build output, data caches) are added
-# once the technology stack is approved.
+
+
 
 # Research raw/derived data (P2)
 research/**/data/
 __pycache__/
+
+# Application data (raw archives, builds) and stack outputs
+/data/
+backend/.venv/
+.pytest_cache/
+.ruff_cache/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+*.tsbuildinfo

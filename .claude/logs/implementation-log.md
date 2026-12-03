@@ -64,3 +64,17 @@ Append one entry per meaningful task. Newest last.
 - **Changes:** `docs/data_feasibility_report.md` (status, section 2.1 coverage, section 3.1 conditional fields, section 3.2 format-specific length check and exception analysis, section 4.1 Bumrah definition, section 9, new section 12); `decisions.md` (D-024 to D-029, P-024/P-025, closures); `known-issues.md` (KI-001/007/014 resolved, KI-012/015 updated, KI-016 added); `status.md`; `project-context.md`; `CLAUDE.md`; `rules/data-integrity.md`.
 - **Checks:** Standard ODI innings over 300 legal balls: 0 of 4,198. 19 of 20 target mismatches are no-result revised-target matches. 24 of 26 T20 quota excesses are in miscounted-over matches. ICC numbering: ODI 1,847–5,068 (2,627 files); T20I 1–4,931 (3,660 files). No material calculation error.
 - **Status:** P2 complete. Not committed.
+
+---
+
+## 2026-12-03 — P3–P6 consolidation and M1 Application and data foundation
+
+- **Docs created:** `docs/intelligence_system_design.md`, `docs/metric_catalogue.md`, `docs/intelligence_policies.md` (P3); `docs/ui_ux_design.md` (P4); `docs/system_architecture.md` (P5); `docs/implementation_roadmap.md` (P6); `README.md`. Decisions D-030 to D-040.
+- **M1.1:** `backend/` (uv project; FastAPI app factory, CORS from `CORS_ORIGINS`, health/ready), `frontend/` (create-next-app: Next 16.5, React 19.3, Tailwind 4.3), `.env.example` files, `.gitignore` for `data/`, venv, node_modules, build outputs.
+- **M1.2:** `pipeline/acquire.py` + committed `backend/dataset.lock.json` pinning the audited P2 snapshot `cricsheet-2026-12-03` (URLs, SHA-256, sizes, retrieval date, ODC-By licence). Default mode verifies/downloads and refuses checksum mismatches; `--from-dir` imports local copies; `--refresh` intentionally pins a new snapshot (conditional GET, atomic `.part` downloads, explicit failure messages).
+- **M1.3:** `pipeline/schema.sql` + `pipeline/normalise.py`: competitions, teams (+ rename-only aliases), players (Register, referenced players only — officials excluded), player_names, venues (+ names), matches (pre-match metadata, quality and replay-eligibility flags, provenance), restricted match_outcomes, match_players, innings, powerplays, deliveries (over index, ball-in-over, delivery seq and legal count kept separately; non_boundary), dismissals (credited / batter-dismissal flags), replacements.
+- **M1.4:** `pipeline/build.py`: NDJSON staging → typed Parquet (DuckDB COPY, zstd) → DuckDB with primary keys (duplicate ingestion fails the build); quality checks; `dataset_info` table + `build_info.json`; version `<snapshot>.s<schema>`; temp-dir build and rename; idempotent.
+- **M1.5:** `app/catalogue.py`, `app/schemas.py`, `app/main.py`: `/api/health`, `/api/ready`, `/api/dataset`, `/api/matches`, `/api/matches/{id}`, `/api/players`, `/api/teams`; typed Pydantic responses, pagination (≤100), validated inputs, literal LIKE escaping, no outcome fields.
+- **M1.6:** `frontend/src/app/dev-console.tsx`, `src/lib/api.ts`: readiness/dataset panel, catalogue with competition filters, replay-only toggle, search and pagination, match metadata (result hidden), player and team search.
+- **Deviations:** Polars removed (hangs on import here; P-026); shadcn/ui, Lucide, Zustand, Recharts, Playwright deferred to the milestone needing them; tools run via `python -m` (KI-020).
+- **Status:** Complete pending review. Not committed.

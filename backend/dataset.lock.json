@@ -1,0 +1,70 @@
+{
+  "snapshot_id": "cricsheet-2026-12-03",
+  "retrieved_at": "2026-12-03",
+  "source": "Cricsheet",
+  "note": "Audited P2 snapshot (docs/data_feasibility_report.md section 1).",
+  "licence": {
+    "name": "Open Data Commons Attribution License (ODC-By) v1.0",
+    "url": "https://opendatacommons.org/licenses/by/1-0/",
+    "attribution": "Ball-by-ball data and register from Cricsheet (https://cricsheet.org), licensed under ODC-By 1.0.",
+    "notice_files": "LICENSE.txt and README.txt inside each match archive are preserved unmodified."
+  },
+  "files": {
+    "ipl_json.zip": {
+      "url": "https://cricsheet.org/downloads/ipl_json.zip",
+      "sha256": "46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495",
+      "bytes": 5214168,
+      "retrieved_at": "2026-12-03",
+      "last_modified": null,
+      "etag": null
+    },
+    "t20s_male_json.zip": {
+      "url": "https://cricsheet.org/downloads/t20s_male_json.zip",
+      "sha256": "623f9a4d8ed5d4b41ddec10321fdd497ca63e3402ba629d0385ad951bf23452d",
+      "bytes": 14682590,
+      "retrieved_at": "2026-12-03",
+      "last_modified": null,
+      "etag": null
+    },
+    "odis_male_json.zip": {
+      "url": "https://cricsheet.org/downloads/odis_male_json.zip",
+      "sha256": "417e4d5ffd7702fab2970bbd943a09679c5aa21e12670954cda807dd4a1cc7e0",
+      "bytes": 17869812,
+      "retrieved_at": "2026-12-03",
+      "last_modified": null,
+      "etag": null
+    },
+    "people.csv": {
+      "url": "https://cricsheet.org/register/people.csv",
+      "sha256": "620c328590a7f57d18d4d540b61673715256eba1fe853e70ac7602a0b75f1580",
+      "bytes": 1206713,
+      "retrieved_at": "2026-12-03",
+      "last_modified": null,
+      "etag": null
+    },
+    "names.csv": {
+      "url": "https://cricsheet.org/register/names.csv",
+      "sha256": "a9be57fafd5299f511ccb5b4bb2555341ecbc6c49ea8cecd9b3d7bf9ff175a8d",
+      "bytes": 162630,
+      "retrieved_at": "2026-12-03",
+      "last_modified": null,
+      "etag": null
+    },
+    "venues.csv": {
+      "url": "https://cricsheet.org/register/venues.csv",
+      "sha256": "4609b4edda7f1670d619543bc4e2b94caa0fe4a781daedda1892844b5261e9da",
+      "bytes": 49212,
+      "retrieved_at": "2026-12-03",
+      "last_modified": null,
+      "etag": null
+    },
+    "venue_names.csv": {
+      "url": "https://cricsheet.org/register/venue_names.csv",
+      "sha256": "8253ac7e743b7d0213de25243dc531dc3b1390a6badb7610be2b1e4d8f69b76e",
+      "bytes": 12619,
+      "retrieved_at": "2026-12-03",
+      "last_modified": null,
+      "etag": null
+    }
+  }
+}

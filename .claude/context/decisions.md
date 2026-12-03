@@ -35,6 +35,17 @@ Approved decisions, pending decisions and the decision log in one place. Only th
 | D-027 | 2026-12-03 | Historical benchmarks consider competition, opposition strength and playing-condition era. Keep the IPL pre-2023 / 2023+ distinction; do not attribute scoring differences solely to the Impact Player rule | Audit: large era and Associate/Full Member differences | F3, F4 |
 | D-028 | 2026-12-03 | Player roles derived from eligible historical participation. A small verified attribute table for featured players is optional; no large manual metadata collection. Historical weather optional, never a mandatory dependency; Open-Meteo free tier only with applicable permission and reliable timing. Verified, sourced pre-match pitch notes may be curated for featured matches. Never fabricate conditions | Enrichment findings | F4, replay context |
 | D-029 | 2026-12-03 | Replay candidates provisionally accepted: 1473458 (IPL), 1473489 (IPL), 1512772 (T20I), 1466426 (ODI). Final checkpoints and guided demo order pending. Strict historical cutoffs and replay-position leakage protection preserved | Audit recommendations | Showcase, replay |
+| D-030 | 2026-12-03 | **P3 Intelligence System Design approved (I1–I8)**, recorded in `docs/intelligence_system_design.md`. I1: one deterministic format-aware engine; T20 phases 1–6/7–15/16–20, ODI 1–10/11–40/41–50; analytical phases distinct from recorded powerplays; over index, legal count and delivery sequence kept separately; before/after-event state; replacements revealed only at recorded delivery; cutoff and replay boundaries enforced independently; replay vs metric eligibility separate; no AI in factual state | ChatGPT/user approval | M2 |
+| D-031 | 2026-12-03 | I2: central metric catalogue (`docs/metric_catalogue.md`); aggregate numerators/denominators, separate observation units, totals labelled "in available ball-by-ball data"; ambiguous conventions verified against MCC Laws / ICC conditions before M2 implementation | ChatGPT/user approval | M2 |
+| D-032 | 2026-12-03 | I3: adaptive metric-specific rule-based matching. Hard constraints: cutoff, format, identity, metric validity, data quality. Flexible: competition, era, venue, opposition, period, scoring requirement, resources. Multiple candidate populations; broader comparison is normal; drop narrow claims when their condition is relaxed. Selective IPL+T20I pooling with disclosed contributions; team/venue/outcome benchmarks competition- and era-specific; never ODI+T20. Initial bands (provisional): final-over runs ±3, exact balls, ±1 wicket | ChatGPT/user approval | M3 |
+| D-033 | 2026-12-03 | I4: evidence eligibility precedes personalisation. Provisional descriptive/standard/stronger thresholds in `docs/intelligence_policies.md` (matchups 12/48/120 balls; phase batting 30/120/300; phase bowling 36/120/300; overs 5/20/40; entries 5/20/50 innings; outcomes 10/30/100 matches; scoring 10/30/100 innings). Wilson intervals for sufficiently independent binary outcomes; no correlated deliveries as independent; explicit tie/super-over/no-result definitions; no calibrated win probability claims | ChatGPT/user approval | M3 |
+| D-034 | 2026-12-03 | I5: checkpoint medians/percentiles; competition-, era- and resource-aware benchmarks; venue where supported; remaining-run distributions; chase difficulty; observable progression (no momentum score); separate ODI benchmarks; no core win-probability model | ChatGPT/user approval | M4 |
+| D-035 | 2026-12-03 | I6: derived roles; opening/spell-start/phase/final-over bowling; entry/opening/middle/finishing/chase batting; matchups; venue/opposition where supported; adaptive pressure comparisons; player performance separate from team outcome; context-adjusted contribution; no universal impact score | ChatGPT/user approval | M4 |
+| D-036 | 2026-12-03 | I7: rank eligible insights by S = 0.35U + 0.25M + 0.20C + 0.15E + 0.05N (normalised, configurable, not validated). Group/deduplicate; feed = overview + 1 primary + ≤3 supporting + catch-up. Notifications separate from ranking; Minimal/Balanced/Detailed/Silent; independent persona state | ChatGPT/user approval | M5 |
+| D-037 | 2026-12-03 | I8: structured evidence packages; JSON output with evidence references; schema/reference/numeric/temporal/limitation validation; numeric tiles rendered from analytics; material-change triggers; separate analytical and AI caches with versioned identities; labelled cached output; one bounded retry or factual fallback; stale-response rejection; provider-independent; no training, unnecessary vector DB or multi-agent orchestration | ChatGPT/user approval | M6 |
+| D-038 | 2026-12-03 | P4 UI/UX direction approved (`docs/ui_ux_design.md`): modern minimal sports analytics; dark navy/charcoal, restrained green; Poppins, tabular figures; responsive; evaluator showcase distinct from fan companion; For You/Matches/Watchlist/Profile; all signature demos supported; branding not a blocker | ChatGPT/user approval | M7, M8 |
+| D-039 | 2026-12-03 | P5 architecture and stack approved (`docs/system_architecture.md`): modular monolith; Next.js + TypeScript + Tailwind + shadcn/ui + Lucide + Zustand + Recharts; Python FastAPI + Pydantic + DuckDB + Parquet (+ Polars where useful); Pytest, Playwright later; browser-held persona/replay state; backend-enforced temporal boundaries; versioned read-only analytical storage; provider-independent LLM adapter later; no microservices/broker/auth/vector DB; deployment candidates Vercel + Render, conditional on measurements | ChatGPT/user approval | All |
+| D-040 | 2026-12-03 | P6 roadmap approved (`docs/implementation_roadmap.md`): M0 done; M1 foundation; M2 state/metrics/replay; M3 matching/reliability; M4 match/player intelligence; M5 personalisation/notifications; M6 grounded AI/feed/summaries; M7 fan UI; M8 evaluator showcase; M9 validation/deployment. Frontend may proceed alongside; secondary features after essentials | ChatGPT/user approval | Planning |
 
 ## Pending (not approved — do not assume)
 
@@ -43,25 +54,16 @@ Planning stages per `docs/functional_requirements.md`: P2 data feasibility, P3 a
 | ID | Decision needed | Stage |
 |---|---|---|
 | P-024 | Final replay checkpoints and guided demo ordering (candidates per D-029) | P4/P6 |
-| P-025 | P3 Intelligence System Design: I1 match-state and format intelligence; I2 statistical metric definitions; I3 historical context matching; I4 statistical reliability; I5 contextual match intelligence; I6 situational player intelligence; I7 personalisation and event ranking; I8 AI grounding and summarisation | P3 |
 | P-015 | Optional: verified attribute table for featured players (D-028) | P6 (optional) |
 | P-021 | Optional: weather enrichment (Open-Meteo permission and timing conditions, D-028). Not a blocker | P6 (optional) |
 | P-022 | Optional: curated, sourced pitch notes for featured matches (D-028). Not a blocker | P6 (optional) |
 | P-023 | ODI implementation depth | P6 |
-| P-008 | Metric definitions, denominators, extras handling, minimum sample sizes, broadening order | P3 |
-| P-016 | Historical context matching methodology | P3 |
-| P-017 | Statistical confidence/uncertainty methods | P3 |
-| P-018 | Significance, pressure, summary-trigger thresholds and insight ranking | P3 |
-| P-006 | AI provider and integration/grounding strategy | P3/P5 |
-| P-019 | Final UI/UX design | P4 |
-| P-001 | Technology stack | P5 |
-| P-002 | System architecture | P5 |
-| P-005 | Database and storage design; persistence and replay branch/reset behaviour | P5 |
-| P-012 | Implementation milestones, priorities, acceptance tests | P6 |
-| P-013 | Deployment infrastructure | P5/P6 |
+| P-013 | Final hosting choice (candidates Vercel + Render, D-039), conditional on measured size, resources and budget | M9 |
+| P-026 | Polars not adopted in M1 (hung on import on this machine); DuckDB used instead. Confirm deviation | Review |
+| P-027 | AI provider selection (adapter is provider-independent, D-037) | M6 |
 | P-020 | Submission deadline | User |
 
-Closed: P-003 (historical provider, D-021), P-004 (audit accepted, D-024), P-014 (candidates provisionally accepted, D-029; checkpoints moved to P-024), P-007 (demo mode, D-011), P-009 (phases, D-015), P-010 (notification channel, D-017), P-011 (identity model, D-016; technical persistence moved to P-005).
+Closed: P-025, P-008, P-016, P-017, P-018 (P3, D-030 to D-037); P-019 (direction D-038; detail M7); P-001, P-002, P-005 (D-039; schema in `backend/pipeline/schema.sql`; replay branch/reset behaviour designed in M2); P-006 (grounding D-037; provider P-027); P-012 (D-040); P-003 (historical provider, D-021), P-004 (audit accepted, D-024), P-014 (candidates provisionally accepted, D-029; checkpoints moved to P-024), P-007 (demo mode, D-011), P-009 (phases, D-015), P-010 (notification channel, D-017), P-011 (identity model, D-016; technical persistence moved to P-005).
 
 ## Log
 
@@ -72,3 +74,4 @@ Closed: P-003 (historical provider, D-021), P-004 (audit accepted, D-024), P-014
 | 2026-12-03 | P1 approved (D-009 to D-019). Added `functional_requirements.md`, `showcase_requirements.md`, `data_requirements.md`. P-007, P-009, P-010, P-011 closed; P-014 to P-020 opened. |
 | 2026-12-03 | P2 scope and data strategy approved (D-020 to D-023); P-003 closed. P2 exploratory audit delivered (`docs/data_feasibility_report.md`), pending review. P-021 to P-023 opened. |
 | 2026-12-03 | P2 approved (D-024 to D-029). P-004 and P-014 closed; P-024 and P-025 opened; P-015, P-021 and P-022 marked optional. Report clarified (section 12); no material calculation error found. |
+| 2026-12-03 | P3–P6 approved (D-030 to D-040); design docs created. P3–P6 planning items closed; P-026, P-027 opened; P-013 narrowed. M1 implemented (see implementation log). |
