@@ -25,6 +25,16 @@ Approved decisions, pending decisions and the decision log in one place. Only th
 | D-017 | 2026-12-03 | In-app simulated notifications and replay-cursor spoiler protection; production push and broadcast-delay sync excluded | Resolves KI-006 product side | F2, F6 |
 | D-018 | 2026-12-03 | Document precedence: for deliverable scope, `showcase_requirements.md` overrides production infrastructure implied in older docs; product vision unchanged | Avoid conflicting scope | All |
 | D-019 | 2026-12-03 | Secondary features stay in the product vision; prioritisation deferred to P6 milestone planning. Basic final result is core | No unilateral removal/promotion | Planning |
+| D-020 | 2026-12-03 | **Scope amendment:** limited-overs companion, not IPL-only. IPL and men's T20I: full F1–F6. Men's ODI: included from data/design stages, implementation depth by feasibility and P6. Test cricket and other franchise leagues excluded initially. One shared format-aware intelligence system, not separate apps. Amends the "T20/IPL" scope in `docs/problem_statement.md`, `docs/proposed_solution.md` and D-002; original documents preserved | P2 approval | All |
+| D-021 | 2026-12-03 | Cricsheet is the primary historical data provider (IPL, men's T20I, men's ODI JSON archives + Register), subject to P2 audit findings. Latest records incl. 2026. Future app: automated acquisition and on-demand intelligence via our own API. Commercial cricket APIs optional, not mandatory. Database, storage, API framework and architecture not chosen | P2 approval | Data, F1–F6 |
+| D-022 | 2026-12-03 | Cross-competition rule: IPL and T20I may be combined selectively where metric and conditions support it (e.g. direct matchups, some individual metrics). Prefer competition-specific context for team performance, scoring benchmarks, outcome frequencies and resource-sensitive analysis. Account for IPL Impact Player (2023+). Never pool indiscriminately. Never mix ODI and T20 performance statistics. Identities and general metadata shared across formats. Exact methodology pending P3 | P2 approval | F3, F4 |
+| D-023 | 2026-12-03 | Replay realism: genuine historical events, players, scores, venues and dates; only playback timing is simulated. Intelligence responds to visible replay state. Pitch/weather only where reliable sources exist; never inferred from venue averages or weather. Reference matches precede the replay match date; replay match and later matches excluded; no future leakage | P2 approval | Replay, F2–F6 |
+| D-024 | 2026-12-03 | **P2 approved.** Cricsheet IPL, men's T20I and men's ODI JSON archives are the primary historical sources; Cricsheet Register (people, venues) for identity. Automated archive retrieval and our own on-demand intelligence API remain the direction. Report: `docs/data_feasibility_report.md` | ChatGPT/user review of audit | Data, F1–F6 |
+| D-025 | 2026-12-03 | IPL and T20I: full F1–F6. ODI: shared functionality plus format-specific intelligence where feasible; final depth at P6. ODI and T20 performance statistics stay separate. IPL and T20I may be combined selectively for individual and matchup metrics where comparison is meaningful | Audit findings | F3, F4, all formats |
+| D-026 | 2026-12-03 | Adaptive historical comparison is a fundamental requirement, not an exceptional fallback. Do not remove opening-over or final-over intelligence because one player's sample is insufficient; use broader supported comparisons with accurately labelled scope | Most exact filters are sparse | F3, F4, F5 |
+| D-027 | 2026-12-03 | Historical benchmarks consider competition, opposition strength and playing-condition era. Keep the IPL pre-2023 / 2023+ distinction; do not attribute scoring differences solely to the Impact Player rule | Audit: large era and Associate/Full Member differences | F3, F4 |
+| D-028 | 2026-12-03 | Player roles derived from eligible historical participation. A small verified attribute table for featured players is optional; no large manual metadata collection. Historical weather optional, never a mandatory dependency; Open-Meteo free tier only with applicable permission and reliable timing. Verified, sourced pre-match pitch notes may be curated for featured matches. Never fabricate conditions | Enrichment findings | F4, replay context |
+| D-029 | 2026-12-03 | Replay candidates provisionally accepted: 1473458 (IPL), 1473489 (IPL), 1512772 (T20I), 1466426 (ODI). Final checkpoints and guided demo order pending. Strict historical cutoffs and replay-position leakage protection preserved | Audit recommendations | Showcase, replay |
 
 ## Pending (not approved — do not assume)
 
@@ -32,10 +42,12 @@ Planning stages per `docs/functional_requirements.md`: P2 data feasibility, P3 a
 
 | ID | Decision needed | Stage |
 |---|---|---|
-| P-003 | Historical cricket data provider(s); any optional live provider (not required for submission) | P2 |
-| P-004 | Historical dataset coverage, quality, licensing and attribution | P2 |
-| P-014 | Replay match selection (catalogue) | P2 |
-| P-015 | Player attribute data (role, handedness, bowling style) availability and rights | P2 |
+| P-024 | Final replay checkpoints and guided demo ordering (candidates per D-029) | P4/P6 |
+| P-025 | P3 Intelligence System Design: I1 match-state and format intelligence; I2 statistical metric definitions; I3 historical context matching; I4 statistical reliability; I5 contextual match intelligence; I6 situational player intelligence; I7 personalisation and event ranking; I8 AI grounding and summarisation | P3 |
+| P-015 | Optional: verified attribute table for featured players (D-028) | P6 (optional) |
+| P-021 | Optional: weather enrichment (Open-Meteo permission and timing conditions, D-028). Not a blocker | P6 (optional) |
+| P-022 | Optional: curated, sourced pitch notes for featured matches (D-028). Not a blocker | P6 (optional) |
+| P-023 | ODI implementation depth | P6 |
 | P-008 | Metric definitions, denominators, extras handling, minimum sample sizes, broadening order | P3 |
 | P-016 | Historical context matching methodology | P3 |
 | P-017 | Statistical confidence/uncertainty methods | P3 |
@@ -49,7 +61,7 @@ Planning stages per `docs/functional_requirements.md`: P2 data feasibility, P3 a
 | P-013 | Deployment infrastructure | P5/P6 |
 | P-020 | Submission deadline | User |
 
-Closed: P-007 (demo mode, D-011), P-009 (phases, D-015), P-010 (notification channel, D-017), P-011 (identity model, D-016; technical persistence moved to P-005).
+Closed: P-003 (historical provider, D-021), P-004 (audit accepted, D-024), P-014 (candidates provisionally accepted, D-029; checkpoints moved to P-024), P-007 (demo mode, D-011), P-009 (phases, D-015), P-010 (notification channel, D-017), P-011 (identity model, D-016; technical persistence moved to P-005).
 
 ## Log
 
@@ -58,3 +70,5 @@ Closed: P-007 (demo mode, D-011), P-009 (phases, D-015), P-010 (notification cha
 | 2026-12-03 | Project initialised. D-001 to D-007 recorded from approved docs and initialisation prompt. P-001 to P-013 opened. |
 | 2026-12-03 | M0 approved (D-008). Global-config precedence clarified in `CLAUDE.md` and `testing-and-qa.md`; limitation recorded in KI-009. Initial local commit made. |
 | 2026-12-03 | P1 approved (D-009 to D-019). Added `functional_requirements.md`, `showcase_requirements.md`, `data_requirements.md`. P-007, P-009, P-010, P-011 closed; P-014 to P-020 opened. |
+| 2026-12-03 | P2 scope and data strategy approved (D-020 to D-023); P-003 closed. P2 exploratory audit delivered (`docs/data_feasibility_report.md`), pending review. P-021 to P-023 opened. |
+| 2026-12-03 | P2 approved (D-024 to D-029). P-004 and P-014 closed; P-024 and P-025 opened; P-015, P-021 and P-022 marked optional. Report clarified (section 12); no material calculation error found. |

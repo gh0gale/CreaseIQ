@@ -8,7 +8,7 @@ Project guidance for Claude Code. Keep this file short; detail lives in `.claude
 
 It combines **user context + live match context + historical cricket context** to proactively deliver personalised, contextual and statistically reliable insights. Three pillars: **Track** (never miss what matters), **Understand** (what the situation means), **Analyse** (how players perform in comparable situations).
 
-Scope: cricket only, T20/IPL first. Proactive, not chatbot-first.
+Scope: limited-overs cricket (D-020): IPL and men's T20I with full F1–F6, men's ODI included with depth set at P6; no Test cricket. Supersedes the "T20/IPL" scope in the older docs. Proactive, not chatbot-first. Historical data: Cricsheet (D-021).
 
 **Deliverable:** a deployed interactive product showcase, not a production app. **Simulate the match, not the intelligence:** historical IPL matches are replayed; analytics, evidence, personalisation and grounded AI must genuinely work. Personas are preference inputs, never scripted outputs. Summary: [.claude/context/project-context.md](.claude/context/project-context.md).
 
@@ -21,7 +21,8 @@ Approved product requirements (do not rewrite, simplify or expand without explic
 - [docs/user_example.md](docs/user_example.md) — personas and numbers there are **illustrative, not real data**
 - [docs/functional_requirements.md](docs/functional_requirements.md) — approved modules F1–F6 (P1)
 - [docs/showcase_requirements.md](docs/showcase_requirements.md) — approved deliverable; overrides older docs on deliverable scope
-- [docs/data_requirements.md](docs/data_requirements.md) — logical data needs; no provider chosen
+- [docs/data_requirements.md](docs/data_requirements.md) — logical data needs
+- [docs/data_feasibility_report.md](docs/data_feasibility_report.md) — P2 data audit (approved)
 
 ## Collaboration model
 
@@ -33,7 +34,7 @@ Claude may raise concerns and suggest alternatives, but does not change approved
 
 ## Current state
 
-P1 (functional requirements and showcase scope) approved; next planning stage P2 (data feasibility). **No stack, architecture, data provider, database, methodology or milestones are approved yet; no application code exists.** Check [.claude/context/status.md](.claude/context/status.md) before any work.
+P1 and P2 approved; next is P3 Intelligence System Design (I1–I8). **No stack, architecture, database, methodology or milestones are approved yet; no application code exists.** Exploratory research lives in `research/` (data git-ignored). Check [.claude/context/status.md](.claude/context/status.md) before any work.
 
 ## How we work
 

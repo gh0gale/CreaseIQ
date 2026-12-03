@@ -1,0 +1,239 @@
+
+######## 1473458 | ipl | 2025-04-07 | Royal Challengers Bengaluru v Mumbai Indians | Wankhede Stadium, Mumbai | Indian Premier League nan
+toss: Mumbai Indians field | result: Royal Challengers Bengaluru by 12.0 runs nan wkts
+  Royal Challengers Bengaluru (12 listed): PD Salt, V Kohli, D Padikkal, RM Patidar, LS Livingstone, JM Sharma, TH David, KH Pandya, B Kumar, JR Hazlewood, Yash Dayal, Suyash Sharma
+  Mumbai Indians (12 listed): V Puthur, RG Sharma, RD Rickelton, WG Jacks, SA Yadav, Tilak Varma, HH Pandya, Naman Dhir, MJ Santner, DL Chahar, TA Boult, JJ Bumrah
+  inn 1 Royal Challengers Bengaluru: 1:8/1*(Boult) | 2:17/1(Chahar) | 3:33/1(Boult) | 4:43/1(Bumrah) | 5:53/1(Jacks) | 6:73/1(Chahar) | 7:81/1(Santner) | 8:85/1(Pandya) | 9:95/2*(Puthur) | 10:100/2(Santner) | 11:105/2(Bumrah) | 12:112/2(Santner) | 13:123/2(Pandya) | 14:143/2(Santner) | 15:151/4*(Pandya) | 16:169/4(Boult) | 17:192/4(Pandya) | 18:198/4(Bumrah) | 19:213/5*(Boult) | 20:221/5(Bumrah)
+  inn 2 Mumbai Indians: 1:13/0(Kumar) | 2:25/1*(Dayal) | 3:34/1(Kumar) | 4:38/2*(Hazlewood) | 5:52/2(Dayal) | 6:54/2(Hazlewood) | 7:59/2(Sharma) | 8:73/2(Pandya) | 9:78/2(Sharma) | 10:84/3*(Pandya) | 11:90/3(Sharma) | 12:99/4*(Dayal) | 13:116/4(Sharma) | 14:138/4(Hazlewood) | 15:157/4(Pandya) | 16:170/4(Kumar) | 17:181/4(Dayal) | 18:194/5*(Kumar) | 19:203/6*(Hazlewood) | 20:209/9*(Pandya)
+  bat 30+: [[0, 'D Padikkal', 37, 22], [0, 'JM Sharma', 40, 19], [0, 'RM Patidar', 64, 32], [0, 'V Kohli', 67, 42], [1, 'HH Pandya', 42, 15], [1, 'Tilak Varma', 56, 29]]
+  bowl 2+ wkts: [[0, 'HH Pandya', 2, 45], [0, 'TA Boult', 2, 57], [1, 'JR Hazlewood', 2, 37], [1, 'KH Pandya', 4, 45], [1, 'Yash Dayal', 2, 46]]
+  final over of chase: over 20, bowler KH Pandya, need 19.0 with 4 wkts left, 6 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('V Kohli', 'JJ Bumrah', 95, 140, 5, {'ipl': 96}, 6)
+     ('V Kohli', 'TA Boult', 70, 90, 1, {'ipl': 69, 't20i': 7}, 3)
+     ('RG Sharma', 'B Kumar', 64, 85, 1, {'ipl': 65}, 5)
+     ('V Kohli', 'MJ Santner', 58, 72, 2, {'t20i': 38, 'ipl': 21}, 13)
+     ('V Kohli', 'DL Chahar', 52, 70, 1, {'ipl': 53}, 7)
+     ('V Kohli', 'HH Pandya', 43, 55, 1, {'ipl': 44}, 5)
+     ('SA Yadav', 'KH Pandya', 31, 37, 1, {'ipl': 31}, 4)
+     ('D Padikkal', 'DL Chahar', 29, 44, 0, {'ipl': 32}, 5)
+  prior same-format appearances (top): [('RG Sharma', 413), ('V Kohli', 372), ('B Kumar', 264), ('HH Pandya', 252), ('SA Yadav', 234), ('JJ Bumrah', 200), ('TA Boult', 166), ('KH Pandya', 149)]
+    RG Sharma: prior balls faced=7944 (death 1012), prior legal balls bowled=401 (death 55)
+    V Kohli: prior balls faced=9052 (death 1298), prior legal balls bowled=403 (death 52)
+    B Kumar: prior balls faced=424 (death 351), prior legal balls bowled=5719 (death 1866)
+    HH Pandya: prior balls faced=3009 (death 1367), prior legal balls bowled=3271 (death 579)
+
+######## 1527693 | ipl | 2026-04-12 | Royal Challengers Bengaluru v Mumbai Indians | Wankhede Stadium, Mumbai | Indian Premier League nan
+toss: Mumbai Indians field | result: Royal Challengers Bengaluru by 18.0 runs nan wkts
+  Royal Challengers Bengaluru (12 listed): Rasikh Salam, PD Salt, V Kohli, RM Patidar, TH David, JM Sharma, R Shepherd, D Padikkal, KH Pandya, B Kumar, JA Duffy, Suyash Sharma
+  Mumbai Indians (12 listed): M Markande, RD Rickelton, RG Sharma, SA Yadav, Tilak Varma, HH Pandya, SE Rutherford, Naman Dhir, MJ Santner, SN Thakur, JJ Bumrah, TA Boult
+  inn 1 Royal Challengers Bengaluru: 1:13/0(Boult) | 2:22/0(Pandya) | 3:33/0(Boult) | 4:43/0(Bumrah) | 5:65/0(Santner) | 6:71/0(Bumrah) | 7:75/0(Santner) | 8:95/0(Markande) | 9:105/0(Santner) | 10:115/0(Pandya) | 11:124/1*(Thakur) | 12:144/1(Markande) | 13:167/1(Thakur) | 14:183/1(Boult) | 15:187/2*(Pandya) | 16:194/3*(Santner) | 17:201/3(Bumrah) | 18:217/3(Pandya) | 19:230/3(Bumrah) | 20:240/4*(Boult)
+  inn 2 Mumbai Indians: 1:10/0(Duffy) | 2:21/0(Kumar) | 3:39/0(Duffy) | 4:48/0(Salam) | 5:56/0(Pandya) | 6:62/0(Salam) | 7:72/0(Pandya) | 8:80/2*(Sharma) | 9:85/2(Pandya) | 10:99/2(Sharma) | 11:108/2(Kumar) | 12:119/2(Sharma) | 13:124/3*(Pandya) | 14:138/3(Sharma) | 15:147/4*(Duffy) | 16:157/5*(Salam) | 17:166/5(Kumar) | 18:187/5(Duffy) | 19:196/5(Kumar) | 20:222/5(Shepherd)
+  bat 30+: [[0, 'PD Salt', 78, 36], [0, 'RM Patidar', 53, 20], [0, 'TH David', 34, 16], [0, 'V Kohli', 50, 38], [1, 'HH Pandya', 40, 22], [1, 'RD Rickelton', 37, 22], [1, 'SA Yadav', 33, 22], [1, 'SE Rutherford', 71, 31]]
+  bowl 2+ wkts: [[1, 'Suyash Sharma', 2, 47]]
+  final over of chase: over 20, bowler R Shepherd, need 45.0 with 5 wkts left, 6 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('V Kohli', 'JJ Bumrah', 101, 150, 5, {'ipl': 102}, 7)
+     ('V Kohli', 'TA Boult', 73, 99, 1, {'ipl': 72, 't20i': 7}, 7)
+     ('V Kohli', 'MJ Santner', 71, 91, 2, {'t20i': 38, 'ipl': 34}, 9)
+     ('RG Sharma', 'B Kumar', 69, 94, 1, {'ipl': 70}, 3)
+     ('V Kohli', 'HH Pandya', 48, 57, 2, {'ipl': 49}, 6)
+     ('V Kohli', 'SN Thakur', 44, 72, 1, {'ipl': 44}, 7)
+     ('SA Yadav', 'KH Pandya', 35, 47, 1, {'ipl': 35}, 9)
+     ('V Kohli', 'M Markande', 33, 36, 1, {'ipl': 33}, 2)
+  prior same-format appearances (top): [('RG Sharma', 428), ('V Kohli', 387), ('HH Pandya', 290), ('B Kumar', 279), ('SA Yadav', 279), ('JJ Bumrah', 240), ('TA Boult', 180), ('MJ Santner', 166)]
+    RG Sharma: prior balls faced=8274 (death 1019), prior legal balls bowled=401 (death 55)
+    V Kohli: prior balls faced=9506 (death 1325), prior legal balls bowled=403 (death 52)
+    HH Pandya: prior balls faced=3419 (death 1597), prior legal balls bowled=3859 (death 687)
+    B Kumar: prior balls faced=452 (death 366), prior legal balls bowled=6061 (death 1998)
+
+######## 1473489 | ipl | 2025-05-03 | Royal Challengers Bengaluru v Chennai Super Kings | M Chinnaswamy Stadium, Bengaluru | Indian Premier League nan
+toss: Chennai Super Kings field | result: Royal Challengers Bengaluru by 2.0 runs nan wkts
+  Royal Challengers Bengaluru (12 listed): Suyash Sharma, JG Bethell, V Kohli, D Padikkal, RM Patidar, JM Sharma, TH David, R Shepherd, KH Pandya, B Kumar, L Ngidi, Yash Dayal
+  Chennai Super Kings (12 listed): M Pathirana, A Mhatre, SK Rasheed, SM Curran, RA Jadeja, D Brevis, MS Dhoni, S Dube, DJ Hooda, Noor Ahmad, KK Ahmed, A Kamboj
+  inn 1 Royal Challengers Bengaluru: 1:13/0(Ahmed) | 2:16/0(Kamboj) | 3:35/0(Ahmed) | 4:46/0(Kamboj) | 5:60/0(Ahmad) | 6:71/0(Kamboj) | 7:73/0(Jadeja) | 8:87/0(Curran) | 9:94/0(Jadeja) | 10:97/1*(Pathirana) | 11:114/1(Jadeja) | 12:122/2*(Curran) | 13:128/2(Ahmad) | 14:140/2(Curran) | 15:144/2(Ahmad) | 16:151/3*(Pathirana) | 17:154/4*(Ahmad) | 18:159/5*(Pathirana) | 19:192/5(Ahmed) | 20:213/5(Pathirana)
+  inn 2 Chennai Super Kings: 1:6/0(Pandya) | 2:11/0(Kumar) | 3:23/0(Dayal) | 4:49/0(Kumar) | 5:57/1*(Pandya) | 6:58/2*(Ngidi) | 7:68/2(Pandya) | 8:79/2(Ngidi) | 9:88/2(Sharma) | 10:106/2(Shepherd) | 11:121/2(Sharma) | 12:127/2(Dayal) | 13:140/2(Sharma) | 14:150/2(Ngidi) | 15:160/2(Kumar) | 16:171/2(Dayal) | 17:179/4*(Ngidi) | 18:185/4(Sharma) | 19:199/4(Kumar) | 20:211/5*(Dayal)
+  bat 30+: [[0, 'JG Bethell', 55, 33], [0, 'R Shepherd', 53, 14], [0, 'V Kohli', 62, 33], [1, 'A Mhatre', 94, 48], [1, 'RA Jadeja', 77, 45]]
+  bowl 2+ wkts: [[0, 'M Pathirana', 3, 36], [1, 'L Ngidi', 3, 30]]
+  final over of chase: over 20, bowler Yash Dayal, need 15.0 with 6 wkts left, 6 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('V Kohli', 'RA Jadeja', 148, 161, 3, {'ipl': 151}, 12)
+     ('V Kohli', 'SM Curran', 83, 116, 2, {'ipl': 67, 't20i': 23}, 6)
+     ('MS Dhoni', 'B Kumar', 57, 94, 0, {'ipl': 61}, 3)
+     ('RA Jadeja', 'B Kumar', 43, 56, 1, {'ipl': 48}, 6)
+     ('D Padikkal', 'RA Jadeja', 32, 43, 1, {'ipl': 32}, 2)
+     ('RA Jadeja', 'KH Pandya', 30, 30, 2, {'ipl': 32}, 2)
+     ('D Padikkal', 'SM Curran', 26, 41, 1, {'ipl': 30}, 7)
+  prior same-format appearances (top): [('V Kohli', 379), ('MS Dhoni', 368), ('RA Jadeja', 320), ('B Kumar', 271), ('KH Pandya', 156), ('DJ Hooda', 143), ('SM Curran', 120), ('S Dube', 104)]
+    V Kohli: prior balls faced=9299 (death 1321), prior legal balls bowled=403 (death 52)
+    MS Dhoni: prior balls faced=5181 (death 2607), prior legal balls bowled=0 (death 0)
+    RA Jadeja: prior balls faced=2824 (death 1405), prior legal balls bowled=5280 (death 727)
+    B Kumar: prior balls faced=441 (death 355), prior legal balls bowled=5881 (death 1926)
+
+######## 1473440 | ipl | 2025-03-23 | Mumbai Indians v Chennai Super Kings | MA Chidambaram Stadium | Indian Premier League nan
+toss: Chennai Super Kings field | result: Chennai Super Kings by nan runs 4.0 wkts
+  Mumbai Indians (12 listed): V Puthur, RG Sharma, RD Rickelton, WG Jacks, SA Yadav, Tilak Varma, R Minz, Naman Dhir, MJ Santner, DL Chahar, TA Boult, PVSN Raju
+  Chennai Super Kings (12 listed): KK Ahmed, R Ravindra, RA Tripathi, RD Gaikwad, S Dube, DJ Hooda, SM Curran, RA Jadeja, MS Dhoni, R Ashwin, Noor Ahmad, NT Ellis
+  inn 1 Mumbai Indians: 1:4/1*(Ahmed) | 2:17/1(Curran) | 3:21/2*(Ahmed) | 4:30/2(Ellis) | 5:44/3*(Ashwin) | 6:52/3(Ahmed) | 7:59/3(Jadeja) | 8:66/3(Ahmad) | 9:76/3(Jadeja) | 10:82/3(Ashwin) | 11:91/4*(Ahmad) | 12:92/4(Ashwin) | 13:96/6*(Ahmad) | 14:100/6(Jadeja) | 15:110/6(Ashwin) | 16:118/6(Ellis) | 17:120/7*(Ahmad) | 18:128/8*(Ellis) | 19:141/9*(Ahmed) | 20:155/9(Ellis)
+  inn 2 Chennai Super Kings: 1:5/0(Boult) | 2:12/1*(Chahar) | 3:24/1(Boult) | 4:35/1(Chahar) | 5:48/1(Raju) | 6:62/1(Santner) | 7:74/1(Jacks) | 8:79/2*(Puthur) | 9:92/2(Jacks) | 10:96/3*(Puthur) | 11:100/3(Santner) | 12:108/4*(Puthur) | 13:112/4(Jacks) | 14:116/4(Dhir) | 15:119/5*(Jacks) | 16:125/5(Dhir) | 17:135/5(Boult) | 18:150/5(Puthur) | 19:152/6*(Dhir) | 20:158/6(Santner)
+  bat 30+: [[0, 'Tilak Varma', 31, 25], [1, 'R Ravindra', 65, 45], [1, 'RD Gaikwad', 53, 26]]
+  bowl 2+ wkts: [[0, 'KK Ahmed', 3, 29], [0, 'Noor Ahmad', 4, 18], [1, 'V Puthur', 3, 32]]
+  final over of chase: over 20, bowler MJ Santner, need 4.0 with 4 wkts left, 6 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('SA Yadav', 'R Ashwin', 79, 115, 0, {'ipl': 82}, 5)
+     ('SA Yadav', 'RA Jadeja', 59, 45, 3, {'ipl': 60}, 3)
+     ('SA Yadav', 'NT Ellis', 41, 69, 2, {'t20i': 33, 'ipl': 12}, 4)
+     ('Tilak Varma', 'R Ashwin', 41, 49, 1, {'ipl': 43}, 7)
+     ('RG Sharma', 'KK Ahmed', 39, 28, 2, {'ipl': 41}, 4)
+     ('RA Tripathi', 'DL Chahar', 31, 51, 0, {'ipl': 34}, 2)
+     ('Tilak Varma', 'RA Jadeja', 28, 34, 1, {'ipl': 28}, 9)
+     ('RD Gaikwad', 'TA Boult', 26, 23, 3, {'ipl': 27}, 5)
+  prior same-format appearances (top): [('RG Sharma', 410), ('MS Dhoni', 358), ('RA Jadeja', 310), ('R Ashwin', 272), ('SA Yadav', 230), ('TA Boult', 162), ('DJ Hooda', 138), ('MJ Santner', 125)]
+    RG Sharma: prior balls faced=7924 (death 1012), prior legal balls bowled=401 (death 55)
+    MS Dhoni: prior balls faced=5079 (death 2524), prior legal balls bowled=0 (death 0)
+    RA Jadeja: prior balls faced=2680 (death 1346), prior legal balls bowled=5125 (death 717)
+    R Ashwin: prior balls faced=835 (death 469), prior legal balls bowled=5904 (death 788)
+
+######## 1527687 | ipl | 2026-04-08 | Gujarat Titans v Delhi Capitals | Arun Jaitley Stadium | Indian Premier League nan
+toss: Delhi Capitals field | result: Gujarat Titans by 1.0 runs nan wkts
+  Gujarat Titans (12 listed): M Shahrukh Khan, B Sai Sudharsan, Shubman Gill, JC Buttler, Washington Sundar, GD Phillips, R Tewatia, Rashid Khan, K Rabada, Mohammed Siraj, Ashok Sharma, M Prasidh Krishna
+  Delhi Capitals (12 listed): Mukesh Kumar, P Nissanka, KL Rahul, N Rana, Sameer Rizvi, DA Miller, AR Patel, T Stubbs, V Nigam, Kuldeep Yadav, L Ngidi, T Natarajan
+  inn 1 Gujarat Titans: 1:11/0(Kumar) | 2:18/0(Ngidi) | 3:27/1*(Kumar) | 4:40/1(Patel) | 5:63/1(Kumar) | 6:68/1(Ngidi) | 7:77/1(Patel) | 8:85/2*(Yadav) | 9:90/2(Natarajan) | 10:101/2(Yadav) | 11:110/2(Natarajan) | 12:133/2(Nigam) | 13:142/2(Yadav) | 14:152/2(Patel) | 15:161/2(Ngidi) | 16:168/2(Natarajan) | 17:182/2(Yadav) | 18:185/3*(Ngidi) | 19:198/3(Natarajan) | 20:210/4*(Kumar)
+  inn 2 Delhi Capitals: 1:14/0(Siraj) | 2:20/0(Rabada) | 3:27/0(Siraj) | 4:36/0(Rabada) | 5:40/0(Khan) | 6:63/0(Sharma) | 7:71/0(Krishna) | 8:76/0(Khan) | 9:97/1*(Krishna) | 10:101/3*(Khan) | 11:112/3(Sundar) | 12:118/3(Sharma) | 13:130/3(Krishna) | 14:134/4*(Khan) | 15:142/4(Rabada) | 16:158/4(Sharma) | 17:166/6*(Siraj) | 18:175/6(Rabada) | 19:198/6(Siraj) | 20:209/8*(Krishna)
+  bat 30+: [[0, 'JC Buttler', 52, 27], [0, 'Shubman Gill', 70, 45], [0, 'Washington Sundar', 55, 32], [1, 'DA Miller', 41, 20], [1, 'KL Rahul', 92, 52], [1, 'P Nissanka', 41, 24]]
+  bowl 2+ wkts: [[0, 'Mukesh Kumar', 2, 55], [1, 'M Prasidh Krishna', 2, 52], [1, 'Rashid Khan', 3, 17]]
+  final over of chase: over 20, bowler M Prasidh Krishna, need 13.0 with 4 wkts left, 6 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('JC Buttler', 'AR Patel', 95, 125, 3, {'ipl': 62, 't20i': 34}, 8)
+     ('KL Rahul', 'Mohammed Siraj', 79, 135, 1, {'ipl': 81}, 12)
+     ('N Rana', 'Rashid Khan', 77, 95, 2, {'ipl': 77}, 5)
+     ('JC Buttler', 'Kuldeep Yadav', 75, 99, 3, {'ipl': 62, 't20i': 14}, 2)
+     ('KL Rahul', 'K Rabada', 68, 93, 3, {'ipl': 47, 't20i': 23}, 11)
+     ('AR Patel', 'Rashid Khan', 65, 87, 2, {'ipl': 66}, 3)
+     ('KL Rahul', 'Rashid Khan', 61, 59, 3, {'ipl': 61}, 9)
+     ('Shubman Gill', 'AR Patel', 59, 87, 0, {'ipl': 59}, 6)
+  prior same-format appearances (top): [('DA Miller', 280), ('JC Buttler', 275), ('AR Patel', 255), ('KL Rahul', 217), ('K Rabada', 162), ('Shubman Gill', 154), ('Kuldeep Yadav', 152), ('Rashid Khan', 139)]
+    DA Miller: prior balls faced=4198 (death 1552), prior legal balls bowled=0 (death 0)
+    JC Buttler: prior balls faced=5502 (death 725), prior legal balls bowled=0 (death 0)
+    AR Patel: prior balls faced=1949 (death 907), prior legal balls bowled=4951 (death 536)
+    KL Rahul: prior balls faced=5382 (death 552), prior legal balls bowled=0 (death 0)
+
+######## 1512772 | t20i | 2026-03-05 | India v England | Wankhede Stadium, Mumbai | ICC Men's T20 World Cup Semi Final
+toss: England field | result: India by 7.0 runs nan wkts
+  India (11 listed): SV Samson, Abhishek Sharma, Ishan Kishan, S Dube, SA Yadav, HH Pandya, Tilak Varma, AR Patel, CV Varun, Arshdeep Singh, JJ Bumrah
+  England (11 listed): PD Salt, JC Buttler, HC Brook, JG Bethell, T Banton, WG Jacks, SM Curran, J Overton, JC Archer, LA Dawson, AU Rashid
+  inn 1 India: 1:12/0(Archer) | 2:20/1*(Jacks) | 3:34/1(Archer) | 4:45/1(Jacks) | 5:55/1(Overton) | 6:67/1(Curran) | 7:73/1(Rashid) | 8:92/1(Dawson) | 9:112/1(Curran) | 10:119/2*(Rashid) | 11:130/2(Overton) | 12:145/2(Rashid) | 13:160/2(Archer) | 14:167/3*(Jacks) | 15:177/3(Curran) | 16:190/4*(Rashid) | 17:205/4(Overton) | 18:217/5*(Curran) | 19:237/6*(Archer) | 20:253/7*(Jacks)
+  inn 2 England: 1:13/0(Singh) | 2:15/1*(Pandya) | 3:25/1(Singh) | 4:38/1(Pandya) | 5:45/2*(Bumrah) | 6:68/3*(Varun) | 7:83/3(Pandya) | 8:99/4*(Patel) | 9:113/4(Varun) | 10:119/4(Patel) | 11:131/4(Bumrah) | 12:145/4(Varun) | 13:160/4(Patel) | 14:172/5*(Singh) | 15:185/5(Varun) | 16:193/5(Bumrah) | 17:209/5(Singh) | 18:215/5(Bumrah) | 19:224/6*(Pandya) | 20:246/7*(Dube)
+  bat 30+: [[0, 'Ishan Kishan', 39, 18], [0, 'S Dube', 43, 25], [0, 'SV Samson', 89, 42], [1, 'JG Bethell', 105, 48], [1, 'WG Jacks', 35, 20]]
+  bowl 2+ wkts: [[0, 'AU Rashid', 2, 41], [0, 'WG Jacks', 2, 40], [1, 'HH Pandya', 2, 38]]
+  final over of chase: over 20, bowler S Dube, need 30.0 with 4 wkts left, 6 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('JC Buttler', 'HH Pandya', 104, 172, 2, {'t20i': 62, 'ipl': 45}, 6)
+     ('JC Buttler', 'CV Varun', 55, 80, 5, {'ipl': 37, 't20i': 19}, 1)
+     ('JC Buttler', 'Arshdeep Singh', 50, 82, 1, {'t20i': 31, 'ipl': 21}, 10)
+     ('PD Salt', 'Arshdeep Singh', 44, 50, 4, {'ipl': 29, 't20i': 16}, 2)
+     ('SA Yadav', 'SM Curran', 38, 84, 3, {'ipl': 30, 't20i': 9}, 1)
+     ('Abhishek Sharma', 'JC Archer', 33, 61, 0, {'t20i': 34}, 1)
+     ('SA Yadav', 'AU Rashid', 30, 53, 2, {'t20i': 30}, 2)
+     ('HH Pandya', 'AU Rashid', 27, 17, 0, {'t20i': 27}, 2)
+  prior same-format appearances (top): [('HH Pandya', 286), ('SA Yadav', 274), ('JC Buttler', 272), ('AR Patel', 251), ('JJ Bumrah', 235), ('SV Samson', 235), ('Ishan Kishan', 162), ('Arshdeep Singh', 160)]
+    HH Pandya: prior balls faced=3377 (death 1561), prior legal balls bowled=3781 (death 675)
+    SA Yadav: prior balls faced=4871 (death 727), prior legal balls bowled=12 (death 6)
+    JC Buttler: prior balls faced=5438 (death 722), prior legal balls bowled=0 (death 0)
+    AR Patel: prior balls faced=1946 (death 905), prior legal balls bowled=4873 (death 536)
+
+######## 1496575 | t20i | 2026-07-04 | India v England | Old Trafford | India tour of England nan
+toss: India bat | result: England by nan runs 4.0 wkts
+  India (11 listed): Abhishek Sharma, V Suryavanshi, Ishan Kishan, SS Iyer, S Dube, Tilak Varma, AR Patel, Harshit Rana, Ravi Bishnoi, Arshdeep Singh, CV Varun
+  England (11 listed): PD Salt, JC Buttler, HC Brook, JG Bethell, T Banton, WG Jacks, SM Curran, JC Archer, LA Dawson, AU Rashid, JC Tongue
+  inn 1 India: 1:4/0(Archer) | 2:10/0(Tongue) | 3:21/0(Archer) | 4:41/0(Tongue) | 5:50/1*(Jacks) | 6:65/2*(Curran) | 7:74/2(Dawson) | 8:83/2(Rashid) | 9:89/2(Dawson) | 10:96/2(Curran) | 11:108/2(Rashid) | 12:118/2(Tongue) | 13:130/3*(Dawson) | 14:138/3(Archer) | 15:144/3(Jacks) | 16:146/4*(Curran) | 17:153/4(Jacks) | 18:162/5*(Curran) | 19:173/6*(Tongue) | 20:190/7*(Archer)
+  inn 2 England: 1:1/2*(Singh) | 2:11/2(Rana) | 3:38/2(Singh) | 4:49/2(Bishnoi) | 5:53/3*(Patel) | 6:61/3(Bishnoi) | 7:67/3(Patel) | 8:76/3(Varun) | 9:78/3(Patel) | 10:91/3(Varun) | 11:103/3(Rana) | 12:115/3(Bishnoi) | 13:118/4*(Singh) | 14:124/4(Varun) | 15:132/4(Patel) | 16:142/5*(Varun) | 17:171/5(Bishnoi) | 18:181/6*(Rana) | 19:191/6(Singh)
+  bat 30+: [[0, 'Abhishek Sharma', 43, 24], [0, 'Ishan Kishan', 49, 40], [0, 'SS Iyer', 37, 22], [1, 'HC Brook', 39, 15], [1, 'JG Bethell', 76, 46], [1, 'T Banton', 39, 32]]
+  bowl 2+ wkts: [[0, 'SM Curran', 3, 33], [1, 'Arshdeep Singh', 3, 40]]
+  final over of chase: over 19, bowler Arshdeep Singh, need 10.0 with 4 wkts left, 12 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('Ishan Kishan', 'JC Archer', 69, 122, 2, {'ipl': 56, 't20i': 15}, 3)
+     ('JC Buttler', 'Arshdeep Singh', 65, 104, 1, {'t20i': 41, 'ipl': 26}, 3)
+     ('SS Iyer', 'SM Curran', 60, 111, 1, {'ipl': 37, 't20i': 24}, 2)
+     ('PD Salt', 'Arshdeep Singh', 46, 55, 4, {'ipl': 29, 't20i': 18}, 1)
+     ('Abhishek Sharma', 'JC Archer', 37, 62, 2, {'t20i': 35, 'ipl': 3}, 9)
+     ('Abhishek Sharma', 'WG Jacks', 35, 62, 1, {'ipl': 24, 't20i': 11}, 3)
+     ('HC Brook', 'AR Patel', 30, 44, 0, {'t20i': 29, 'ipl': 1}, 2)
+     ('Tilak Varma', 'JC Archer', 25, 56, 1, {'t20i': 22, 'ipl': 4}, 5)
+  prior same-format appearances (top): [('JC Buttler', 291), ('AR Patel', 270), ('SS Iyer', 200), ('Ishan Kishan', 182), ('Arshdeep Singh', 179), ('S Dube', 153), ('AU Rashid', 147), ('Abhishek Sharma', 141)]
+    JC Buttler: prior balls faced=5800 (death 766), prior legal balls bowled=0 (death 0)
+    AR Patel: prior balls faced=2118 (death 946), prior legal balls bowled=5221 (death 572)
+    SS Iyer: prior balls faced=3965 (death 627), prior legal balls bowled=8 (death 8)
+    Ishan Kishan: prior balls faced=3423 (death 249), prior legal balls bowled=1 (death 1)
+
+######## 1512773 | t20i | 2026-03-08 | India v New Zealand | Narendra Modi Stadium, Ahmedabad | ICC Men's T20 World Cup Final
+toss: New Zealand field | result: India by 96.0 runs nan wkts
+  India (11 listed): SV Samson, Abhishek Sharma, Ishan Kishan, HH Pandya, SA Yadav, Tilak Varma, S Dube, AR Patel, Arshdeep Singh, CV Varun, JJ Bumrah
+  New Zealand (11 listed): TL Seifert, FH Allen, R Ravindra, GD Phillips, MS Chapman, DJ Mitchell, MJ Santner, JDS Neesham, MJ Henry, LH Ferguson, JA Duffy
+  inn 1 India: 1:7/0(Henry) | 2:12/0(Phillips) | 3:27/0(Duffy) | 4:51/0(Ferguson) | 5:72/0(Henry) | 6:92/0(Duffy) | 7:98/0(Santner) | 8:110/1*(Ravindra) | 9:115/1(Santner) | 10:127/1(Neesham) | 11:137/1(Santner) | 12:161/1(Ferguson) | 13:171/1(Henry) | 14:191/1(Ravindra) | 15:203/1(Santner) | 16:204/4*(Neesham) | 17:211/4(Duffy) | 18:220/4(Neesham) | 19:231/5*(Henry) | 20:255/5(Neesham)
+  inn 2 New Zealand: 1:4/0(Singh) | 2:25/0(Pandya) | 3:32/1*(Patel) | 4:36/2*(Bumrah) | 5:47/3*(Patel) | 6:52/3(Bumrah) | 7:68/3(Varun) | 8:72/4*(Pandya) | 9:83/5*(Varun) | 10:88/5(Pandya) | 11:103/5(Singh) | 12:119/5(Varun) | 13:128/6*(Patel) | 14:134/6(Pandya) | 15:139/6(Singh) | 16:143/8*(Bumrah) | 17:152/8(Singh) | 18:154/9*(Bumrah) | 19:159/10*(Sharma)
+  bat 30+: [[0, 'Abhishek Sharma', 52, 21], [0, 'Ishan Kishan', 54, 25], [0, 'SV Samson', 89, 46], [1, 'MJ Santner', 43, 35], [1, 'TL Seifert', 52, 26]]
+  bowl 2+ wkts: [[0, 'JDS Neesham', 3, 46], [1, 'AR Patel', 3, 27], [1, 'JJ Bumrah', 4, 15]]
+  final over of chase: over 19, bowler Abhishek Sharma, need 102.0 with 1 wkts left, 12 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('TL Seifert', 'JJ Bumrah', 37, 46, 2, {'t20i': 31, 'ipl': 6}, 7)
+     ('Ishan Kishan', 'MJ Santner', 35, 58, 1, {'t20i': 36, 'ipl': 3}, 10)
+     ('DJ Mitchell', 'Arshdeep Singh', 33, 67, 2, {'t20i': 27, 'ipl': 6}, 5)
+     ('MJ Santner', 'Arshdeep Singh', 30, 30, 2, {'t20i': 23, 'ipl': 7}, 8)
+     ('MJ Santner', 'JJ Bumrah', 27, 34, 1, {'t20i': 20, 'ipl': 9}, 6)
+     ('MJ Santner', 'HH Pandya', 27, 31, 0, {'t20i': 25, 'ipl': 4}, 9)
+     ('TL Seifert', 'HH Pandya', 24, 44, 1, {'t20i': 23, 'ipl': 1}, 7)
+     ('Ishan Kishan', 'LH Ferguson', 24, 39, 1, {'t20i': 17, 'ipl': 7}, 2)
+  prior same-format appearances (top): [('HH Pandya', 287), ('SA Yadav', 275), ('AR Patel', 252), ('JJ Bumrah', 236), ('SV Samson', 236), ('Ishan Kishan', 163), ('MJ Santner', 161), ('Arshdeep Singh', 161)]
+    HH Pandya: prior balls faced=3389 (death 1573), prior legal balls bowled=3805 (death 681)
+    SA Yadav: prior balls faced=4877 (death 729), prior legal balls bowled=12 (death 6)
+    AR Patel: prior balls faced=1948 (death 907), prior legal balls bowled=4891 (death 536)
+    JJ Bumrah: prior balls faced=97 (death 92), prior legal balls bowled=5279 (death 2051)
+
+######## 1466428 | odi | 2025-03-09 | New Zealand v India | Dubai International Cricket Stadium | ICC Champions Trophy Final
+toss: New Zealand bat | result: India by nan runs 4.0 wkts
+  New Zealand (11 listed): WA Young, R Ravindra, KS Williamson, DJ Mitchell, TWM Latham, GD Phillips, MG Bracewell, MJ Santner, NG Smith, KA Jamieson, W O'Rourke
+  India (11 listed): RG Sharma, Shubman Gill, V Kohli, SS Iyer, AR Patel, KL Rahul, HH Pandya, RA Jadeja, Mohammed Shami, Kuldeep Yadav, CV Varun
+  inn 1 New Zealand: 1:4/0(Shami) | 2:6/0(Pandya) | 3:10/0(Shami) | 4:26/0(Pandya) | 5:37/0(Shami) | 6:46/0(Varun) | 7:51/0(Shami) | 8:58/1*(Varun) | 9:64/1(Shami) | 10:69/1(Varun) | 11:73/2*(Yadav) | 12:75/2(Patel) | 13:77/3*(Yadav) | 14:81/3(Patel) | 15:83/3(Yadav) | 16:85/3(Patel) | 17:90/3(Yadav) | 18:95/3(Patel) | 19:99/3(Varun) | 20:101/3(Jadeja) | 21:102/3(Varun) | 22:104/3(Jadeja) | 23:107/3(Varun) | 24:110/4*(Jadeja) | 25:114/4(Varun) | 26:116/4(Jadeja) | 27:123/4(Yadav) | 28:126/4(Jadeja) | 29:131/4(Yadav) | 30:135/4(Jadeja) | 31:138/4(Patel) | 32:143/4(Jadeja) | 33:147/4(Patel) | 34:149/4(Jadeja) | 35:153/4(Patel) | 36:156/4(Jadeja) | 37:161/4(Patel) | 38:165/5*(Varun) | 39:168/5(Yadav) | 40:172/5(Jadeja) | 41:175/5(Yadav) | 42:178/5(Varun) | 43:184/5(Yadav) | 44:196/5(Shami) | 45:201/5(Varun) | 46:212/6*(Shami) | 47:216/6(Yadav) | 48:227/6(Shami) | 49:239/7*(Pandya) | 50:251/7(Shami)
+  inn 2 India: 1:9/0(Jamieson) | 2:22/0(O'Rourke) | 3:25/0(Jamieson) | 4:30/0(O'Rourke) | 5:31/0(Jamieson) | 6:39/0(Smith) | 7:45/0(Jamieson) | 8:59/0(Smith) | 9:60/0(Santner) | 10:64/0(Ravindra) | 11:65/0(Santner) | 12:71/0(Ravindra) | 13:76/0(Santner) | 14:86/0(Ravindra) | 15:93/0(Santner) | 16:97/0(Ravindra) | 17:100/0(Santner) | 18:103/0(Ravindra) | 19:106/1*(Santner) | 20:108/2*(Bracewell) | 21:113/2(Santner) | 22:115/2(Bracewell) | 23:117/2(Ravindra) | 24:121/2(Bracewell) | 25:122/2(Ravindra) | 26:122/2(Bracewell) | 27:122/3*(Ravindra) | 28:128/3(Bracewell) | 29:133/3(Phillips) | 30:136/3(Bracewell) | 31:141/3(Phillips) | 32:145/3(Bracewell) | 33:154/3(Phillips) | 34:159/3(Bracewell) | 35:161/3(Phillips) | 36:166/3(O'Rourke) | 37:176/3(Phillips) | 38:183/3(O'Rourke) | 39:190/4*(Santner) | 40:191/4(Bracewell) | 41:202/4(Santner) | 42:203/5*(Bracewell) | 43:206/5(Santner) | 44:212/5(Ravindra) | 45:220/5(O'Rourke) | 46:231/5(Ravindra) | 47:240/5(O'Rourke) | 48:245/6*(Jamieson) | 49:254/6(O'Rourke)
+  bat 30+: [[0, 'DJ Mitchell', 63, 101], [0, 'GD Phillips', 34, 52], [0, 'MG Bracewell', 53, 40], [0, 'R Ravindra', 37, 29], [1, 'KL Rahul', 34, 33], [1, 'RG Sharma', 76, 83], [1, 'SS Iyer', 48, 62], [1, 'Shubman Gill', 31, 50]]
+  bowl 2+ wkts: [[0, 'CV Varun', 2, 45], [0, 'Kuldeep Yadav', 2, 40], [1, 'MG Bracewell', 2, 28], [1, 'MJ Santner', 2, 46]]
+  final over of chase: over 49, bowler W O'Rourke, need 7.0 with 4 wkts left, 12 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('V Kohli', 'MJ Santner', 259, 180, 3, {'odi': 259}, 1)
+     ('KS Williamson', 'Mohammed Shami', 110, 83, 3, {'odi': 110}, 5)
+     ('TWM Latham', 'Kuldeep Yadav', 105, 110, 3, {'odi': 106}, 4)
+     ('Shubman Gill', 'MJ Santner', 104, 115, 0, {'odi': 105}, 22)
+     ('RG Sharma', 'MJ Santner', 102, 102, 2, {'odi': 103}, 16)
+     ('KS Williamson', 'AR Patel', 99, 78, 2, {'odi': 99}, 2)
+     ('SS Iyer', 'MJ Santner', 93, 78, 0, {'odi': 94}, 7)
+     ('TWM Latham', 'AR Patel', 78, 58, 2, {'odi': 80}, 7)
+  prior same-format appearances (top): [('V Kohli', 298), ('RG Sharma', 268), ('RA Jadeja', 200), ('KS Williamson', 170), ('TWM Latham', 154), ('MJ Santner', 115), ('Kuldeep Yadav', 109), ('Mohammed Shami', 105)]
+    V Kohli: prior balls faced=15071 (death 1032), prior legal balls bowled=662 (death 59)
+    RG Sharma: prior balls faced=11769 (death 725), prior legal balls bowled=610 (death 83)
+    RA Jadeja: prior balls faced=3244 (death 1361), prior legal balls bowled=9888 (death 1170)
+    KS Williamson: prior balls faced=8695 (death 435), prior legal balls bowled=1467 (death 261)
+
+######## 1466426 | odi | 2025-03-04 | Australia v India | Dubai International Cricket Stadium | ICC Champions Trophy Semi Final
+toss: Australia bat | result: India by nan runs 4.0 wkts
+  Australia (11 listed): TM Head, C Connolly, SPD Smith, M Labuschagne, JP Inglis, AT Carey, GJ Maxwell, BJ Dwarshuis, A Zampa, NT Ellis, T Sangha
+  India (11 listed): RG Sharma, Shubman Gill, V Kohli, SS Iyer, AR Patel, KL Rahul, HH Pandya, RA Jadeja, Mohammed Shami, Kuldeep Yadav, CV Varun
+  inn 1 Australia: 1:2/0(Shami) | 2:3/0(Pandya) | 3:4/1*(Shami) | 4:17/1(Pandya) | 5:31/1(Shami) | 6:36/1(Yadav) | 7:47/1(Pandya) | 8:53/1(Yadav) | 9:58/2*(Varun) | 10:63/2(Patel) | 11:66/2(Varun) | 12:69/2(Patel) | 13:72/2(Varun) | 14:72/2(Patel) | 15:76/2(Jadeja) | 16:82/2(Patel) | 17:84/2(Jadeja) | 18:91/2(Patel) | 19:96/2(Jadeja) | 20:105/2(Patel) | 21:105/2(Jadeja) | 22:106/2(Shami) | 23:113/3*(Jadeja) | 24:120/3(Varun) | 25:125/3(Jadeja) | 26:133/3(Varun) | 27:144/4*(Jadeja) | 28:146/4(Yadav) | 29:152/4(Jadeja) | 30:158/4(Yadav) | 31:160/4(Varun) | 32:165/4(Yadav) | 33:173/4(Varun) | 34:182/4(Yadav) | 35:186/4(Shami) | 36:195/4(Pandya) | 37:199/5*(Shami) | 38:206/6*(Patel) | 39:207/6(Shami) | 40:213/6(Patel) | 41:214/6(Yadav) | 42:217/6(Varun) | 43:227/6(Yadav) | 44:234/6(Varun) | 45:239/6(Shami) | 46:242/7*(Varun) | 47:248/7(Shami) | 48:252/8*(Pandya) | 49:262/9*(Shami) | 50:264/10*(Pandya)
+  inn 2 India: 1:7/0(Dwarshuis) | 2:15/0(Ellis) | 3:17/0(Dwarshuis) | 4:19/0(Ellis) | 5:30/1*(Dwarshuis) | 6:39/1(Ellis) | 7:42/1(Dwarshuis) | 8:43/2*(Connolly) | 9:47/2(Ellis) | 10:55/2(Connolly) | 11:58/2(Zampa) | 12:61/2(Connolly) | 13:64/2(Zampa) | 14:71/2(Connolly) | 15:75/2(Zampa) | 16:82/2(Ellis) | 17:85/2(Zampa) | 18:88/2(Sangha) | 19:93/2(Dwarshuis) | 20:103/2(Sangha) | 21:106/2(Maxwell) | 22:110/2(Sangha) | 23:117/2(Maxwell) | 24:122/2(Connolly) | 25:131/2(Zampa) | 26:134/2(Connolly) | 27:136/3*(Zampa) | 28:141/3(Maxwell) | 29:147/3(Zampa) | 30:150/3(Maxwell) | 31:158/3(Sangha) | 32:161/3(Maxwell) | 33:167/3(Head) | 34:175/3(Maxwell) | 35:178/4*(Ellis) | 36:183/4(Connolly) | 37:187/4(Ellis) | 38:192/4(Connolly) | 39:198/4(Zampa) | 40:200/4(Dwarshuis) | 41:208/4(Sangha) | 42:217/4(Dwarshuis) | 43:226/5*(Zampa) | 44:229/5(Ellis) | 45:237/5(Sangha) | 46:238/5(Ellis) | 47:253/5(Zampa) | 48:261/6*(Ellis) | 49:267/6(Maxwell)
+  bat 30+: [[0, 'AT Carey', 61, 57], [0, 'SPD Smith', 73, 96], [0, 'TM Head', 39, 33], [1, 'KL Rahul', 42, 34], [1, 'SS Iyer', 45, 62], [1, 'V Kohli', 84, 98]]
+  bowl 2+ wkts: [[0, 'CV Varun', 2, 49], [0, 'Mohammed Shami', 3, 48], [0, 'RA Jadeja', 2, 40], [1, 'A Zampa', 2, 60], [1, 'NT Ellis', 2, 49]]
+  final over of chase: over 49, bowler GJ Maxwell, need 4.0 with 4 wkts left, 12 balls left
+  prior matchups >=24 deliveries (balls, runs, bowler-credited dismissals, comp split, balls in this match):
+     ('V Kohli', 'A Zampa', 245, 264, 5, {'odi': 246}, 24)
+     ('SPD Smith', 'RA Jadeja', 188, 222, 2, {'odi': 189}, 22)
+     ('V Kohli', 'GJ Maxwell', 169, 153, 2, {'odi': 173}, 15)
+     ('KL Rahul', 'A Zampa', 168, 154, 4, {'odi': 169}, 7)
+     ('M Labuschagne', 'RA Jadeja', 167, 112, 3, {'odi': 168}, 13)
+     ('SPD Smith', 'Kuldeep Yadav', 145, 126, 2, {'odi': 147}, 13)
+     ('SPD Smith', 'Mohammed Shami', 111, 118, 4, {'odi': 119}, 11)
+     ('SPD Smith', 'HH Pandya', 82, 84, 5, {'odi': 82}, 4)
+  prior same-format appearances (top): [('V Kohli', 297), ('RG Sharma', 267), ('RA Jadeja', 199), ('SPD Smith', 166), ('GJ Maxwell', 143), ('Kuldeep Yadav', 108), ('A Zampa', 107), ('Mohammed Shami', 104)]
+    V Kohli: prior balls faced=14973 (death 1027), prior legal balls bowled=662 (death 59)
+    RG Sharma: prior balls faced=11740 (death 725), prior legal balls bowled=610 (death 83)
+    RA Jadeja: prior balls faced=3243 (death 1360), prior legal balls bowled=9840 (death 1170)
+    SPD Smith: prior balls faced=6426 (death 629), prior legal balls bowled=1076 (death 96)

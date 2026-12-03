@@ -43,7 +43,9 @@ A **deployed interactive product showcase**, not a production app. **Simulate th
 | F5 Personalised intelligence feed | Selection, ranking, grouping, grounded AI, depth, lifecycle, transparency |
 | F6 Catch-up and summaries | Per-persona per-match last-seen, missed events, context changes, player summaries, timeline |
 
-Data needs (logical, no provider chosen): `docs/data_requirements.md`.
+Data needs: `docs/data_requirements.md`. Provider: Cricsheet (D-021). Feasibility: `docs/data_feasibility_report.md` (approved, D-024 to D-029).
+
+**Scope amendment (D-020):** limited-overs companion — IPL and men's T20I with full F1–F6; men's ODI included, depth set at P6; Test and other leagues excluded. One shared format-aware system. Pooling rules: D-022.
 
 Phases (D-015): overs 1–6 powerplay, 7–15 middle, 16–20 death; over 20 final.
 

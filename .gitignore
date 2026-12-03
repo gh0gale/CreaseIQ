@@ -23,3 +23,7 @@ tmp/
 
 # Stack-specific entries (dependencies, build output, data caches) are added
 # once the technology stack is approved.
+
+# Research raw/derived data (P2)
+research/**/data/
+__pycache__/

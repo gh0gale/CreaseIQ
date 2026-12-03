@@ -1,0 +1,36 @@
+match registry sections: ['people', 'venues']
+wikidata status 200
+sample players with cricinfo id: 24; matched in Wikidata via P2697: 22
+  Abhishek Sharma: Q19803999 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Arshdeep Singh: Q60734086 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Babar Azam: Q4837515 hand(P741)=None bowling_style(P2545)=None position(P413)={'batter'}
+  HH Pandya: Q19895060 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  JC Buttler: Q6279104 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  JJ Bumrah: Q16227998 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  KA Pollard: Q3530594 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Kuldeep Yadav: Q16225904 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  MA Starc: Q6881406 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  N Pooran: Q17484247 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  PJ Cummins: Q7143348 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Q de Kock: Q7272502 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  RA Jadeja: Q2721457 hand(P741)=None bowling_style(P2545)={'left-arm orthodox spin'} position(P413)=None
+  Rashid Khan: NOT FOUND
+  Rashid Khan: Q21621685 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Rashid Khan: Q79423699 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Rashid Khan: Q14474511 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Rashid Khan: NOT FOUND
+  SA Yadav: Q15864307 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  Shubman Gill: Q28840013 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  SP Narine: Q7640331 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  TA Boult: Q12053380 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+  V Kohli: Q213854 hand(P741)=None bowling_style(P2545)=None position(P413)={'batter'}
+  YS Chahal: Q8062264 hand(P741)=None bowling_style(P2545)=None position(P413)=None
+open-meteo Wankhede Stadium, Mumbai 2025-04-17: status 200
+   grid elev 7.0 tz Asia/Kolkata fields ['temperature_2m', 'relative_humidity_2m', 'dew_point_2m', 'precipitation', 'cloud_cover', 'wind_speed_10m']
+   at 2025-04-17T19:00 {'temperature_2m': 28.4, 'relative_humidity_2m': 81, 'dew_point_2m': 24.8, 'precipitation': 0.0, 'cloud_cover': 4, 'wind_speed_10m': 12.7}
+open-meteo M Chinnaswamy Stadium, Bengaluru 2025-05-03: status 200
+   grid elev 929.0 tz Asia/Kolkata fields ['temperature_2m', 'relative_humidity_2m', 'dew_point_2m', 'precipitation', 'cloud_cover', 'wind_speed_10m']
+   at 2025-05-03T19:00 {'temperature_2m': 29.1, 'relative_humidity_2m': 46, 'dew_point_2m': 16.4, 'precipitation': 0.0, 'cloud_cover': 34, 'wind_speed_10m': 4.6}
+open-meteo Melbourne Cricket Ground 2025-02-01: status 200
+   grid elev 13.0 tz Australia/Melbourne fields ['temperature_2m', 'relative_humidity_2m', 'dew_point_2m', 'precipitation', 'cloud_cover', 'wind_speed_10m']
+   at 2025-02-01T19:00 {'temperature_2m': 33.4, 'relative_humidity_2m': 36, 'dew_point_2m': 16.4, 'precipitation': 0.0, 'cloud_cover': 6, 'wind_speed_10m': 12.4}

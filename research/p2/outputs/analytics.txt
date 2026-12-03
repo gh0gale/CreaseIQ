@@ -1,0 +1,267 @@
+
+======== SANITY CHECKS
+standard T20 innings with >120 legal balls: 0 of 8866
+T20 bowler-innings with >24 legal balls (quota breach / data issue): 26 of 58105
+ODI bowler-innings with >60 legal balls: 14 of 31499
+target == first-innings total + 1 (no DLS): 6974 of 6994 | mismatches: 20
+innings with >10 falls of wicket: 0
+deliveries with >1 wicket: 7
+run-out rows credited to bowler: 0
+
+======== BOWLING: BUMRAH (full archive, no cutoff)
+              matches  legal_balls  runs_conceded   wkts  econ  dot%  boundary%
+IPL             158.0       3631.0         4441.0  187.0  7.34  40.0       14.8
+T20I             92.0       2002.0         2196.0  119.0  6.58  46.2       13.6
+T20 combined    250.0       5633.0         6637.0  306.0  7.07  42.2       14.4
+ODI              88.0       4574.0         3507.0  145.0  4.60  58.7        8.9
+
+By phase (T20 only):
+powerplay {'IPL': {'matches': 150.0, 'legal_balls': 1266.0, 'runs_conceded': 1465.0, 'wkts': 40.0, 'econ': 6.94, 'dot%': 50.3, 'boundary%': 16.7}, 'T20I': {'matches': 88.0, 'legal_balls': 948.0, 'runs_conceded': 993.0, 'wkts': 39.0, 'econ': 6.28, 'dot%': 53.4, 'boundary%': 14.7}, 'T20 combined': {'matches': 238.0, 'legal_balls': 2214.0, 'runs_conceded': 2458.0, 'wkts': 79.0, 'econ': 6.66, 'dot%': 51.6, 'boundary%': 15.9}}
+middle {'IPL': {'matches': 126.0, 'legal_balls': 942.0, 'runs_conceded': 1033.0, 'wkts': 45.0, 'econ': 6.58, 'dot%': 39.4, 'boundary%': 11.6}, 'T20I': {'matches': 43.0, 'legal_balls': 330.0, 'runs_conceded': 332.0, 'wkts': 23.0, 'econ': 6.04, 'dot%': 45.5, 'boundary%': 10.9}, 'T20 combined': {'matches': 169.0, 'legal_balls': 1272.0, 'runs_conceded': 1365.0, 'wkts': 68.0, 'econ': 6.44, 'dot%': 41.0, 'boundary%': 11.4}}
+death {'IPL': {'matches': 141.0, 'legal_balls': 1423.0, 'runs_conceded': 1943.0, 'wkts': 102.0, 'econ': 8.19, 'dot%': 31.2, 'boundary%': 15.2}, 'T20I': {'matches': 75.0, 'legal_balls': 724.0, 'runs_conceded': 871.0, 'wkts': 57.0, 'econ': 7.22, 'dot%': 37.0, 'boundary%': 13.4}, 'T20 combined': {'matches': 216.0, 'legal_balls': 2147.0, 'runs_conceded': 2814.0, 'wkts': 159.0, 'econ': 7.86, 'dot%': 33.2, 'boundary%': 14.6}}
+
+Opening overs (over 1 of innings):
+  IPL: overs=8 overs_with_credited_wkt=2 mean_runs=6.38
+  T20I: overs=10 overs_with_credited_wkt=3 mean_runs=5.80
+  T20 combined: overs=18 overs_with_credited_wkt=5 mean_runs=6.06
+
+Most opening overs bowled (T20 combined), top 8:
+           overs  with_wkt                 name
+bowler                                        
+2e81a32d    224        46              B Kumar
+a818c1be    140        30             TA Boult
+23eeb873    104        21            DL Chahar
+e938e1bc     94        14              P Kumar
+3fb19989     93        19             MA Starc
+244048f6     87        17       Arshdeep Singh
+13c35c9e     85        22           TG Southee
+45a7e761     79        21  Shaheen Shah Afridi
+
+======== FINAL OVER WHILE DEFENDING: Bumrah
+all final overs bowled while defending: 13 by comp: {'t20i': 7, 'ipl': 6}
+defended    defended  lost
+comp band                 
+ipl  <=6           0     0
+     7-11          0     1
+     12-18         0     0
+     19+           5     0
+t20i <=6           0     0
+     7-11          1     0
+     12-18         0     0
+     19+           6     0
+
+12-18 required: n = 0 | wickets remaining dist: {}
+12-18 required detail:
+Empty DataFrame
+Columns: [match_id, date, comp, venue, bat_team, req, wkts_left, defended]
+Index: []
+
+======== LEAGUE-WIDE FINAL-OVER DEFENCES (all bowlers, standard-length 2nd innings, req 12-18 at start of over 20)
+defended  defended  lost  tie
+comp                         
+ipl             74    40    8
+t20i           155    45   14
+wickets remaining (IPL): {1: 7, 2: 12, 3: 27, 4: 30, 5: 24, 6: 15, 7: 6, 8: 1}
+IPL by era: {False: {'defended': 61, 'lost': 32, 'tie': 7}, True: {'defended': 13, 'lost': 8, 'tie': 1}}
+bowlers with most such overs: {'B Kumar': 6, 'TK Curran': 5, 'IK Pathan': 4, 'Arshdeep Singh': 4, 'DJ Bravo': 4, 'AD Russell': 4}
+
+======== BATTING: Kohli
+              innings    balls     runs     SR  boundary%  dot%  dismissals
+IPL             275.0   6926.0   9336.0  134.8       16.8  32.6         231
+T20I            112.0   2915.0   3963.0  136.0       15.9  28.9          82
+T20 combined    387.0   9841.0  13299.0  135.1       16.5  31.5         313
+ODI             306.0  15961.0  15073.0   94.4       10.0  44.7         260
+years: 2008-2026
+T20 phase balls/SR: {'death': (1348, np.float64(188.4)), 'middle': (4938, np.float64(126.3)), 'powerplay': (3555, np.float64(127.1))}
+T20 entries: innings = 387 | 1st inns: 207 chase: 180
+  position dist: {1: 75, 2: 84, 3: 170, 4: 30, 5: 9, 6: 15, 7: 4}
+  entry over (1-based) dist: {1: 182, 2: 39, 3: 33, 4: 23, 5: 23, 6: 14, 7: 10, 8: 14, 9: 8, 10: 5, 11: 8, 12: 9, 13: 7, 14: 1, 15: 4, 16: 2, 17: 2, 18: 1, 20: 2}
+  late entries (over 15+): 11 | IPL: 9 T20I: 2
+  chase entries with required RR >= 10 at entry: 44 of 177
+  innings at crease when 25-36 balls left, 40-60 needed, >=5 wkts in hand: 41 (IPL 27 )
+
+======== BATTING: Jadeja
+              innings   balls    runs     SR  boundary%  dot%  dismissals
+IPL             205.0  2699.0  3526.0  130.6       14.3  31.4         121
+T20I             38.0   400.0   508.0  127.0       13.0  29.5          23
+T20 combined    243.0  3099.0  4034.0  130.2       14.1  31.1         144
+ODI             137.0  3362.0  2880.0   85.7        7.9  48.3          89
+years: 2008-2026
+T20 phase balls/SR: {'death': (1507, np.float64(150.4)), 'middle': (1475, np.float64(108.9)), 'powerplay': (117, np.float64(137.6))}
+T20 entries: innings = 249 | 1st inns: 136 chase: 113
+  position dist: {3: 3, 4: 19, 5: 53, 6: 83, 7: 70, 8: 19, 9: 2}
+  entry over (1-based) dist: {2: 3, 3: 2, 4: 4, 5: 5, 6: 5, 7: 13, 8: 4, 9: 13, 10: 13, 11: 9, 12: 16, 13: 21, 14: 24, 15: 21, 16: 12, 17: 27, 18: 24, 19: 16, 20: 17}
+  late entries (over 15+): 117 | IPL: 94 T20I: 23
+  chase entries with required RR >= 10 at entry: 58 of 113
+  innings at crease when 25-36 balls left, 40-60 needed, >=5 wkts in hand: 20 (IPL 18 )
+
+======== BATTING: Hardik
+              innings   balls    runs     SR  boundary%  dot%  dismissals
+IPL             150.0  2020.0  2955.0  146.3       19.0  33.3         106
+T20I            107.0  1531.0  2221.0  145.1       18.5  34.2          80
+T20 combined    257.0  3551.0  5176.0  145.8       18.8  33.7         186
+ODI              67.0  1708.0  1897.0  111.1       12.7  43.4          57
+years: 2015-2026
+T20 phase balls/SR: {'death': (1645, np.float64(171.3)), 'middle': (1668, np.float64(125.6)), 'powerplay': (238, np.float64(110.5))}
+T20 entries: innings = 257 | 1st inns: 155 chase: 102
+  position dist: {3: 17, 4: 35, 5: 86, 6: 72, 7: 43, 8: 4}
+  entry over (1-based) dist: {1: 1, 2: 6, 3: 7, 4: 4, 5: 8, 6: 10, 7: 9, 8: 10, 9: 9, 10: 9, 11: 13, 12: 20, 13: 24, 14: 35, 15: 30, 16: 12, 17: 23, 18: 12, 19: 12, 20: 3}
+  late entries (over 15+): 92 | IPL: 57 T20I: 35
+  chase entries with required RR >= 10 at entry: 41 of 102
+  innings at crease when 25-36 balls left, 40-60 needed, >=5 wkts in hand: 21 (IPL 13 )
+
+======== BATTING: Suryakumar
+              innings   balls    runs     SR  boundary%  dot%  dismissals
+IPL             164.0  3083.0  4581.0  148.6       21.4  33.8         136
+T20I            105.0  1978.0  3213.0  162.4       23.6  32.8          88
+T20 combined    269.0  5061.0  7794.0  154.0       22.3  33.4         224
+ODI              35.0   736.0   773.0  105.0       13.5  46.3          30
+years: 2012-2026
+T20 phase balls/SR: {'death': (742, np.float64(195.4)), 'middle': (3098, np.float64(150.0)), 'powerplay': (1221, np.float64(139.0))}
+T20 entries: innings = 269 | 1st inns: 150 chase: 119
+  position dist: {1: 12, 2: 4, 3: 96, 4: 113, 5: 15, 6: 12, 7: 14, 8: 3}
+  entry over (1-based) dist: {1: 28, 2: 14, 3: 41, 4: 24, 5: 19, 6: 20, 7: 17, 8: 19, 9: 17, 10: 15, 11: 9, 12: 11, 13: 5, 14: 7, 15: 5, 16: 7, 17: 3, 18: 3, 20: 5}
+  late entries (over 15+): 23 | IPL: 19 T20I: 4
+  chase entries with required RR >= 10 at entry: 34 of 119
+  innings at crease when 25-36 balls left, 40-60 needed, >=5 wkts in hand: 24 (IPL 20 )
+
+======== BATTING: Pollard
+              innings   balls    runs     SR  boundary%  dot%  dismissals
+IPL             168.0  2316.0  3412.0  147.3       19.0  36.5         119
+T20I             80.0  1120.0  1519.0  135.6       16.9  38.8          60
+T20 combined    248.0  3436.0  4931.0  143.5       18.3  37.3         179
+ODI             107.0  2802.0  2608.0   93.1       10.5  53.6         100
+years: 2007-2022
+T20 phase balls/SR: {'death': (1625, np.float64(170.0)), 'middle': (1699, np.float64(121.1)), 'powerplay': (112, np.float64(99.1))}
+T20 entries: innings = 251 | 1st inns: 141 chase: 110
+  position dist: {3: 5, 4: 33, 5: 93, 6: 84, 7: 33, 8: 3}
+  entry over (1-based) dist: {2: 1, 3: 3, 4: 6, 5: 5, 6: 6, 7: 9, 8: 9, 9: 15, 10: 20, 11: 19, 12: 18, 13: 26, 14: 29, 15: 20, 16: 26, 17: 15, 18: 13, 19: 5, 20: 6}
+  late entries (over 15+): 85 | IPL: 66 T20I: 19
+  chase entries with required RR >= 10 at entry: 54 of 110
+  innings at crease when 25-36 balls left, 40-60 needed, >=5 wkts in hand: 30 (IPL 24 )
+
+======== ODI: Kohli phase samples (separate from T20)
+{'p1': (3018, np.float64(73.7)), 'p2': (11861, np.float64(94.7)), 'p3': (1082, np.float64(150.0))}
+
+======== MATCHUP: Kohli v Bumrah
+              matches  balls   runs  dismissals     SR  dots    4s   6s
+IPL              18.0  108.0  159.0         5.0  147.2  39.0  16.0  6.0
+T20I              0.0    0.0    0.0         0.0    NaN   0.0   0.0  0.0
+T20 combined     18.0  108.0  159.0         5.0  147.2  39.0  16.0  6.0
+ODI               0.0    0.0    0.0         0.0    NaN   0.0   0.0  0.0
+
+======== MATCHUP: Jadeja v Bumrah
+              matches  balls  runs  dismissals     SR  dots   4s   6s
+IPL               8.0   45.0  61.0         1.0  135.6  15.0  8.0  0.0
+T20I              0.0    0.0   0.0         0.0    NaN   0.0  0.0  0.0
+T20 combined      8.0   45.0  61.0         1.0  135.6  15.0  8.0  0.0
+ODI               0.0    0.0   0.0         0.0    NaN   0.0  0.0  0.0
+
+======== MATCHUP: Suryakumar v Bumrah
+              matches  balls  runs  dismissals     SR  dots   4s   6s
+IPL               5.0   12.0  27.0         1.0  225.0   3.0  1.0  3.0
+T20I              0.0    0.0   0.0         0.0    NaN   0.0  0.0  0.0
+T20 combined      5.0   12.0  27.0         1.0  225.0   3.0  1.0  3.0
+ODI               0.0    0.0   0.0         0.0    NaN   0.0  0.0  0.0
+
+======== Most-faced T20 matchups (balls), with competition split
+                            balls  ipl  t20i
+V Kohli v SP Narine           180  141    40
+RG Sharma v SP Narine         172  139    35
+V Kohli v RA Jadeja           160  163     0
+V Kohli v R Ashwin            149  157     0
+DA Warner v R Ashwin          139  118    28
+DA Warner v SP Narine         130  127     7
+RG Sharma v R Ashwin          128  129     0
+V Kohli v DJ Bravo            128  110    25
+CH Gayle v Harbhajan Singh    125  103    23
+AM Rahane v B Kumar           124  125     0
+
+Distribution of T20 batter-bowler pair sample sizes (balls): {Interval(0, 5, closed='right'): 86334, Interval(5, 11, closed='right'): 41767, Interval(11, 23, closed='right'): 17949, Interval(23, 47, closed='right'): 4928, Interval(47, 1000, closed='right'): 938}
+
+======== FIRST-INNINGS TOTALS (standard matches)
+                  count   mean   std   min    25%    50%    75%    max
+comp era                                                              
+ipl  IPL 2023+    279.0  190.4  35.7  75.0  166.0  192.0  214.0  287.0
+     IPL <=2022   898.0  163.5  29.8  67.0  145.0  164.0  183.0  263.0
+odi  -           2099.0  251.4  68.0  35.0  209.0  255.0  296.5  498.0
+t20i -           3256.0  150.3  43.6  10.0  123.0  151.0  179.0  344.0
+
+IPL 200+ first-innings share by era: {'IPL 2023+': 42.3, 'IPL <=2022': 10.5}
+
+======== PHASE RUN RATES (runs per over, standard matches)
+phase  death  middle    p1   p2    p3  powerplay
+comp                                            
+ipl    10.06    7.95   NaN  NaN   NaN       8.08
+odi      NaN     NaN  4.75  4.9  7.21        NaN
+t20i    8.76    7.11   NaN  NaN   NaN       7.33
+IPL by era:
+ phase  death  middle  powerplay
+year                           
+False   9.82    7.65       7.64
+True   10.85    8.90       9.51
+
+======== VENUE SAMPLE SIZES (IPL standard first innings)
+                                           n  n_2023plus  median
+v                                                               
+Wankhede Stadium                         130          27   174.5
+Eden Gardens                              97          25   173.0
+MA Chidambaram Stadium                    95          31   164.0
+M Chinnaswamy Stadium                     93          23   178.0
+Rajiv Gandhi International Stadium        85          25   165.0
+Feroz Shah Kotla                          69           0   165.0
+Sawai Mansingh Stadium                    65          21   170.0
+Dubai International Cricket Stadium       43           0   164.0
+Narendra Modi Stadium                     43          33   179.0
+Maharashtra Cricket Association Stadium   42           0   167.0
+
+======== CHASE OUTCOMES AT COMPARABLE STATES: after 15 overs (90 legal balls) of chase, standard T20
+ipl: chases reaching 15 overs=1100 | need 40-55: n=289 won=65% | +5-7 wkts left: n=182 won=64% | +era 2023+: n=38
+   + most common venue (Wankhede Stadium): n=20; + specific opposition (most common bowling team Mumbai Indians): n=22
+t20i: chases reaching 15 overs=2596 | need 40-55: n=539 won=43% | +5-7 wkts left: n=331 won=50% | +era 2023+: n=331
+   + most common venue (Al Amerat Cricket Ground Oman Cricket (Ministry Turf 1)): n=18; + specific opposition (most common bowling team Bangladesh): n=18
+
+======== OPPOSITION SAMPLE SIZES: IPL head-to-head match counts (standard), top/bottom
+pairs: 113 | median matches per pair: 7.0 | max: 41 | pairs with <10: 70
+
+======== ODI: first-innings totals and chase state after 40 overs (separate)
+{'count': 2099.0, 'mean': 251.4, 'std': 68.0, 'min': 35.0, '25%': 209.0, '50%': 255.0, '75%': 296.5, 'max': 498.0}
+chases at 40 overs: 1436 | need 60-80: n=320 won=52% | +5-7 wkts left: n=171
+
+======== SAMPLE FUNNEL 1: Bumrah bowling, final over defending 12-18 (cumulative filters)
+  all deliveries (all formats): deliveries=10537 overs/innings=338
+  T20 (IPL+T20I): deliveries=5828 overs/innings=250
+  IPL only: deliveries=3768 overs/innings=158
+  death overs: deliveries=1481 overs/innings=141
+  final over (20): deliveries=191 overs/innings=31
+  defending (2nd inns): deliveries=36 overs/innings=6
+  req 12-18: overs=0
+  + >=5 wkts left: overs=0
+  + venue Wankhede: overs=0
+  + since 2023: overs=0
+
+======== SAMPLE FUNNEL 2: IPL chase states, death overs (cumulative)
+  IPL chase deliveries: deliveries=137031 distinct matches=1177
+  death phase: deliveries=28439 distinct matches=1100
+  balls left 13-24: deliveries=12679 distinct matches=1062
+  + need 25-40: deliveries=3543 distinct matches=587
+  + 4-6 wkts left: deliveries=2126 distinct matches=376
+  + venue Wankhede: deliveries=203 distinct matches=40
+  + chasing team MI: deliveries=306 distinct matches=52
+  + 2023+ era: deliveries=447 distinct matches=77
+
+======== SAMPLE FUNNEL 3: Kohli batting (cumulative)
+  all: balls=25802 innings=693
+  T20: balls=9841 innings=387
+  IPL: balls=6926 innings=275
+  IPL chase: balls=3194 innings=133
+  IPL chase death: balls=360 innings=45
+  + v MI: balls=65 innings=6
+  + at Chinnaswamy: balls=104 innings=11
+
+======== FORMAT COMPARISON
+ipl: max bowler legal balls per innings p99=24 max=25 | wides/legal=0.035 noballs/legal=0.004
+t20i: max bowler legal balls per innings p99=24 max=30 | wides/legal=0.041 noballs/legal=0.005
+odi: max bowler legal balls per innings p99=60 max=61 | wides/legal=0.024 noballs/legal=0.004
+T20I matches between two ICC full members: 1148 of 3660
+T20I first-innings median: full-member v full-member 166.0 | other 144.0

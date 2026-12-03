@@ -44,3 +44,23 @@ Append one entry per meaningful task. Newest last.
 - **Changes:** `CLAUDE.md` (deliverable, new source docs, state); `context/project-context.md` (showcase, F1–F6, phases); `context/decisions.md` (D-009 to D-019; pending list regrouped by P2–P6; P-007, P-009, P-010, P-011 closed; P-014 to P-020 opened); `context/status.md`; `context/known-issues.md` (KI-001/005/006/010 partial, KI-002/004 resolved, KI-011 added); `rules/product-scope.md` (showcase scope, F1–F6, secondary handling); `rules/data-integrity.md` (replay leakage cutoff, cached AI labelling).
 - **Checks:** Lightweight link/path and ID cross-reference check (see `validation-log.md`).
 - **Status:** Complete. Not committed.
+
+---
+
+## 2026-12-03 — P2: Historical data feasibility audit (exploratory)
+
+- **Objective:** Empirically audit Cricsheet IPL, men's T20I and men's ODI data for F1–F6 and replay feasibility; record the approved scope amendment and data strategy.
+- **Implemented:** Downloaded the 3 archives and 4 register files (checksums in report). Exploratory scripts in `research/p2/scripts/`: `load.py`, `coverage.py`, `common.py`, `analytics.py`, `bumrah_death_defence.py`, `candidates.py`, `enrichment.py`. Outputs in `research/p2/outputs/`. Report: `docs/data_feasibility_report.md`.
+- **Context:** D-020 to D-023 recorded (limited-overs scope, Cricsheet, pooling rule, replay realism); P-003 closed; P-004/P-014/P-015 updated; P-021 to P-023 added; KI-001/007/011 updated; KI-012 to KI-015 added; `CLAUDE.md`, `project-context.md`, `status.md`, `product-scope.md`, `data-integrity.md` updated. `.gitignore`: added `research/**/data/`.
+- **Decisions (exploratory only):** metric definitions in report §8; standard-match filter; candidate heuristic is research-only.
+- **Validation:** Sanity checks in `analytics.py` (innings length, target consistency, quota, wicket attribution); candidate prior samples use a strict date cutoff. See `validation-log.md`.
+- **Status:** Delivered, pending ChatGPT/user review. Not committed.
+
+---
+
+## 2026-12-03 — P2 finalisation
+
+- **Objective:** Record P2 approval and make the five requested report clarifications.
+- **Changes:** `docs/data_feasibility_report.md` (status, section 2.1 coverage, section 3.1 conditional fields, section 3.2 format-specific length check and exception analysis, section 4.1 Bumrah definition, section 9, new section 12); `decisions.md` (D-024 to D-029, P-024/P-025, closures); `known-issues.md` (KI-001/007/014 resolved, KI-012/015 updated, KI-016 added); `status.md`; `project-context.md`; `CLAUDE.md`; `rules/data-integrity.md`.
+- **Checks:** Standard ODI innings over 300 legal balls: 0 of 4,198. 19 of 20 target mismatches are no-result revised-target matches. 24 of 26 T20 quota excesses are in miscounted-over matches. ICC numbering: ODI 1,847–5,068 (2,627 files); T20I 1–4,931 (3,660 files). No material calculation error.
+- **Status:** P2 complete. Not committed.

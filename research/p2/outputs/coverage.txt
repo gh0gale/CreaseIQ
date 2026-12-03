@@ -1,0 +1,91 @@
+== Matches per competition
+ipl: matches=1243 unique_ids=1243 first=2008-04-18 last=2026-05-31 2026=74 teams=19 players=809 venues_raw=41 venues_prefix_norm=40 deliveries=295732 legal=284630 super_over_deliveries=175
+   per year: {2008: 58, 2009: 57, 2010: 60, 2011: 73, 2012: 74, 2013: 76, 2014: 60, 2015: 59, 2016: 60, 2017: 59, 2018: 60, 2019: 60, 2020: 60, 2021: 60, 2022: 74, 2023: 74, 2024: 71, 2025: 74, 2026: 74}
+   events: {'2007/08': 58, '2009': 57, '2009/10': 60, '2011': 73, '2012': 74, '2013': 76, '2014': 60, '2015': 59, '2016': 60, '2017': 59, '2018': 60, '2019': 60, '2020/21': 60, '2021': 60, '2022': 74, '2023': 74, '2024': 71, '2025': 74, '2026': 74}
+odi: matches=2627 unique_ids=2627 first=2002-06-27 last=2026-12-01 2026=120 teams=27 players=2026 venues_raw=192 venues_prefix_norm=184 deliveries=1393517 legal=1356051 super_over_deliveries=66
+   per year: {2002: 3, 2003: 119, 2004: 79, 2005: 67, 2006: 119, 2007: 151, 2008: 99, 2009: 116, 2010: 105, 2011: 137, 2012: 84, 2013: 124, 2014: 104, 2015: 127, 2016: 85, 2017: 107, 2018: 105, 2019: 127, 2020: 44, 2021: 65, 2022: 148, 2023: 195, 2024: 89, 2025: 108, 2026: 120}
+   events: {"ICC Men's Cricket World Cup League 2": 252, 'ICC Cricket World Cup': 130, 'ICC World Cup': 99, 'NatWest Series': 95, 'ICC Champions Trophy': 90, 'Asia Cup': 58, 'Commonwealth Bank Series': 42, 'VB Series': 41}
+t20i: matches=3660 unique_ids=3660 first=2005-02-17 last=2026-12-02 2026=549 teams=110 players=4839 venues_raw=244 venues_prefix_norm=238 deliveries=823290 legal=787574 super_over_deliveries=401
+   per year: {2005: 3, 2006: 8, 2007: 36, 2008: 15, 2009: 48, 2010: 56, 2011: 21, 2012: 72, 2013: 42, 2014: 58, 2015: 45, 2016: 82, 2017: 53, 2018: 74, 2019: 206, 2020: 72, 2021: 289, 2022: 444, 2023: 345, 2024: 611, 2025: 531, 2026: 549}
+   events: {"ICC Men's T20 World Cup": 173, "ICC Men's T20 World Cup Sub Regional Africa Qualifier": 115, 'ICC World Twenty20': 104, "ICC Men's T20 World Cup Sub Regional Europe Qualifier": 88, "ICC Men's T20 World Cup Qualifier": 70, nan: 62, 'World T20': 57, 'Africa Continental Cup': 56}
+
+== Duplicate checks
+duplicate match_id across files: 0
+same comp+date+teams (possible duplicates / double-headers): 186
+     match_id  comp  ...  year                                        tk
+1290  1089203  t20i  ...  2017  (Papua New Guinea, United Arab Emirates)
+1291  1089243  t20i  ...  2017  (Papua New Guinea, United Arab Emirates)
+1600  1207081  t20i  ...  2020                          (Germany, Spain)
+1601  1207082  t20i  ...  2020                          (Germany, Spain)
+1695  1257405  t20i  ...  2021                         (Namibia, Uganda)
+1696  1257406  t20i  ...  2021                         (Namibia, Uganda)
+1740  1268188  t20i  ...  2021                          (Belgium, Malta)
+1741  1268189  t20i  ...  2021                          (Belgium, Malta)
+1743  1268191  t20i  ...  2021                          (Belgium, Malta)
+1744  1268192  t20i  ...  2021                          (Belgium, Malta)
+1755  1271450  t20i  ...  2021                         (Germany, Norway)
+1756  1271451  t20i  ...  2021                         (Germany, Norway)
+1776  1273143  t20i  ...  2021                           (Ghana, Rwanda)
+1777  1273144  t20i  ...  2021                           (Ghana, Rwanda)
+1779  1273146  t20i  ...  2021                         (Finland, Sweden)
+1780  1273147  t20i  ...  2021                         (Finland, Sweden)
+1781  1273148  t20i  ...  2021                         (Finland, Sweden)
+1782  1273149  t20i  ...  2021                         (Finland, Sweden)
+1835  1275053  t20i  ...  2021                          (Germany, Spain)
+1836  1275054  t20i  ...  2021                          (Germany, Spain)
+
+[20 rows x 38 columns]
+same date+teams across different comps: 0
+
+== Outcomes
+      winner  tie  no_result  draw  method  super_over_matches  multi_day  nonstd_overs  with_replacement_records  missing_key
+comp                                                                                                                          
+ipl     1218   16          9     0      23                  16          2             0                       291            0
+odi     2497   27        103     0     225                   6         14             0                        71            0
+t20i    3541   38         81     0     130                  33          5            11                        14            0
+methods: {'D/L': 375, 'Awarded': 3}
+
+== Players lists: size distribution per team (participants, not confirmed XI)
+sz    10    11   12  13
+comp                   
+ipl    0  1929  551   6
+odi    0  5142  112   0
+t20i   5  7300   15   0
+
+== Impact player match replacements in IPL by season
+        count  <lambda_0>  sum
+season                        
+2021       60           0    0
+2022       74           0    0
+2023       74          74  140
+2024       71          71  137
+2025       74          73  142
+2026       74          73  144
+
+== Registry coverage: names in players lists without registry id
+unresolved: 0
+
+== Deliveries: players without registry id: 0
+
+== Standard replay suitability
+       sum  count
+comp             
+ipl   1177   1243
+odi   2099   2627
+t20i  3256   3660
+           sum  count
+comp year            
+ipl  2025   68     74
+     2026   70     74
+odi  2025   91    108
+     2026  101    120
+t20i 2025  457    531
+     2026  496    549
+reason counts: {'revised_target_overs': 573, 'method:D/L': 375, 'no_result': 193, 'miscounted_overs': 164, 'first_innings_short': 152, 'innings_count': 134, 'tie_or_super_over': 81, 'multi_day': 21, 'scheduled_overs': 11, 'method:Awarded': 3}
+
+== Data versions / created / revision
+     created_max  rev_max
+comp                     
+ipl   2026-06-01        5
+odi   2026-12-02        5
+t20i  2026-12-02        6

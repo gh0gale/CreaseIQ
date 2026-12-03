@@ -1,6 +1,6 @@
 # Product Scope Rules
 
-- The product is a personalised AI cricket companion. Cricket only; T20/IPL first.
+- The product is a personalised AI limited-overs cricket companion (D-020): IPL and men's T20I with full F1–F6; men's ODI included with depth set at P6; Test and other franchise leagues excluded initially. One shared format-aware system, not separate apps.
 - The deliverable is a replay-based interactive product showcase (`docs/showcase_requirements.md`). Simulate the match, not the intelligence: analytics, personalisation and grounded AI must genuinely work. Personas are preference inputs, never hardcoded outputs.
 - Also excluded for the deliverable: production auth/accounts/password recovery, real push notifications, live cricket API integration, video streaming, full fantasy integration, production-scale infrastructure. Session state and in-app notifications suffice.
 - User value beats technical sophistication.
