@@ -150,6 +150,13 @@ These are not installed yet. Each will be added in the milestone that first need
 - **Secrets:** `GEMINI_API_KEY` is read only by the backend, from the environment or the git-ignored `backend/.env`. The frontend talks only to the backend.
 - **Measured (local, without a key; mocked transport where stated):** feed first request 0.8–1.4 s cold, 6–8 ms for a second persona; explanations without a provider 5–10 ms (no model call); explanations with the mock transport 0.2–1.9 s uncached (dominated by regenerating the candidate at the trigger position) and reused across positions within a revision; across positions 40–159 of IPL 1473458 the mock received 33 calls for 25 distinct visible card sets; summaries 4–65 ms; Python traced memory 22 MB for the run. Genuine provider latency and token use are not measured (no key).
 
+## M6-V genuine AI verification
+
+- **Provider verified:** Gemini `generateContent`, model `gemini-3.5-flash-lite`, header authentication (`x-goog-api-key`), structured JSON output, through the application routes. Model latency 1.1–7.2 s per call (median about 2.3 s); 220–4,943 input and 124–651 output tokens per call. Local preparation before the call: under 10 ms when cached, 0.27–0.55 s after a seek (candidate regeneration at the anchor position).
+- **Request volume:** primary card only plus anchored revisions: 11 mocked calls for positions 40–159 of IPL 1473458 (33 in M6), 11 for positions 300–419 (34).
+- **Existing limits:** key backend-only; concurrency 2 with a 2 s slot wait; 12 s timeout; at most 1 retry and 1 regeneration; in-process cache of 512 results; at most 4 cards per explanation request.
+- **Before public deployment (KI-043, before M9 closes):** per-client rate limits on the AI routes, a daily request or token budget and a spend alert.
+
 ## M5 personalisation (implemented)
 
 - **Backend:** `features/f1_tracking/tracking.py`, `features/f2_events/events.py`, `features/f5_feed/feed.py`, orchestrated by `features.flow.personalise`. Candidate generation stays shared and cached (`IntelligenceService`); personalisation runs per request and keeps no persona state. New routes: `POST /api/replay/{id}/feed`, `POST /api/replay/{id}/events`, `GET /api/personas/presets`, `POST /api/personas/recommendations`. Details: `docs/code_flow.md`.

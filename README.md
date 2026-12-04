@@ -134,9 +134,12 @@ AI is optional. Without a key everything works and each explanation, summary and
 1. Create a Gemini API key in Google AI Studio.
 2. `cp backend/.env.example backend/.env` and set `GEMINI_API_KEY=` in `backend/.env` (git-ignored), or export it in the shell. Other settings (model, timeout, retries, concurrency, cache size, `AI_ENABLED`) are documented in `backend/.env.example`.
 3. Restart the API and check `GET /api/ai/status`: `configured` should be `true` and `mock` `false`. The key is never returned.
-4. Genuine check: open a replay, step to a position with a historical card (for example IPL 1473458 at position 40, Kohli v Bumrah) and confirm the card shows **AI generated**; then step away for two overs and come back to see the narrated catch-up. `calls`, `failures` and token counts in `/api/ai/status` should increase.
+4. Genuine check: open a replay, step to a position with a historical card (for example IPL 1473458 at position 40, Kohli v Bumrah) and confirm the primary card shows **AI generated**; then step away for two overs and come back to see the narrated catch-up. `calls`, `regenerations`, `failures` (with `failure_kinds`) and token counts in `/api/ai/status` should increase. Verified in M6-V with `gemini-3.5-flash-lite`.
+5. If the browser runs on another port than 3000, start the API with `CORS_ORIGINS=http://localhost:<port>`.
 
-In the UI: the feed column shows AI explanations under the deterministic cards; the catch-up and match-so-far cards add a narration; **Post-match report** appears after the result; **Settings** has a natural-language box ("I follow Kohli and RCB, keep it simple") that proposes changes you confirm or discard, and the watchlist lists only players already revealed in this match.
+Cost control: only the primary card is explained automatically; supporting cards have **Explain with AI**. Routine per-over revisions (for example the chase card each over) reuse one explanation, labelled with the score it explains, until a wicket, a phase change or about two overs (T20) / five overs (ODI).
+
+In the UI: the feed column shows the AI explanation under the primary card (others on demand); the catch-up and match-so-far cards add a narration; **Post-match report** appears after the result; **Settings** has a natural-language box ("I follow Kohli and RCB, keep it simple") that proposes changes you confirm or discard, and the watchlist lists only players already revealed in this match.
 
 | Route | Purpose |
 |---|---|

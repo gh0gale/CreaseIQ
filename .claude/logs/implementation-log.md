@@ -156,3 +156,15 @@ Append one entry per meaningful task. Newest last.
 - **Tests:** `tests/test_ai.py` (24 tests, mocked transport); `test_personalisation.py` updated for `decide_all`, the consolidated count and the first-visit summary.
 - **Docs:** code flow, intelligence policies (M6), intelligence system design (I8), system architecture (M6), roadmap (M7–M8), README (AI setup, routes), CLAUDE.md, decisions D-049, known issues KI-035 to KI-042, status.
 - **Status:** Implemented and validated with a mocked provider; pending review. Not committed.
+
+## 2026-12-04 — M6-V Genuine AI verification and functional corrections
+
+- **Approval:** M6 approved (D-050); Gemini kept as the initial provider, model `gemini-3.5-flash-lite` unchanged (verified live with header authentication).
+- **Provider (`shared/ai/provider.py`):** overlong string fields cut back to whole sentences before validation (`_fit`, recorded as `meta.trimmed`); rejection reasons kept in `meta.rejected` when a regeneration succeeds; failures counted by kind with a warning log line (task and reason only); `regenerations` and `failure_kinds` in `/api/ai/status`.
+- **F5 (`features/f5_feed/explanation.py`):** complementary cards taken at the same trigger as the explained card (stable cache key, no later facts); `anchor()` reuses one explanation across routine per-over revisions until a wicket, phase change, innings change or 12 (T20) / 30 (ODI) legal balls; prompt f5.explain.2 (fewer figures, plain scope wording, no positions or ids, fan-addressed focus, batting and bowling team names in the package).
+- **F6 (`features/f6_summaries/summaries.py`):** event and candidate ids accepted as references; dismissals described as the event text states them; explicit length limits; interval run rate rounded; prompt f6.summary.4.
+- **F1 (`features/f1_tracking/tracking.py`):** a full name with no catalogue hit is retried by surname and kept only where the initials match (one hit proposed, several offered as options).
+- **F2 (`features/f2_events/events.py`):** Balanced mode: situations and multi-wicket overs need direct relevance unless critical; tracked bowler returns stay in Detailed (`BALANCED_DIRECT_ONLY`, `BALANCED_TRACKED_SKIP`).
+- **Frontend:** only the primary card requests AI automatically; supporting cards show "Explain with AI" (remembered per card group); AI badge shows "explains the situation at <score> (<overs> ov)" instead of a position; summary-card figures formatted (legal balls, out / not out); `AIStatus` type extended.
+- **Tests:** chase test updated to the anchored revision; new tests for anchored reuse, sentence trimming, post-match event references, full-name resolution, Balanced policy and failure counts.
+- **Status:** Done and validated; pending review. Not committed.

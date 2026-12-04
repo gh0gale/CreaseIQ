@@ -27,7 +27,7 @@ from shared.ai import grounding
 from shared.ai.provider import AIProvider, GenerationRequest
 from shared.cricket.conventions import run_rate
 
-PROMPT_VERSION = "f6.summary.1"
+PROMPT_VERSION = "f6.summary.4"
 PROGRESS_BALLS = {"t20": 12, "odi": 30}          # completed legal balls that justify a catch-up on their own
 EVENT_LIMIT = {"short": 6, "contextual": 12, "expanded": 16, "result": 16, "overview": 12, "post_match": 14}
 EVIDENCE_BY_DEPTH = {"simple": 1, "balanced": 2, "advanced": 3}
@@ -108,7 +108,7 @@ def _summary(kind, size, ctx, then, now, events, from_pos, to_pos, balls) -> dic
                         "from": None if not b else f"{b['runs']}/{b['wickets']} ({b['overs']} ov)",
                         "to": f"{i['runs']}/{i['wickets']} ({i['overs']} ov)", "closed": i["closed"],
                         "interval_runs": runs, "interval_wickets": wkts, "interval_legal_balls": lb,
-                        "interval_run_rate": run_rate(runs, lb, bpo) if lb else None, "target": i["target"]})
+                        "interval_run_rate": round(run_rate(runs, lb, bpo), 2) if lb else None, "target": i["target"]})
     players = []
     for pid, v in ctx.tracked.items():
         old = {(x["innings"], x["kind"]): x for x in (then or {}).get("players", {}).get(pid, [])}
@@ -146,8 +146,13 @@ Rules:
 - Mention only players and teams in the facts. Never mention anything after the supplied end position.
 - Important match events must be mentioned even if they are outside the fan's interests.
 - If evidence is marked limited, say the sample is limited.
+- Describe dismissals, catches and milestones exactly as the event text states them; do not reassign who bowled,
+  caught or batted. Do not mention replay positions or internal ids in the text.
+- evidence_ids may list supplied evidence ids, candidate ids or event ids you relied on.
 Sections: what happened; what mattered to this fan; how the situation changed; what matters now (for a post-match
-report: the personal takeaway). Follow the depth rule. Return JSON matching the schema."""
+report: the personal takeaway). Follow the depth rule. Hard length limits (characters): headline 110,
+what_happened 600, what_mattered_to_you 400, situation_change 350, what_matters_now 350; prefer fewer, sharper
+sentences. Return JSON matching the schema."""
 DEPTH_RULES = {"simple": "Simple: short plain sentences, no statistics jargon.",
                "balanced": "Balanced: key figures and why they mattered.",
                "advanced": "Advanced: include supported historical context with its sample and scope."}
@@ -189,6 +194,8 @@ def narrate(provider: AIProvider, summary: dict, candidates: list[dict], hist, c
                    "teams": sorted(ctx.team_names.get(t, t) for t in ctx.teams)},
            "summary": {k: v for k, v in summary.items() if k != "note"}, "historical_evidence": evidence}
     allowed_ev = {e["evidence_id"] for c in evidence for e in c["evidence"]}
+    allowed_ev |= {c["candidate_id"] for c in evidence}                                             # card references
+    allowed_ev |= {e["id"] for evs in summary.get("events_by_innings", {}).values() for e in evs}   # event references
     allowed_nums = grounding.numbers_in(pkg)
     dumped = json.dumps(pkg, default=str)
     allowed_names = {n for n in roster_names if n in dumped}

@@ -4,9 +4,10 @@
 // history (personas.ts); the backend ranks the shared intelligence candidates for that persona and returns overview,
 // primary, supporting, background, events, notifications and catch-up. Two columns compare personas on the same
 // facts. Requests use the non-starving latest-wins hook, so fast playback keeps updating.
-// M6: AI explanations for the visible cards are requested separately (keyed by card revision, depth and preferences,
-// not by position), so the deterministic card renders at once and the AI text follows; fact tiles always come from
-// the analytical output, never from AI text.
+// M6: AI explanations are requested separately (keyed by card revision, depth and preferences, not by position), so
+// the deterministic card renders at once and the AI text follows; fact tiles always come from the analytical output,
+// never from AI text. M6-V: only the primary card is enriched automatically; a supporting card is explained on demand
+// ("Explain with AI", remembered for that card's group while it stays visible).
 
 import { useEffect, useState } from "react";
 import { api, apiPost, type AIStatus, type Explanation, type ExplanationsResponse, type FeedCard, type FeedResponse,
@@ -28,12 +29,19 @@ const PARTICIPATION: Record<Participation, string> = {
   did_not_play: "did not play in this match", not_in_match: "not in this match",
 };
 
-function AiText({ x }: { x: Explanation | undefined }) {
-  if (!x) return null;
+const group = (c: FeedCard) => c.dedupe_key.split("#")[0];
+
+function asAt(x: Explanation): string | null {
+  const a = x.as_of;
+  return a?.score && a.overs ? `explains the situation at ${String(a.score)} (${String(a.overs)} ov)` : null;
+}
+
+function AiText({ x, onExplain }: { x: Explanation | undefined; onExplain?: () => void }) {
+  if (!x) return onExplain ? <button className="btn" onClick={onExplain}>Explain with AI</button> : null;
   if (x.source === "fallback") return <SourceBadge source="fallback" reason={x.reason} />;
   return (
     <div className="space-y-0.5 rounded border border-accent/20 p-1.5">
-      <SourceBadge source={x.source} reason={x.as_of ? `facts as of position ${x.as_of.position}` : null} />
+      <SourceBadge source={x.source} reason={asAt(x)} />
       <p className="font-medium">{x.headline}</p>
       <p>{x.explanation}</p>
       {x.observations.length > 0 && <ul className="list-disc pl-4">{x.observations.map((o) => <li key={o.text}>{o.text}</li>)}</ul>}
@@ -42,14 +50,14 @@ function AiText({ x }: { x: Explanation | undefined }) {
   );
 }
 
-function Card({ c, primary, ai }: { c: FeedCard; primary?: boolean; ai?: Explanation }) {
+function Card({ c, primary, ai, onExplain }: { c: FeedCard; primary?: boolean; ai?: Explanation; onExplain?: () => void }) {
   return (
     <article className={`space-y-1 rounded-lg border p-2 ${LEVEL[c.level]} ${primary ? "bg-white/5" : ""}`}>
       <p className="text-[11px] uppercase text-muted">{text(c.level)} · {text(c.category)} · {c.subject}</p>
       <p className={primary ? "font-semibold" : "font-medium"}>{c.headline}</p>
       {c.takeaway && !c.explanation && <p>{c.takeaway}</p>}
       {c.explanation && <p className="text-muted">{c.explanation}</p>}
-      <AiText x={ai} />
+      <AiText x={ai} onExplain={onExplain} />
       {c.facts.length > 0 && (
         <ul className="flex flex-wrap gap-x-3 text-muted tabular-nums">
           {c.facts.map((f) => <li key={f.label}>{f.label}: <span className="text-fg">{f.value ?? "—"}</span> <span className="text-[10px]">({f.kind})</span></li>)}
@@ -84,6 +92,7 @@ function FeedColumn({ personaId, matchId, position }: { personaId: string; match
   const hist = usePersonas((s) => s.history[historyKey(personaId, matchId)]);
   const { applyFeed, leave, comeBack, dismissCatchUp, resetHistory } = usePersonas.getState();
   const [editing, setEditing] = useState(false);
+  const [asked, setAsked] = useState<string[]>([]);       // supporting-card groups the fan asked to explain
   // "returning" is part of the key so coming back requests the catch-up at the current position.
   const key = prefs ? `${personaId}|${matchId}|${position}|${hist?.returning ?? false}|${JSON.stringify(prefs)}` : null;
   const r = useLatest<FeedResponse>(key, async () => {
@@ -95,7 +104,8 @@ function FeedColumn({ personaId, matchId, position }: { personaId: string; match
     return f;
   });
   const f = r.data?.match_id === matchId && r.data.persona_id === personaId ? r.data : null;
-  const cards = f ? [f.primary, ...f.supporting].filter((c): c is FeedCard => c !== null).slice(0, 4) : [];
+  const cards = f ? [f.primary, ...f.supporting.filter((c) => asked.includes(group(c)))]
+    .filter((c): c is FeedCard => c !== null).slice(0, 4) : [];
   const aiKey = prefs && cards.length ? `${matchId}|${cards.map((c) => `${c.id}:${c.dedupe_key}`).join(",")}|${JSON.stringify(prefs)}` : null;
   const ai = useLatest<ExplanationsResponse>(aiKey, () => apiPost<ExplanationsResponse>(
     `/api/replay/${encodeURIComponent(matchId)}/explanations`,
@@ -139,7 +149,8 @@ function FeedColumn({ personaId, matchId, position }: { personaId: string; match
           {f.overview.status === "complete" && <PostMatchReport matchId={matchId} prefs={prefs} position={position} depth={prefs.depth} />}
           {ai.busy && cards.length > 0 && <p className="text-[10px] text-muted">Preparing AI explanations…</p>}
           {f.primary ? <Card c={f.primary} primary ai={aiById[f.primary.id]} /> : <p className="text-muted">No intelligence yet at this position.</p>}
-          {f.supporting.map((c) => <Card key={c.id} c={c} ai={aiById[c.id]} />)}
+          {f.supporting.map((c) => <Card key={c.id} c={c} ai={aiById[c.id]}
+            onExplain={asked.includes(group(c)) ? undefined : () => setAsked([...asked, group(c)])} />)}
           {f.background.length > 0 && (
             <details><summary className="cursor-pointer text-muted">Background ({f.background.length}{f.hidden ? `, ${f.hidden} hidden` : ""})</summary>
               <ul className="list-disc pl-4">{f.background.map((b) => <li key={b.id}>{b.headline} <span className="text-muted">({text(b.category)}, S {b.score.toFixed(2)})</span></li>)}</ul>

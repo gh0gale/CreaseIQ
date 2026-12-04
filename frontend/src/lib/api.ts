@@ -380,7 +380,7 @@ export type Participant = { player_id: string; name: string | null; team_id: str
 export type AIStatus = {
   enabled: boolean; provider: string; model: string; configured: boolean; mock: boolean; timeout_seconds: number;
   max_concurrency: number; cache_size: number; cached: number; calls: number; cache_hits: number; failures: number;
-  input_tokens: number; output_tokens: number;
+  input_tokens: number; output_tokens: number; regenerations: number; failure_kinds: Record<string, number>;
 };
 
 export type Recommendations ={ items: (MatchSummary & { reason: string })[]; unmatched: { players: string[]; teams: string[] }; note: string };

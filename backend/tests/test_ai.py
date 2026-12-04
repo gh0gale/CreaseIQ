@@ -128,6 +128,13 @@ def test_invalid_schema_then_valid_regeneration(client):
     assert item["source"] == "mock" and item["meta"]["regenerated"] and m.calls == 2
 
 
+def test_overlong_text_is_cut_to_whole_sentences_without_a_new_call(client):
+    m = use(client, with_(lambda f: {"focus": "Connects to the players you follow. " + "More words here " * 10 + "."}))
+    item = explain(client, [KOHLI_BUMRAH])[0]
+    assert item["source"] == "mock" and m.calls == 1 and item["focus"] == "Connects to the players you follow."
+    assert item["meta"]["trimmed"] == ["$.focus"] and not item["meta"]["regenerated"]
+
+
 @pytest.mark.parametrize("kind", ["timeout", "rate_limited", "server_error"])
 def test_retryable_provider_errors_fall_back(client, kind):
     m = use(client, ProviderError(kind))
@@ -138,6 +145,8 @@ def test_retryable_provider_errors_fall_back(client, kind):
 def test_auth_error_is_not_retried(client):
     m = use(client, ProviderError("auth_error", "HTTP 403"))
     assert explain(client, [KOHLI_BUMRAH])[0]["status"] == "auth_error" and m.calls == 1
+    status = client.get("/api/ai/status").json()                    # failures are counted by kind, never the key
+    assert status["failure_kinds"] == {"auth_error": 1} and "api_key" not in status
 
 
 def test_insufficient_and_factual_cards_never_reach_the_model(client):
@@ -159,10 +168,26 @@ def test_cache_isolation_by_depth_interests_and_stale_cards(client):
 def test_chase_and_odi_explanations(client):
     use(client, grounded)
     chase = explain(client, [CHASE_400], pos=400)[0]
-    assert chase["source"] == "mock" and chase["as_of"]["position"] == 391    # facts as at the revision trigger
+    # chase revision #15 (trigger 391) is a routine over: it reuses the explanation anchored at revision #13 (373)
+    assert chase["source"] == "mock" and chase["as_of"]["position"] == 373
     odi = client.post(f"/api/replay/{ODI}/explanations", json={"preferences": P["neutral"], "position": 700,
                                                               "card_ids": ["ic_7d32d6e53877f55197ed"]}).json()
     assert odi["items"][0]["source"] == "mock"
+
+
+def test_routine_revisions_reuse_an_anchored_explanation(client):
+    """M6-V: routine per-over chase revisions share one explanation until a wicket, a phase change or 12 legal balls
+    (T20); the anchor depends only on the revision sequence, so any viewing path gets the same explanation."""
+    from features.f5_feed.explanation import anchor
+    tl = client.app.state.replay.get(IPL)
+    intel = client.app.state.intel
+    def chase(pos):
+        return next(c for c in intel.generate(tl, pos)["candidates"] if c["category"] == "match.chase")
+    assert anchor(tl, chase(377), 377) == anchor(tl, chase(391), 391) == ("inn2:chase#13", 373)
+    assert anchor(tl, chase(403), 403) == ("inn2:chase#16", 403)          # a wicket fell: new anchor
+    m = use(client, grounded)
+    a, b = explain(client, [chase(377)["id"]], pos=377)[0], explain(client, [chase(391)["id"]], pos=391)[0]
+    assert m.calls == 1 and a["source"] == "mock" and b["source"] == "mock_cached" and b["as_of"]["position"] == 373
 
 
 # ---- F6 summaries -------------------------------------------------------------------------------------------------
@@ -216,6 +241,15 @@ def test_summary_narration_is_grounded(client):
     assert s["summary"] and s["narration"]["source"] == "fallback" and s["narration"]["status"] == "invalid_output"
 
 
+def test_post_match_narration_may_cite_summary_events(client):
+    def cites_events(f):
+        ids = [e["id"] for evs in f["summary"]["events_by_innings"].values() for e in evs][:2]
+        return {**narrative(f), "evidence_ids": ids}
+    use(client, cites_events)
+    s = summary(client, "post_match", 511, narrate=True)
+    assert s["narration"]["source"] == "mock" and s["narration"]["evidence_ids"]
+
+
 # ---- F1.7 natural-language preferences ---------------------------------------------------------------------------
 def nl(players=(), teams=(), interests=(), action="add", alerts="unchanged"):
     return lambda f: {"players": [{"name": n, "action": "add"} for n in players],
@@ -236,6 +270,10 @@ def test_natural_language_preferences_propose_and_never_invent(client):
     use(client, nl(["Sharma"]))
     amb = client.post("/api/personas/interpret", json={"text": "Follow Sharma", "current": P["neutral"]}).json()
     assert amb["ambiguous"] and len(amb["ambiguous"][0]["options"]) > 1 and amb["proposal"]["players"] == []
+    use(client, nl(["Jasprit Bumrah", "Hardik Pandya"]))                   # full names vs Cricsheet initials
+    full = client.post("/api/personas/interpret", json={"text": "Follow Jasprit Bumrah and Hardik Pandya",
+                                                         "current": P["neutral"]}).json()
+    assert full["changes"] == ["Follow JJ Bumrah", "Follow HH Pandya"] and not full["unresolved"]
     client.app.state.ai = AIProvider(CFG)
     off = client.post("/api/personas/interpret", json={"text": text, "current": P["neha"]}).json()
     assert off["status"] == "unavailable" and off["proposal"] is None
@@ -268,6 +306,20 @@ def test_situations_have_lifecycle_and_no_repeats(client):
     assert surge["id"] in {e["id"] for e in due}
     assert sum(len(n["items"]) + n["more"] for n in jump) == len(due)    # counted even when not listed
     d.close()
+
+
+def test_balanced_keeps_wickets_and_direct_situations_only(client):
+    """M6-V (KI-038): Balanced keeps wickets, milestones and the result, drops indirect contextual follow-ups and
+    repeated spells; Detailed still notifies them and every event stays in the event log."""
+    def events(prefs):
+        return client.post(f"/api/replay/{IPL}/events", json={"preferences": prefs, "position": 511}).json()["events"]
+    bal, det = events({**P["aarav"], "alerts": "balanced"}), events(P["aarav"])
+    assert len(bal) == len(det)                                           # nothing removed from the log
+    sent = {e["type"] for e in bal if e["notify"]}
+    assert {"wicket", "result", "innings_end"} <= sent and "bowler_return" not in sent
+    assert not any(e["notify"] and e["type"] in ("situation", "wicket_over") and e["relevance"] != "direct"
+                   for e in bal)
+    assert sum(e["notify"] for e in det) > sum(e["notify"] for e in bal)
 
 
 def test_silent_and_notification_titles_are_short(client):

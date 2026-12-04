@@ -285,6 +285,12 @@ def interpret(provider: AIProvider, db, text: str, current: Preferences) -> dict
         for x in items:
             hits = search(db, x["name"], 1, NL_OPTIONS, None)["items"]
             idk = "player_id" if kind == "player" else "team_id"
+            words = x["name"].split()
+            if not hits and kind == "player" and len(words) > 1:
+                # Cricsheet names use initials ("JJ Bumrah"): retry by surname and keep players whose initials match
+                # the first name; a single match is proposed, several become options (the fan confirms either way).
+                hits = [h for h in search(db, words[-1], 1, 4 * NL_OPTIONS, None)["items"]
+                        if h["name"].split()[0][:1].lower() == words[0][:1].lower()][:NL_OPTIONS]
             exact = [h for h in hits if h["name"].lower() == x["name"].lower()]
             pick = exact[0] if len(exact) == 1 else hits[0] if len(hits) == 1 else None
             if pick is None:

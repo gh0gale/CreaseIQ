@@ -5,8 +5,8 @@ Entry point:
     for each requested card (the client asks for its primary and supporting cards; ids are resolved here):
       1. eligibility: the card needs usable historical evidence; otherwise the deterministic text stands
          (factual cards, insufficient evidence: no withheld value ever reaches the model)
-      2. revision facts: the candidate is regenerated as at its revision trigger position, so one explanation is
-         valid for the whole revision and never contains facts from later positions (seek back stays safe)
+      2. revision facts: the candidate and its complementary cards are taken as at its revision trigger position, so
+         one explanation is valid for the whole revision and never contains facts from later positions
       3. bounded evidence package: live facts, eligible evidence per metric (values, sample, scope, uncertainty,
          numerator/denominator from the evidence record), complementary evidence of grouped cards, fan focus, depth
       4. shared provider (cache keyed by dataset, policies, prompt, evidence, analytical context, depth and focus)
@@ -19,11 +19,12 @@ import json
 
 from features.candidates import ai_evidence, usable
 from features.f5_feed.feed import group_key
+from features.triggers import trace
 from shared.ai import grounding
 from shared.ai.provider import AIProvider, GenerationRequest
 from shared.history.policy import POLICY_VERSION
 
-PROMPT_VERSION = "f5.explain.1"
+PROMPT_VERSION = "f5.explain.2"
 MAX_CARDS = 4
 RELATED_CONTEXT = 2
 EXPLANATION_CHARS = {"simple": 300, "balanced": 520, "advanced": 800}
@@ -41,8 +42,13 @@ Rules:
   attributes that are not supplied. Never mention events after the supplied position.
 - Mention only players and teams named in the facts.
 - When evidence is marked limited, say clearly that the sample is limited.
-- Add value beyond restating one number: connect the evidence to the current situation and the fan's focus, and
-  combine complementary evidence when it is supplied. Keep the depth rules.
+- Add value beyond restating numbers: say what the evidence means for this moment and for the fan's focus, and
+  combine complementary evidence when it is supplied. The app already shows every figure in fact tiles, so quote
+  only the few numbers that carry the point (simple: at most 2, balanced: at most 4) plus the sample.
+- Describe the scope in plain words (for example "in past IPL meetings", "IPL and T20I combined"). Do not mention
+  replay positions, evidence ids, candidate ids or internal labels.
+- "focus" is one sentence addressed to the fan ("you"), saying why this matters to them now.
+- Keep the depth rules.
 Return JSON matching the schema. evidence_ids must be ids from the supplied evidence."""
 
 
@@ -79,13 +85,56 @@ def explain(provider: AIProvider, intel, hist, tl, ctx, card_ids: list[str], pos
         if not provider.ready:                        # no model: skip the trigger-position package entirely
             out.append(_fallback(c, _reason("unavailable"), "unavailable"))
             continue
-        trig = c["trigger"]["position"]
-        at = {x["dedupe_key"]: x for x in intel.generate(tl, trig)["candidates"]}.get(c["dedupe_key"], c)
-        related = [x for x in now.values() if x["id"] != cid and group_key(x) == group_key(c)
-                   and any(usable(e) for e in x["evidence"])][:RELATED_CONTEXT]
-        pkg = package(at, related, ctx, intel.generate(tl, trig), hist, ctx.depth)
+        anchor_key, anchor_pos = anchor(tl, c, position)
+        resp_at = intel.generate(tl, anchor_pos)
+        at = {x["dedupe_key"]: x for x in resp_at["candidates"]}.get(anchor_key, c)
+        # complementary cards as at the same trigger: the package (and its cache key) stays fixed for the whole
+        # revision and never mixes in facts from later positions when a sibling card revises
+        related = [x for x in resp_at["candidates"] if x["dedupe_key"] != c["dedupe_key"]
+                   and group_key(x) == group_key(c) and any(usable(e) for e in x["evidence"])][:RELATED_CONTEXT]
+        pkg = package(at, related, ctx, resp_at, hist, ctx.depth)
         out.append(_generate(provider, c, at, pkg, ctx, roster_names, tl, position))
     return out
+
+
+# Revisions of these cards follow routine progress (an over, a balls-faced step); their AI explanation is reused,
+# anchored to the earlier revision, until the change is material. Other categories revise only on material changes.
+ROUTINE_REVISIONS = frozenset({
+    "match.chase", "match.checkpoint", "match.first_innings_outlook", "match.progression.rapid_scoring",
+    "match.progression.scoring_restriction", "match.progression.required_rate_change", "player.batting.current"})
+MATERIAL_BALLS = {"t20": 12, "odi": 30}           # same progress threshold as the F6 contextual catch-up
+
+
+def anchor(tl, c: dict, position: int) -> tuple[str, int]:
+    """(dedupe key, trigger position) of the revision whose explanation this card shows.
+
+    Deterministic in the revision sequence (never in the viewing path): walking the group's revisions in order, a
+    revision becomes the new anchor when, since the current anchor, a wicket fell, the phase changed, or at least
+    MATERIAL_BALLS legal balls were bowled. A reused explanation is labelled with its anchor ("as at")."""
+    if c["category"] not in ROUTINE_REVISIONS or "#" not in (c.get("dedupe_key") or ""):
+        return c.get("dedupe_key"), c["trigger"]["position"]
+    gkey, rev = c["dedupe_key"].rsplit("#", 1)
+    g = trace(tl, position).active.get(gkey)
+    if g is None or g.revision != int(rev):
+        return c["dedupe_key"], c["trigger"]["position"]
+    revs = [(s["revision"], s["from_position"]) for s in g.superseded] + [(g.revision, g.trigger_position)]
+    limit, cfg = MATERIAL_BALLS[tl.data.match["format"]], tl.data.config
+    def mark(pos: int) -> tuple:                     # (innings, legal balls, wickets, phase) after the event at pos
+        ev = tl.events[pos]
+        inn = tl.data.deliveries.get(ev.innings, []) if ev.innings else []
+        done = inn[: ev.seq if ev.kind == "delivery" else max(ev.seq - 1, 0) if ev.kind == "stage"
+                   else len(inn) if ev.kind == "innings_end" else 0]
+        last = done[-1] if done else None
+        phase = cfg.phase_for_over(last["over_index"]) if last else None
+        return (ev.innings, last["legal_ball_in_innings"] if last else 0, sum(d["wicket_count"] for d in done),
+                phase.key if phase else None)
+    a_rev, a_pos = revs[0]
+    a = mark(a_pos)
+    for r, pos in revs[1:]:
+        m = mark(pos)
+        if m[0] != a[0] or m[2] != a[2] or m[3] != a[3] or m[1] - a[1] >= limit:
+            a_rev, a_pos, a = r, pos, m
+    return f"{gkey}#{a_rev}", a_pos
 
 
 def package(c: dict, related: list[dict], ctx, resp_at: dict, hist, depth: str) -> dict:
@@ -98,6 +147,8 @@ def package(c: dict, related: list[dict], ctx, resp_at: dict, hist, depth: str) 
         "fan": {"interests": sorted(ctx.interests), "relation": rel, "reasons": reasons,
                 "follows": sorted(v["name"] for v in ctx.tracked.values())},
         "match": {"competition": k.get("competition"), "format": k.get("format"), "cutoff": resp_at["cutoff"],
+                  "batting_team": ctx.team_names.get(k.get("batting_team_id")),
+                  "bowling_team": next((n for t, n in ctx.team_names.items() if t != k.get("batting_team_id")), None),
                   "position": c["trigger"]["position"], "facts_as_of": c["validity"]["facts_as_of"],
                   "innings": k.get("innings"), "phase": k.get("phase"), "runs_required": k.get("runs_required"),
                   "balls_remaining": k.get("balls_remaining"), "wickets_fallen": k.get("wickets")},

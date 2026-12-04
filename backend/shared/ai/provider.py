@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import random
 import threading
@@ -37,6 +38,7 @@ from pathlib import Path
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 RETRYABLE = frozenset({"timeout", "rate_limited", "server_error"})
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+log = logging.getLogger("ai")
 
 
 # ---- configuration ---------------------------------------------------------------------------------------------
@@ -187,7 +189,8 @@ class AIProvider:
         self._inflight: dict[str, threading.Event] = {}
         self._lock = threading.Lock()
         self._slots = threading.BoundedSemaphore(self.cfg.max_concurrency)
-        self.counters = {"calls": 0, "cache_hits": 0, "failures": 0, "input_tokens": 0, "output_tokens": 0}
+        self.counters = {"calls": 0, "cache_hits": 0, "failures": 0, "input_tokens": 0, "output_tokens": 0,
+                         "regenerations": 0, "failure_kinds": {}}
 
     @property
     def ready(self) -> bool:
@@ -196,7 +199,7 @@ class AIProvider:
     def status(self) -> dict:
         with self._lock:
             return {**self.cfg.public(), "configured": self.ready, "mock": self.mock, "cached": len(self._cache),
-                    **self.counters}
+                    **self.counters, "failure_kinds": dict(self.counters["failure_kinds"])}
 
     def key(self, req: GenerationRequest) -> str:
         ident = [req.task, req.prompt_version, self.cfg.provider, self.cfg.model, req.cache_key]
@@ -236,14 +239,19 @@ class AIProvider:
                     out, usage, n = self._call(req, feedback)
                     attempts += n
                 except ProviderError as e:
-                    self._count("failures")
+                    self._fail(req, e.kind, [e.detail])
                     return GenerationResult(e.kind if e.kind in ("timeout", "rate_limited", "server_error", "auth_error",
                                                                  "blocked", "invalid_output") else "error",
                                             "none", errors=[e.kind + (f": {e.detail}" if e.detail else "")],
                                             meta=self._meta(req, t0, attempts + 1, usage))
+                out, trimmed = _fit(out, req.schema)
                 errors = _schema_errors(out, req.schema) or req.validate(out)
                 if not errors:
                     meta = self._meta(req, t0, attempts, usage, regenerated=regen)
+                    if trimmed:
+                        meta["trimmed"] = trimmed             # fields cut back to whole sentences (no new content)
+                    if regen:
+                        meta["rejected"] = feedback[:4]       # why the first answer failed (audit, KI-041)
                     source = "mock" if self.mock else "ai"
                     with self._lock:
                         self._cache[k] = {"output": out, "meta": meta, "source": source}
@@ -251,7 +259,9 @@ class AIProvider:
                             self._cache.popitem(last=False)
                     return GenerationResult("ok", source, out, meta=meta)
                 feedback = errors
-            self._count("failures")
+                if not regen:
+                    self._count("regenerations")
+            self._fail(req, "invalid_output", feedback)
             return GenerationResult("invalid_output", "none", errors=feedback, meta=self._meta(req, t0, attempts, usage))
         finally:
             self._slots.release()
@@ -272,6 +282,13 @@ class AIProvider:
                 time.sleep(min(2.0, 0.4 * 2 ** attempt) + random.uniform(0, 0.2))
         raise ProviderError("error")                  # unreachable
 
+    def _fail(self, req: GenerationRequest, kind: str, errors: list[str]) -> None:
+        """Count and log a failure by kind (task and short reasons only: never the prompt, output or key)."""
+        with self._lock:
+            self.counters["failures"] += 1
+            self.counters["failure_kinds"][kind] = self.counters["failure_kinds"].get(kind, 0) + 1
+        log.warning("AI %s failed (%s): %s", req.task, kind, "; ".join(e for e in errors if e)[:300])
+
     def _count(self, name: str) -> None:
         with self._lock:
             self.counters[name] += 1
@@ -281,6 +298,27 @@ class AIProvider:
                 "model": self.cfg.model, "attempts": attempts, "regenerated": regenerated,
                 "latency_ms": None if t0 is None else round(1000 * (time.perf_counter() - t0), 1),
                 "usage": usage or {}, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+
+
+def _fit(out, schema: dict, path: str = "$") -> tuple[object, list[str]]:
+    """Providers ignore maxLength: cut an overlong string back to its last complete sentence within the limit.
+    Dropping whole sentences never adds a claim; grounding then validates the shortened text. A string with no
+    sentence end inside the limit is left as it is (and fails the schema check)."""
+    if isinstance(out, str) and "maxLength" in schema and len(out) > schema["maxLength"]:
+        cut = max(out.rfind(e, 0, schema["maxLength"]) for e in (". ", "! ", "? "))
+        if cut > 0:
+            return out[:cut + 1], [path]
+        return out, []
+    if isinstance(out, dict):
+        props, fixed, trimmed = schema.get("properties", {}), {}, []
+        for k, v in out.items():
+            fixed[k], t = _fit(v, props.get(k, {}), f"{path}.{k}")
+            trimmed += t
+        return fixed, trimmed
+    if isinstance(out, list):
+        pairs = [_fit(x, schema.get("items", {}), f"{path}[{i}]") for i, x in enumerate(out)]
+        return [x for x, _ in pairs], [t for _, ts in pairs for t in ts]
+    return out, []
 
 
 def _schema_errors(out, schema: dict, path: str = "$") -> list[str]:

@@ -955,3 +955,5 @@ class AIStatus(BaseModel):
     failures: int
     input_tokens: int
     output_tokens: int
+    regenerations: int = 0
+    failure_kinds: dict[str, int] = {}

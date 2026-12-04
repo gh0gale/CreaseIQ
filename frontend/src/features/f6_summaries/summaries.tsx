@@ -12,6 +12,9 @@ import { SourceBadge } from "@/shared/source-badge";
 const TITLE: Record<CatchUp["kind"], string> = {
   catch_up: "While you were away", match_so_far: "Match so far", post_match: "Post-match report",
 };
+// Player figures arrive as {runs, balls, out, wickets, legal_balls}; show them as cricket text, not raw keys.
+const figures = (x: Record<string, unknown>) => Object.entries(x)
+  .map(([k, v]) => (k === "out" ? (v ? "out" : "not out") : `${String(v)} ${k.replace("legal_balls", "legal balls")}`)).join(", ");
 const NARRATIVE_ORDER = ["headline", "what_happened", "what_mattered_to_you", "situation_change", "what_matters_now"];
 
 function Narration({ matchId, prefs, kind, position, lastSeen }: {
@@ -60,7 +63,7 @@ export function SummaryCard({ f, matchId, prefs, onDismiss }: {
       )}
       {f.players.map((p) => (
         <p key={`${p.player_id}:${p.innings}:${p.kind}`} className="tabular-nums">
-          {p.name} ({p.kind}, inns {p.innings}): this interval {Object.entries(p.interval).map(([k, v]) => `${v} ${k}`).join(", ") || "—"}; match total {Object.entries(p.total).map(([k, v]) => `${v} ${k}`).join(", ")}
+          {p.name} ({p.kind}, inns {p.innings}): this interval {figures(p.interval) || "—"}; match total {figures(p.total)}
         </p>
       ))}
       {Object.entries(f.events_by_innings).map(([inn, evs]) => (

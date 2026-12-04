@@ -55,6 +55,9 @@ PLAYER_LEVEL = frozenset({"batter_arrival", "opening_over", "bowler_introduction
 # Trigger categories reported as situations (the final over is already a factual F2 event).
 SITUATION_CATEGORIES = frozenset({"match.chase", "match.progression.wicket_cluster", "match.progression.rapid_scoring",
                                   "match.progression.scoring_restriction", "player.bowling.pressure"})
+# Balanced mode (M6-V, KI-038): contextual follow-ups need direct relevance; repeated involvement stays in Detailed
+BALANCED_DIRECT_ONLY = frozenset({"situation", "wicket_over"})
+BALANCED_TRACKED_SKIP = frozenset({"quota_complete", "approaching_milestone", "bowler_return"})
 MAX_INDIVIDUAL_NOTIFICATIONS = 3      # more notification groups than this in one interval are consolidated
 CONSOLIDATED_ITEMS = 5                # lower-ranked items beyond this are counted; important+ items are always listed
 CONSOLIDATED_MAX_ITEMS = 12
@@ -412,14 +415,16 @@ def decide(e: dict, ctx) -> dict:
 
 def _mode_allows(mode: str, typ: str, sig: int, rel: int, tracked: bool) -> bool:
     """Minimal: the result, critical moments that involve the persona, and a tracked player's wicket or milestone.
-    Balanced: plus every critical event, important events of indirect or direct relevance, important situations,
-    and tracked-player involvement. Detailed: plus every important event, notable events of indirect or direct
-    relevance and every tracked-player event. Routine events reach a persona only through tracked involvement."""
+    Balanced (M6-V): plus every critical event; important events of indirect or direct relevance, except contextual
+    follow-ups (situations, multi-wicket overs) that need direct relevance (a followed team or tracked player); and
+    tracked-player involvement except repeated spells, approaching milestones and quota completion.
+    Detailed: plus every important event, notable events of indirect or direct relevance and every tracked-player
+    event. Routine events reach a persona only through tracked involvement."""
     minimal = typ == "result" or (sig == 3 and rel >= 2) or (sig >= 2 and tracked and typ in MILESTONE_TYPES | {"wicket"})
     if mode == "minimal":
         return minimal
-    balanced = (minimal or sig == 3 or (sig >= 2 and rel >= 2) or (typ == "situation" and sig >= 2)
-                or (tracked and typ not in ("quota_complete", "approaching_milestone")))
+    balanced = (minimal or sig == 3 or (sig >= 2 and rel >= 2 and typ not in BALANCED_DIRECT_ONLY)
+                or (sig >= 2 and rel == 3) or (tracked and typ not in BALANCED_TRACKED_SKIP))
     if mode == "balanced":
         return balanced
     return balanced or sig >= 2 or (sig >= 1 and rel >= 2) or tracked

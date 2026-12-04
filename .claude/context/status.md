@@ -16,7 +16,8 @@ Last updated: 2026-12-04
 | M4 — Contextual match and player intelligence (I5 + I6) | Complete (approved, D-047) |
 | M4-R — Feature-oriented restructuring | Complete (approved, D-048) |
 | M5 — Preferences, personalisation and notifications (I7) | Complete (approved, D-049) |
-| M6 — Grounded AI, personalised explanations and summaries (I8) | Implemented and validated 2026-12-04 without an AI key (mocked provider); pending review (D-049) |
+| M6 — Grounded AI, personalised explanations and summaries (I8) | Complete (approved, D-050) |
+| M6-V — Genuine AI verification and functional corrections | Implemented and validated 2026-12-04 with genuine Gemini output; pending review (D-050) |
 | M7–M8 (combined) — Fan-facing interface and evaluator showcase | Not started |
 | M9 | Not started |
 
@@ -67,17 +68,25 @@ Last updated: 2026-12-04
 - F2 (KI-037): situation lifecycle with stable ids, materiality, cooldown; per-type alert cooldown; short titles. Detailed notifications about halved.
 - API: explanations, summary, interpret, participants, AI status. Frontend: AI text with source badges, summary cards, post-match report, natural-language settings, notification titles, AI status.
 
+## Implemented features (M6-V)
+
+- Genuine Gemini verification (`gemini-3.5-flash-lite`, header authentication) through the application APIs; P-027 and KI-040 closed.
+- F5: primary card enriched automatically, supporting cards on demand; complementary cards and routine revisions anchored (fewer model calls, labelled "as at"); prompt f5.explain.2.
+- F6: event and candidate references allowed; length limits; summary card formatting; prompt f6.summary.4.
+- Provider: overlong text cut to whole sentences; failure counts by kind and a log line (no prompt, output or key).
+- F1: full names resolved by surname and initials. F2: Balanced refinement (KI-038).
+
 ## In progress
 
 None.
 
 ## Current handoff
 
-- **State:** Local Git repository (no remote). M1–M4 committed by the user (HEAD 6c12916). M4-R, M5 and M6 are uncommitted. Build `data/builds/cricsheet-2026-12-03.s3` (schema 3, unchanged; no rebuild).
-- **Last completed task:** M6 — grounded AI, personalised explanations and summaries (I8). Flows: `docs/code_flow.md` ("M6 grounded AI and summaries"); values: `docs/intelligence_policies.md` ("M6 changes", "M6 implementation").
-- **Validation:** 81 tests pass (57 earlier + 24 in `test_ai.py`, mocked transport); ruff clean; frontend `tsc`, lint, build pass; notification volume before/after over 4 full matches; performance script; scripted headless Chrome smoke (no console errors). No genuine provider call (no key).
-- **Relevant decisions:** D-049; pending P-027 (closes after a genuine key check), P-024, P-013, P-023, P-020, optional P-015/P-021/P-022.
-- **Open issues:** KI-006, KI-008, KI-010 to KI-013, KI-015 (partial), KI-016, KI-017, KI-020 to KI-036, KI-038 (partly), KI-040 to KI-042. KI-037 and KI-039 resolved.
-- **Commands:** unchanged; AI settings in `backend/.env.example`; check `GET /api/ai/status`.
-- **Next step:** combined M7–M8 cycle, on explicit instruction only. Before or during it: add a key and run the README genuine check (KI-040).
-- **Status:** M6 implemented and validated with a mocked provider; pending review. Not committed.
+- **State:** Local Git repository (no remote). M1–M6 committed by the user (HEAD eb183e7). M6-V changes (20 modified files, no new files) are uncommitted. Build `data/builds/cricsheet-2026-12-03.s3` (schema 3, unchanged; no rebuild).
+- **Last completed task:** M6-V — genuine AI verification and focused corrections. Flows: `docs/code_flow.md` ("M6 grounded AI and summaries", M6-V notes); values: `docs/intelligence_policies.md` ("M6-V changes").
+- **Validation:** 85 backend tests pass (mocked transport); ruff clean; frontend `tsc`, lint, build pass; genuine Gemini checks through the APIs (scripted, about 30 calls) and three headless Chrome passes against a production build (10 of 10 checks, no console errors); notification volume over 4 full matches; mocked request-count segments; key scan of logs, bundle and records (0 hits).
+- **Relevant decisions:** D-050; pending P-024, P-013, P-023, P-020, optional P-015/P-021/P-022.
+- **Open issues:** KI-006, KI-008, KI-010 to KI-013, KI-015 (partial), KI-016, KI-017, KI-020 to KI-036, KI-038 (values provisional), KI-041, KI-042, KI-043 (deployment protections before M9). KI-037, KI-039, KI-040 resolved.
+- **Commands:** unchanged; AI settings in `backend/.env.example`; `GET /api/ai/status` reports calls, cache hits, regenerations and failures by kind.
+- **Next step:** combined M7–M8 cycle, on explicit instruction only.
+- **Status:** M6-V implemented and validated with genuine AI output; pending review. Not committed.

@@ -145,7 +145,7 @@ An unchanged situation produces nothing. Detection is prefix-deterministic, so s
 | Rajesh | 8/11 → 5/5 | 1/1 → 1/1 | 1/1 → 1/1 | 1/1 → 1/1 |
 | Neutral | 8/11 → 11/12 | 7/8 → 5/5 | 9/10 → 11/11 | 2/2 → 3/3 |
 
-Detailed fell by about half. Balanced and Neha rose because tracked players' events and important situations now notify in Balanced; this is deliberate but uncalibrated and open for review.
+Detailed fell by about half (approved, D-050). The Balanced rise was refined in M6-V (below).
 
 **Catch-up (F6).** Sizes: `result` (the match completed during the absence), `expanded` (an innings changed), `contextual` (at least 12 legal balls in T20 or 30 in ODI), `short` (fewer balls but a significant event: important or critical, direct relevance, or a tracked player), otherwise no catch-up. Events kept: up to 5, 8, 12 or 12 by size. The first visit after the start gives a match-so-far overview; the post-match report is available only after the completion event. Interval figures are shown separately from match totals, and innings separately.
 
@@ -164,6 +164,21 @@ Detailed fell by about half. Balanced and Neha rose because tracked players' eve
 - **Cache identity (AI cache, separate from analytics):** task, prompt version, provider, model, match, cutoff, dedupe key, policy version, evidence ids, tiers and values, complementary card ids, depth and fan focus.
 - **Validation:** schema and lengths, evidence ids, numbers against the package (with rounding and percentage forms), names against all match players, no pitch, weather, prediction, probability or causal claims, no later outcomes before the result, cautious wording for limited evidence. One regeneration with the errors as feedback, then the deterministic fallback.
 - **Sources shown:** `ai`, `ai_cached`, `fallback` (with a reason), `mock` and `mock_cached` (tests only, never shown as genuine).
+
+### M6-V changes (provisional, approved direction D-050)
+
+**Balanced alerts (KI-038).** Balanced now notifies: Minimal; every critical event; important events of indirect or direct relevance, except situations and multi-wicket overs, which need direct relevance (a followed team or a tracked player); and tracked players' events except quota completion, approaching milestones and a returning bowler's later spells. Minimal, Detailed and Silent are unchanged. No quotas; every event stays in the event log, feed and catch-up.
+
+| Persona (items, M6 → M6-V) | IPL 1473458 | IPL 1473489 | T20I 1512772 | ODI 1466426 |
+|---|---|---|---|---|
+| Aarav (Balanced) | 35 → 24 | 23 → 19 | 32 → 23 | 23 → 22 |
+| Aarav (Detailed, unchanged) | 51 | 39 | 42 | 34 |
+| Neha (Balanced) | 12 → 5 | 25 → 21 | 11 → 4 | 22 → 21 |
+| Neutral (Balanced) | 12 → 5 | 5 → 2 | 11 → 4 | 3 → 2 |
+
+Removed from Balanced on IPL 1473458 for Aarav: 7 indirect situations, 2 multi-wicket-over follow-ups (each wicket still notifies), 2 Bumrah spell returns. Kept: 14 wickets, the 50, the partnership, both innings ends, the final overs, the result and the tracked players' arrivals.
+
+**AI generation.** Only the primary card is explained automatically; supporting cards on request. Routine per-over revisions of the chase, checkpoint, first-innings outlook, progression and current-batting cards reuse an explanation anchored at an earlier revision until a wicket, a phase change, an innings change or 12 (T20) / 30 (ODI) legal balls; the text is labelled with the score it explains. Complementary cards come from the same anchor position. Overlong text is cut to whole sentences before validation. F6 narration may cite the supplied event and candidate ids. Prompts f5.explain.2 and f6.summary.4.
 
 ## M3 implementation (concrete, provisional)
 
