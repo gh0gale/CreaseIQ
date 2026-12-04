@@ -1,4 +1,10 @@
-"""Intelligence service (M4): trace -> active groups -> candidates, with a bounded (match, position) response cache.
+"""Intelligence flow (M4): the entry point that connects replay, triggers and the F3 / F4 builders.
+
+    IntelligenceService.generate(timeline, position)
+      1. cache lookup by (match, position)
+      2. features.triggers.trace()  - one reducer pass up to the cursor -> active trigger groups + lifecycle
+      3. BUILDERS[group.category]  - one F3 (match) or F4 (player) builder per active group -> candidate
+      4. typed response (app.schemas.IntelligenceResponse), cached
 
 Candidate generation is separate from ranking (M5) and from AI wording (M6): every candidate carries deterministic
 fallback text and the evidence references an AI layer would ground on. Historical comparisons are computed only for
@@ -10,23 +16,25 @@ import threading
 import time
 from collections import OrderedDict
 
-from intel import build as b
-from intel import players as pl
-from intel.policy import CACHE_RESPONSES, INTEL_POLICY_VERSION, LIFECYCLE_HISTORY_LIMIT
-from intel.trace import trace
+from features.candidates import Env
+from features.f3_match import match as f3
+from features.f4_player import batting, bowling, matchup, roles
+from features.policy import CACHE_RESPONSES, INTEL_POLICY_VERSION, LIFECYCLE_HISTORY_LIMIT
+from features.triggers import trace
 
+# trigger-group category -> builder (F3 match.*, F4 player.*)
 BUILDERS = {
-    "match.preview": b.b_preview, "match.target": b.b_target, "match.checkpoint": b.b_checkpoint,
-    "match.first_innings_outlook": b.b_outlook, "match.chase": b.b_chase, "match.final_over": b.b_final_over,
-    "match.phase": b.b_phase, "match.resources": b.b_resources, "match.innings_complete": b.b_innings_complete,
-    "match.complete": b.b_match_complete,
-    "match.progression.rapid_scoring": b.b_progression, "match.progression.scoring_restriction": b.b_progression,
-    "match.progression.wicket_cluster": b.b_progression, "match.progression.required_rate_change": b.b_progression,
-    "match.progression.partnership": b.b_progression,
-    "player.role": pl.b_role, "player.batting.entry": pl.b_entry, "player.batting.phase": pl.b_bat_phase,
-    "player.batting.current": pl.b_bat_current, "player.bowling.opening_over": pl.b_opening,
-    "player.bowling.spell": pl.b_spell, "player.bowling.phase": pl.b_bowl_phase,
-    "player.bowling.pressure": pl.b_pressure, "player.matchup": pl.b_matchup,
+    "match.preview": f3.b_preview, "match.target": f3.b_target, "match.checkpoint": f3.b_checkpoint,
+    "match.first_innings_outlook": f3.b_outlook, "match.chase": f3.b_chase, "match.final_over": f3.b_final_over,
+    "match.phase": f3.b_phase, "match.resources": f3.b_resources, "match.innings_complete": f3.b_innings_complete,
+    "match.complete": f3.b_match_complete,
+    "match.progression.rapid_scoring": f3.b_progression, "match.progression.scoring_restriction": f3.b_progression,
+    "match.progression.wicket_cluster": f3.b_progression, "match.progression.required_rate_change": f3.b_progression,
+    "match.progression.partnership": f3.b_progression,
+    "player.role": roles.b_role, "player.batting.entry": batting.b_entry, "player.batting.phase": batting.b_bat_phase,
+    "player.batting.current": batting.b_bat_current, "player.bowling.opening_over": bowling.b_opening,
+    "player.bowling.spell": bowling.b_spell, "player.bowling.phase": bowling.b_bowl_phase,
+    "player.bowling.pressure": bowling.b_pressure, "player.matchup": matchup.b_matchup,
 }
 
 GROUPS = {"match": ("match.",), "players": ("player.",), "matchups": ("player.matchup",)}
@@ -62,7 +70,7 @@ class IntelligenceService:
             self.misses += 1
         t0, q0 = time.perf_counter(), self.hist.misses
         tr = trace(tl, position)
-        env = b.Env(tl, tr, self.hist, position, tl.events[position].id)
+        env = Env(tl, tr, self.hist, position, tl.events[position].id)
         candidates = [BUILDERS[g.category](env, g) for g in sorted(tr.active.values(), key=lambda g: g.key)]
         out = {"match_id": key[0], "position": position, "event_id": env.event_id,
                "cutoff": tr.context.cutoff.isoformat(), "intel_policy_version": INTEL_POLICY_VERSION,

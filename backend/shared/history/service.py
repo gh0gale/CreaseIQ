@@ -8,10 +8,10 @@ import re
 import threading
 from collections import OrderedDict
 
-from history import evaluate as ev_mod
-from history import matching
-from history.metrics import METRICS, Metric
-from history.scope import Scope
+from shared.history import evaluate as ev_mod
+from shared.history import matching
+from shared.history.metrics import METRICS, Metric
+from shared.history.scope import Scope
 
 CACHE_EVIDENCE = 2048
 _PLAYER_REF = re.compile(r"\b(?:player|batter|bowler) ([0-9a-f]{8})\b")

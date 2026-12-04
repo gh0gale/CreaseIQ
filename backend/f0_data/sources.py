@@ -40,7 +40,7 @@ def sha256(path: Path) -> str:
 
 def read_lock() -> dict:
     if not LOCK_PATH.exists():
-        raise SystemExit(f"Dataset lock not found: {LOCK_PATH}. Run `python -m pipeline.acquire --refresh` "
+        raise SystemExit(f"Dataset lock not found: {LOCK_PATH}. Run `python -m f0_data.acquire --refresh` "
                          "to create one intentionally.")
     return json.loads(LOCK_PATH.read_text(encoding="utf-8"))
 

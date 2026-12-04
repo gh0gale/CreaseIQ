@@ -1,9 +1,9 @@
 """Reproducible acquisition of the pinned Cricsheet dataset.
 
 Usage (from backend/):
-  uv run python -m pipeline.acquire                      # ensure pinned snapshot is present and verified
-  uv run python -m pipeline.acquire --from-dir DIR       # import local copies (e.g. the audited P2 archives)
-  uv run python -m pipeline.acquire --refresh            # intentionally fetch latest upstream into a new snapshot
+  uv run python -m f0_data.acquire                      # ensure pinned snapshot is present and verified
+  uv run python -m f0_data.acquire --from-dir DIR       # import local copies (e.g. the audited P2 archives)
+  uv run python -m f0_data.acquire --refresh            # intentionally fetch latest upstream into a new snapshot
 
 Without --refresh the pinned lock is never changed. Cricsheet republishes archives frequently, so a pinned
 snapshot generally cannot be re-downloaded byte-identically; a checksum mismatch is reported, not accepted.
@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from pipeline.sources import LICENCE, RAW_DIR, SOURCE_URLS, read_lock, sha256, snapshot_dir, verify_snapshot, write_lock
+from f0_data.sources import LICENCE, RAW_DIR, SOURCE_URLS, read_lock, sha256, snapshot_dir, verify_snapshot, write_lock
 
 USER_AGENT = "cricket-companion-data-pipeline/0.1"
 TIMEOUT_S = 120
@@ -110,7 +110,7 @@ def refresh() -> None:
     staging.replace(final)
     write_lock({"snapshot_id": snap, "retrieved_at": today, "source": "Cricsheet", "licence": LICENCE,
                 "files": files})
-    print(f"New snapshot {snap} pinned in dataset.lock.json. Rebuild with `python -m pipeline.build`.")
+    print(f"New snapshot {snap} pinned in dataset.lock.json. Rebuild with `python -m f0_data.build`.")
 
 
 def main(argv: list[str] | None = None) -> None:

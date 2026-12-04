@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { api, type IntelCandidate, type IntelEvidenceRef, type IntelligenceResponse } from "@/lib/api";
-import { Sources, TierBadge } from "./evidence-explorer";
+import { Sources, TierBadge } from "@/shared/evidence-explorer";
 
 const DEBOUNCE_MS = 200;
 const QUALITY_STYLE: Record<IntelCandidate["quality"], string> = {

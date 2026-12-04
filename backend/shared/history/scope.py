@@ -6,7 +6,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import asdict, dataclass
 
-from history import policy
+from shared.history import policy
 
 COMPETITION_FORMAT = {"ipl": "t20", "t20i": "t20", "odi": "odi"}
 ERAS = ("pre2023", "2023+")

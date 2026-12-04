@@ -6,18 +6,18 @@ import datetime as dt
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import Database, default_db_path
 from app.main import create_app
-from engine.replay import ReplayService
-from history import matching
-from history.evaluate import evaluate
-from history.metrics import METRICS
-from history.scope import Scope
-from history.service import HistoryService
-from intel import policy as ip
-from intel.build import classify
-from intel.players import derive_roles
-from intel.service import IntelligenceService
+from features import policy as ip
+from features.f3_match.match import classify
+from features.f4_player.roles import derive_roles
+from features.flow import IntelligenceService
+from shared.cricket.replay import ReplayService
+from shared.db import Database, default_db_path
+from shared.history import matching
+from shared.history.evaluate import evaluate
+from shared.history.metrics import METRICS
+from shared.history.scope import Scope
+from shared.history.service import HistoryService
 
 pytestmark = pytest.mark.skipif(not default_db_path().exists(), reason="data build not present")
 IPL, T20I, ODI = "1473458", "1512772", "1466426"

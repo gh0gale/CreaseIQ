@@ -1,7 +1,7 @@
 """Verified scoring conventions (metric_catalogue.md, M2.1). One definition per concept; used by the replay engine.
 
-The build's derived SQL (pipeline/derive.sql) implements the same definitions for bulk observations; the batch
-consistency check (engine/consistency.py) verifies that both agree on every replay-eligible match.
+The build's derived SQL (f0_data/derive.sql) implements the same definitions for bulk observations; the batch
+consistency check (shared/cricket/consistency.py) verifies that both agree on every replay-eligible match.
 
 Source fields are Cricsheet `runs` and `extras` as normalised in the `deliveries` table.
 """

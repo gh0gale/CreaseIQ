@@ -7,7 +7,7 @@ import datetime as dt
 import json
 import re
 
-from engine.conventions import classify_dismissal
+from shared.cricket.conventions import classify_dismissal
 
 COMPETITIONS = {
     "ipl": dict(name="Indian Premier League", format="t20", team_type="club", scheduled_overs=20,

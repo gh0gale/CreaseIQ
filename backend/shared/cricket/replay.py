@@ -10,9 +10,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
 
-from engine import conventions as cv
-from engine.config import balls_to_overs_display
-from engine.state import Event, MatchData, MatchState, build_events, replay
+from shared.cricket import conventions as cv
+from shared.cricket.config import balls_to_overs_display
+from shared.cricket.state import Event, MatchData, MatchState, build_events, replay
 
 CACHE_MATCHES = 64
 UNITS = ("event", "delivery", "over", "innings")
@@ -36,7 +36,7 @@ class Timeline:
 
 
 class ReplayService:
-    def __init__(self, db):  # app.db.Database (anything with .query(sql, params) -> list[dict])
+    def __init__(self, db):  # shared.db.Database (anything with .query(sql, params) -> list[dict])
         self.db = db
         self.timeline = lru_cache(maxsize=CACHE_MATCHES)(self._load)
 

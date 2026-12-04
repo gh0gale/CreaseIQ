@@ -2,8 +2,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import Database, default_db_path
 from app.main import create_app
+from shared.db import Database, default_db_path
 
 OUTCOME_KEYS = {"winner", "winner_team_id", "result", "method", "by_runs", "by_wickets", "eliminator",
                 "player_of_match", "player_of_match_ids", "replay_ineligibility_reasons", "has_super_over",

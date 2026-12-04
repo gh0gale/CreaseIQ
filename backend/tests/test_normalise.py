@@ -1,5 +1,5 @@
 """Focused tests for high-risk normalisation rules (legal balls, extras, dismissals, replacements, eligibility)."""
-from pipeline.normalise import normalise_match, team_id
+from f0_data.normalise import normalise_match, team_id
 
 
 def dl(batter="A", bowler="X", bat=0, extras=None, wickets=None, **kw):

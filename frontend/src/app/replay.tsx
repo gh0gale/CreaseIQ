@@ -4,8 +4,8 @@
 // which returns facts revealed up to that position. Playback timing here is synthetic presentation timing.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import EvidenceExplorer from "./evidence-explorer";
-import IntelligencePanel from "./intelligence-panel";
+import EvidenceExplorer from "@/shared/evidence-explorer";
+import IntelligencePanel from "@/features/intelligence/intelligence-panel";
 import { api, type InningsView, type ReplayMeta, type ReplayState, type ReplayUnit } from "@/lib/api";
 
 const SPEEDS = [

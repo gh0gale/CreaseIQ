@@ -12,8 +12,6 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import catalogue
-from app.db import Database, default_db_path
 from app.schemas import (
     AnalysisResponse,
     CompetitionId,
@@ -35,13 +33,15 @@ from app.schemas import (
     SourcesPage,
     TeamResult,
 )
-from engine.config import FORMATS
-from engine.replay import UNITS, ReplayService, ReplayUnavailable, Timeline
-from history import matching, policy
-from history.metrics import METRICS, InvalidParams
-from history.scope import COMPETITION_FORMAT, InvalidScope, Scope
-from history.service import EvidenceNotFound, HistoryService
-from intel.service import IntelligenceService
+from features.flow import IntelligenceService
+from shared import catalogue
+from shared.cricket.config import FORMATS
+from shared.cricket.replay import UNITS, ReplayService, ReplayUnavailable, Timeline
+from shared.db import Database, default_db_path
+from shared.history import matching, policy
+from shared.history.metrics import METRICS, InvalidParams
+from shared.history.scope import COMPETITION_FORMAT, InvalidScope, Scope
+from shared.history.service import EvidenceNotFound, HistoryService
 
 MAX_PAGE_SIZE = 100
 

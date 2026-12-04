@@ -8,9 +8,9 @@ import json
 import math
 import re
 
-from history import policy
-from history.metrics import Metric
-from history.scope import Scope, matches_cte
+from shared.history import policy
+from shared.history.metrics import Metric
+from shared.history.scope import Scope, matches_cte
 
 PERCENTILES = (0.1, 0.25, 0.5, 0.75, 0.9)
 _PARAM = re.compile(r"\$(\w+)")

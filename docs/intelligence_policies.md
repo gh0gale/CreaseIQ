@@ -85,7 +85,7 @@ The exact thresholds for each mode are set in M5.
 
 ## M3 implementation (concrete, provisional)
 
-The values below are implemented in `backend/history/policy.py` (`POLICY_VERSION = "m3.1"`). They are engineering defaults, not validated statistical guarantees. The policy version is part of every evidence id and cache key.
+The values below are implemented in `backend/shared/history/policy.py` (`POLICY_VERSION = "m3.1"`). They are engineering defaults, not validated statistical guarantees. The policy version is part of every evidence id and cache key.
 
 ### Historical cutoff and eligibility
 
@@ -171,7 +171,7 @@ The era filter applies only to IPL rows, and the opposition class only to T20I r
 
 ## M4 implementation (concrete, provisional)
 
-Values live in `backend/history/policy.py` (POLICY_VERSION `m4.1`) and `backend/intel/policy.py` (INTEL_POLICY_VERSION `m4.1`). None is statistically calibrated (D-046, KI-031).
+Values live in `backend/shared/history/policy.py` (POLICY_VERSION `m4.1`) and `backend/features/policy.py` (INTEL_POLICY_VERSION `m4.1`). None is statistically calibrated (D-046, KI-031).
 
 ### Chase matching (replaces the M3 chase ladder)
 

@@ -1,8 +1,8 @@
 """Build the versioned analytical store (Parquet + DuckDB) from the pinned snapshot.
 
 Usage (from backend/):
-  uv run python -m pipeline.build            # build if missing (idempotent: existing identical build is kept)
-  uv run python -m pipeline.build --force    # rebuild this version from scratch
+  uv run python -m f0_data.build            # build if missing (idempotent: existing identical build is kept)
+  uv run python -m f0_data.build --force    # rebuild this version from scratch
 
 Output: data/builds/<build_version>/{parquet/<table>/*.parquet, cricket.duckdb, build_info.json}
 build_version = <snapshot_id>.s<SCHEMA_VERSION>; it changes whenever the pinned data or the schema changes.
@@ -20,8 +20,8 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline.normalise import COMPETITIONS, TEAM_RENAMES, canonical_team_name, normalise_match, team_id
-from pipeline.sources import BUILDS_DIR, MATCH_ARCHIVES, read_lock, snapshot_dir, verify_snapshot
+from f0_data.normalise import COMPETITIONS, TEAM_RENAMES, canonical_team_name, normalise_match, team_id
+from f0_data.sources import BUILDS_DIR, MATCH_ARCHIVES, read_lock, snapshot_dir, verify_snapshot
 
 SCHEMA_VERSION = 3  # 2: derived analytical tables (derive.sql, M2); 3: team_dot + explicit dismissal allowlists (M3)
 SCHEMA_SQL = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
@@ -171,7 +171,7 @@ def build(force: bool = False) -> Path:
     lock = read_lock()
     problems = verify_snapshot(lock)
     if problems:
-        raise SystemExit("Pinned snapshot not ready (run `python -m pipeline.acquire`): " + "; ".join(problems))
+        raise SystemExit("Pinned snapshot not ready (run `python -m f0_data.acquire`): " + "; ".join(problems))
     version = build_version(lock)
     final = BUILDS_DIR / version
     if (final / "build_info.json").exists() and not force:

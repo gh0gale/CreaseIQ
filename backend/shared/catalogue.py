@@ -4,7 +4,7 @@ Replay availability is the single exception, exposed as a boolean (see known-iss
 """
 import datetime as dt
 
-from app.db import Database
+from shared.db import Database
 
 SCOPE_NOTE = ("Counts and totals are calculated from available Cricsheet ball-by-ball data, "
               "not official complete career or competition records.")

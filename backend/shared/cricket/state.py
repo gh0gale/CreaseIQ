@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from engine import conventions as cv
-from engine.config import FORMATS, FormatConfig, balls_to_overs_display, overs_to_balls
+from shared.cricket import conventions as cv
+from shared.cricket.config import FORMATS, FormatConfig, balls_to_overs_display, overs_to_balls
 
 RECENT_DELIVERIES = 12  # bounded "recent balls" strip in the state payload
 

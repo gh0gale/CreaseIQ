@@ -10,8 +10,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from engine import conventions as cv
-from history import policy
+from shared.cricket import conventions as cv
+from shared.history import policy
 
 PLAYER_ID = re.compile(r"^[0-9a-f]{8}$")
 

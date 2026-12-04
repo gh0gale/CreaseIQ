@@ -36,7 +36,7 @@ Claude may raise concerns and suggest alternatives, but does not change approved
 
 ## Current state
 
-P1–P6 and M1–M3 approved (D-009 to D-045). **M4 contextual match and player intelligence implemented, awaiting review**; M5 not started. Code: `backend/` (FastAPI, data pipeline, `engine/` replay and metrics, `history/` historical evidence, `intel/` match and player intelligence), `frontend/` (Next.js). Data in git-ignored `data/`; pinned sources in `backend/dataset.lock.json`. Setup and commands: [README.md](README.md). Run Python tools as `python -m ...` (KI-020). Check [.claude/context/status.md](.claude/context/status.md) before any work.
+P1–P6 and M1–M4 approved (D-009 to D-046). **M4-R feature-oriented restructuring done, awaiting review** (D-047); M5 not started. Code: `backend/` (`app/` thin routes, `f0_data/` data build, `shared/` cricket rules, replay, history and db, `features/` F3 match and F4 player intelligence), `frontend/` (Next.js; `app/`, `features/`, `shared/`, `lib/`). Code map and flows: [docs/code_flow.md](docs/code_flow.md). Data in git-ignored `data/`; pinned sources in `backend/dataset.lock.json`. Setup and commands: [README.md](README.md). Run Python tools as `python -m ...` (KI-020). Check [.claude/context/status.md](.claude/context/status.md) before any work.
 
 ## How we work
 
@@ -47,7 +47,7 @@ P1–P6 and M1–M3 approved (D-009 to D-045). **M4 contextual match and player 
 - After every task or milestone, produce the report in the format defined by the `project-handoff` skill.
 - Do not start the next milestone without explicit instruction.
 
-Rules (auto-loaded from `.claude/rules/`): collaboration, development, testing-and-qa, product-scope, data-integrity, documentation.
+Rules (auto-loaded from `.claude/rules/`): collaboration, development, code-organization, testing-and-qa, product-scope, data-integrity, documentation. Code layout and file-boundary conventions: [.claude/rules/code-organization.md](.claude/rules/code-organization.md).
 
 ### Precedence over global user config
 

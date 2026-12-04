@@ -119,3 +119,14 @@ Append one entry per meaningful task. Newest last.
 - **Tests:** `tests/test_intel.py` (11 tests); `test_history.py` sources call now validates params.
 - **Docs:** metric catalogue (M4 changes), intelligence policies (M4 concrete section), system architecture (intel layer and measurements), README (panel, API), decisions D-045/D-046, known issues KI-028 to KI-034.
 - **Status:** Implemented and validated; pending review. Not committed.
+
+---
+
+## 2026-12-04 — M4-R Feature-oriented repository restructuring
+
+- **Approval recorded:** M4 approved (D-047).
+- **Backend moves (`git mv`, history kept):** `pipeline/` → `f0_data/`; `engine/` → `shared/cricket/`; `history/` → `shared/history/`; `app/db.py`, `app/catalogue.py` → `shared/`; `intel/service.py` → `features/flow.py`; `intel/trace.py` → `features/triggers.py`; `intel/policy.py` → `features/policy.py`.
+- **Backend merges and splits:** `features/candidates.py` = the candidate framework from `intel/build.py` + `intel/evidence.py` + the phase-benchmark helpers from `intel/players.py`; `features/f3_match/match.py` = match builders from `intel/build.py`; `intel/players.py` → `features/f4_player/{roles,batting,bowling,matchup}.py`. Cross-module helpers lost their underscore (`fact`, `fmt_value`, `phase_label`, `player_subject`, `team_subject`, `spread_text`, `exposure_by_phase`, `phase_benchmarks`). No SQL, matching, convention, replay or policy logic changed.
+- **Frontend moves:** `src/app/evidence-explorer.tsx` → `src/shared/`; `src/app/intelligence-panel.tsx` → `src/features/intelligence/`; imports via `@/`.
+- **Docs and rules:** new `docs/code_flow.md`, new `.claude/rules/code-organization.md`; paths updated in README, CLAUDE.md, system architecture, metric catalogue, intelligence policies, status, known issues (KI-035 added); D-047.
+- **Status:** Done and verified; pending review. Not committed.

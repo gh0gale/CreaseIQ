@@ -83,3 +83,14 @@ Record only commands actually run and results actually observed.
 - **Generalisation:** full sequential playback of every position of 8 matches (4 featured; IPL 980901 2016, T20I 1538454 Oman v Malaysia, ODI 1144483 2019, T20I 287865 2007) without errors; 22–24 candidate categories per match. One defect found and fixed: `team.checkpoint` distribution when no innings reached the over.
 - **Performance:** routine positions median 12.5 ms (p90 34); significant positions median 177 ms (p90 340, max 0.9 s), median 5 evidence queries (max 53); cached response < 0.01 ms; responses median 57–62 KB; memory 383 MB (peak 454) after 5,154 generated positions.
 - **Not run:** browser interaction (no browser automation tool available this session), load testing, Playwright.
+
+---
+
+## 2026-12-04 — M4-R restructuring verification
+
+- **Tests:** `python -m pytest -q` 46 passed (baseline 46). `python -m ruff check .` clean (11 import-order fixes applied by `--fix`).
+- **Frontend:** `npx tsc --noEmit`, `npm run lint`, `npm run build` pass.
+- **Behaviour comparison:** a temporary `git worktree` at HEAD 6c12916 (pre-restructure) and the new tree generated intelligence for every 7th position of 6 matches (IPL 1473458, 1473489, 980901; T20I 1512772, 287865; ODI 1466426), with replay state and history analysis every 70th position: 643 records. The JSON (timing fields removed) is byte-identical once `intel/policy.py` is replaced by `features/policy.py` in one chase-explanation string (203 occurrences). Candidate and evidence ids are unchanged. Worktree removed.
+- **CLI:** `python -m f0_data.build --help`, `python -m f0_data.acquire --help`, `python -m shared.cricket.consistency --help` start. No rebuild or consistency run (SQL and conventions unchanged).
+- **Live API (uvicorn, port 8011):** ready reports s3. These return 200: health, replay meta, state, step, seek, matches, history metrics, context, analysis, intelligence (+ `/matchups`, ODI `/match`), evidence by id and sources. Position 99999 returns 422. Kohli v Bumrah at position 40: evidence `ev_10ea011a9dec85424bf407c0`, 95 balls, cutoff 2025-04-07. Server stopped afterwards.
+- **Not run:** browser interaction, full dataset consistency check, data rebuild.

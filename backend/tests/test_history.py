@@ -5,14 +5,14 @@ import datetime as dt
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import Database, default_db_path
 from app.main import create_app
-from engine.replay import ReplayService
-from history import matching, policy
-from history.evaluate import evaluate, evidence_id, sources, tier_for, wilson
-from history.metrics import METRICS, InvalidParams
-from history.scope import InvalidScope, Scope, matches_cte
-from history.service import HistoryService
+from shared.cricket.replay import ReplayService
+from shared.db import Database, default_db_path
+from shared.history import matching, policy
+from shared.history.evaluate import evaluate, evidence_id, sources, tier_for, wilson
+from shared.history.metrics import METRICS, InvalidParams
+from shared.history.scope import InvalidScope, Scope, matches_cte
+from shared.history.service import HistoryService
 
 pytestmark = pytest.mark.skipif(not default_db_path().exists(), reason="data build not present")
 IPL = "1473458"            # RCB v MI, IPL 2025-04-07

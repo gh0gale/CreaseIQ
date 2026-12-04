@@ -2,7 +2,7 @@
 
 Status: approved design, 3 December 2026 (D-031). Conventions verified in M2.1 (D-042) against the MCC Laws and the ICC playing conditions; see [Verified conventions and sources](#verified-conventions-and-sources-m21). Each status says whether a rule is a **Law**, a **playing condition**, a **statistical convention** (not stated by the Laws) or a **source-data** fact.
 
-Implementation: `backend/engine/conventions.py` (replay engine) and `backend/pipeline/derive.sql` (bulk derived tables). `python -m engine.consistency` checks that both agree on every match.
+Implementation: `backend/shared/cricket/conventions.py` (replay engine) and `backend/f0_data/derive.sql` (bulk derived tables). `python -m shared.cricket.consistency` checks that both agree on every match.
 
 ## General rules
 
@@ -132,7 +132,7 @@ An over can contain more or fewer than 6 legal balls when the umpires miscounted
 
 ## Dismissal allowlists (M3)
 
-The classification is an explicit allowlist in `engine/conventions.py` (`classify_dismissal`), used by the build (`pipeline/normalise.py`) and the engine. A dismissal kind outside both lists fails the build instead of being guessed. Kinds present in the pinned snapshot: bowled, caught, caught and bowled, lbw, stumped, hit wicket, run out, obstructing the field, hit the ball twice, timed out, retired out, retired hurt, retired not out. `handled the ball` (pre-2017) is listed for older data.
+The classification is an explicit allowlist in `shared/cricket/conventions.py` (`classify_dismissal`), used by the build (`f0_data/normalise.py`) and the engine. A dismissal kind outside both lists fails the build instead of being guessed. Kinds present in the pinned snapshot: bowled, caught, caught and bowled, lbw, stumped, hit wicket, run out, obstructing the field, hit the ball twice, timed out, retired out, retired hurt, retired not out. `handled the ball` (pre-2017) is listed for older data.
 
 | Kind | Batting dismissal | Bowler-credited wicket |
 |---|---|---|
@@ -145,7 +145,7 @@ Matchup dismissals count only bowler-credited dismissals on the deliveries of th
 
 ## Historical metric registry (M3)
 
-Implemented in `backend/history/metrics.py`. Each metric is one observation query over the eligible historical matches, plus summed fields. Rates are always computed from summed numerators and denominators, never by averaging per-match rates. Undefined values (zero denominator) are returned as null.
+Implemented in `backend/shared/history/metrics.py`. Each metric is one observation query over the eligible historical matches, plus summed fields. Rates are always computed from summed numerators and denominators, never by averaging per-match rates. Undefined values (zero denominator) are returned as null.
 
 | Metric id | Unit (reliability count) | Key values | Pooling |
 |---|---|---|---|
@@ -189,7 +189,7 @@ New metrics:
 
 ## Implementation notes
 
-- Each metric is implemented as a pure function (`engine/conventions.py`) with targeted tests (`tests/test_engine.py`), and in bulk SQL (`pipeline/derive.sql`). The consistency check found no disagreement across all 7,530 matches.
+- Each metric is implemented as a pure function (`shared/cricket/conventions.py`) with targeted tests (`tests/test_engine.py`), and in bulk SQL (`f0_data/derive.sql`). The consistency check found no disagreement across all 7,530 matches.
 - The P2 exploratory definitions in `research/p2/scripts/common.py` match this catalogue except in two places:
   - P2 did not store `non_boundary`.
   - P2 counted `retired out` as a fall of wicket but not as a credited wicket. That treatment is consistent with this catalogue.

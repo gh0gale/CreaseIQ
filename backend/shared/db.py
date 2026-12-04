@@ -6,8 +6,8 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline.build import build_version
-from pipeline.sources import BUILDS_DIR, read_lock
+from f0_data.build import build_version
+from f0_data.sources import BUILDS_DIR, read_lock
 
 
 def default_db_path() -> Path:

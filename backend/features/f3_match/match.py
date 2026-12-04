@@ -1,134 +1,32 @@
-"""Candidate builders for match (I5) and player (I6) intelligence.
+"""F3 — contextual match intelligence (I5): pre-match, chase target, over checkpoints, first-innings outlook, chase,
+final over, progression, phase transitions, remaining resources and completion.
 
-Each builder turns one trace group into one intelligence candidate: verified live facts from the replay state, an
-analytical observation from selected historical evidence (HistoryService, never raw SQL here), deterministic
-fallback wording, evidence references, limitations, relevance and significance signals, lifecycle and validity.
-Withheld (insufficient) evidence never contributes numbers to the wording.
+Each `b_*` builder turns one trigger group (features/triggers.py) into one candidate via `make()`. Team outcome
+evidence is described as historical frequency, never as a win probability.
 """
 from __future__ import annotations
 
-import hashlib
-import json
-from dataclasses import dataclass
-
-from engine import conventions as cv
-from engine.config import balls_to_overs_display
-from history import matching
-from intel import policy as ip
-from intel.evidence import caution, compare, pct, sample_text, usable, value
-from intel.trace import Group, Trace
-
-
-@dataclass
-class Env:
-    tl: object
-    tr: Trace
-    hist: object
-    position: int
-    event_id: str
-
-    @property
-    def st(self):
-        return self.tr.state
-
-    @property
-    def ctx(self):
-        return self.tr.context
-
-    @property
-    def fmt(self) -> str:
-        return self.tl.data.match["format"]
-
-    @property
-    def fp(self) -> ip.FormatPolicy:
-        return ip.FORMAT_POLICY[self.fmt]
-
-    def name(self, pid: str | None) -> str:
-        return self.st.name(pid) or "unknown"
-
-    def ladder(self, metric_id: str, params: dict, venue: bool) -> list:
-        return matching.ladder(self.ctx, metric_id, params, venue)
-
-    def delivered(self, innings: int) -> list[dict]:
-        """Deliveries of an innings revealed up to the cursor (never later ones)."""
-        return self.tl.data.deliveries.get(innings, [])[: self.tr.revealed_seq.get(innings, 0)]
-
-    def overs(self, balls: int) -> str:
-        return balls_to_overs_display(balls, self.st.bpo)
+from features import policy as ip
+from features.candidates import (
+    Env,
+    caution,
+    compare,
+    fact,
+    fmt_value,
+    make,
+    pct,
+    phase_label,
+    sample_text,
+    spread_text,
+    team_subject,
+    usable,
+    value,
+)
+from features.triggers import Group
+from shared.cricket import conventions as cv
+from shared.history import matching
 
 
-def _fmt(v, d: int = 1) -> str:
-    if v is None:
-        return "n/a"
-    return f"{v:.{d}f}" if isinstance(v, float) else str(v)
-
-
-def _phase_label(env: Env, key: str | None) -> str:
-    p = next((p for p in env.st.cfg.phases if p.key == key), None)
-    return f"{p.key} phase ({p.label.lower()})" if p else "unknown phase"
-
-
-def _fact(label: str, val, kind: str = "live") -> dict:
-    return {"label": label, "value": val, "kind": kind}
-
-
-def make(env: Env, g: Group, *, subject: dict, headline: str, explanation: str, facts: list[dict],
-         evidence: list[dict | None], limitations: list[str] = (), signals: list[str] = (),
-         involvement: dict | None = None, validity: list[str] = ()) -> dict:
-    m = env.tl.data.match
-    evidence = [e for e in evidence if e]
-    primary = [e for e in evidence if e["role"] == "primary"] or [e for e in evidence if e["role"] == "benchmark"]
-    tiers = [e["tier"] for e in primary if usable(e)]
-    order = ("limited", "standard", "stronger")
-    quality = max(tiers, key=order.index) if tiers else ("insufficient" if primary else "factual")
-    key = json.dumps([m["match_id"], g.key, g.revision, list(g.ctx), ip.INTEL_POLICY_VERSION,
-                      env.hist.dataset_version], default=str)
-    lims = list(dict.fromkeys([*limitations, *(lim for e in evidence for lim in e["limitations"])]))
-    sig = list(dict.fromkeys(signals))
-    i = env.st.cur
-    return {
-        "id": "ic_" + hashlib.sha256(key.encode()).hexdigest()[:20],
-        "match_id": m["match_id"], "position": env.position, "cutoff": env.ctx.cutoff.isoformat(),
-        "category": g.category, "subject": subject,
-        "trigger": {"type": g.why, "position": g.trigger_position, "event_id": g.trigger_event,
-                    "first_position": g.first_position},
-        "facts": facts, "headline": headline, "explanation": explanation,
-        "evidence": evidence, "quality": quality,
-        "scope": next((e["scope"] for e in primary if usable(e)), None),
-        "limitations": lims,
-        "related": {"player_ids": subject.get("player_ids", []), "team_ids": subject.get("team_ids", [])},
-        "relevance": {"innings": g.innings, "phase": env.ctx.phase, "format": env.fmt,
-                      "competition": env.ctx.competition, "involvement": involvement or {}},
-        "significance": {"signals": sig, "level": "high" if set(sig) & ip.HIGH_SIGNALS else "medium" if sig else "low"},
-        "lifecycle": {"status": "updated" if g.revision > 1 else "active", "group_key": g.key,
-                      "revision": g.revision, "context_key": list(g.ctx)},
-        "dedupe_key": f"{g.key}#{g.revision}",
-        "validity": {"innings": g.innings, "conditions": list(validity),
-                     "facts_as_of": {"position": env.position, "event_id": env.event_id,
-                                     "score": None if i is None else f"{i.runs}/{i.wickets}",
-                                     "overs": None if i is None else env.overs(i.legal_balls)}},
-        "deterministic_text": True,
-    }
-
-
-def _team_subject(env: Env, n: int | None, label: str) -> dict:
-    i = env.st.innings[n - 1] if n else None
-    teams = [i.batting_team_id, i.bowling_team_id] if i else [env.tl.data.match["team1_id"], env.tl.data.match["team2_id"]]
-    return {"kind": "team", "label": label, "team_ids": teams, "player_ids": []}
-
-
-def _player_subject(env: Env, pid: str, team: str | None) -> dict:
-    return {"kind": "player", "label": env.name(pid), "player_ids": [pid], "team_ids": [team] if team else []}
-
-
-def _spread(ref: dict, unit: str = "") -> str:
-    return (f"median {pct(ref, 'p50')}{unit} (middle half {pct(ref, 'p25')}–{pct(ref, 'p75')}{unit}, "
-            f"p10–p90 {pct(ref, 'p10')}–{pct(ref, 'p90')}{unit})")
-
-
-# ============================================================================================================
-# I5 — match intelligence
-# ============================================================================================================
 def b_preview(env: Env, g: Group) -> dict:
     m = env.tl.data.match
     t = m["team_names"]
@@ -139,10 +37,10 @@ def b_preview(env: Env, g: Group) -> dict:
     head = f"{t[m['team1_id']]} v {t[m['team2_id']]}: {toss}."
     expl = "Pre-match facts only."
     if usable(ref):
-        head += f" Historical first-innings totals: {_spread(ref)}."
+        head += f" Historical first-innings totals: {spread_text(ref)}."
         expl = f"Venue and competition history, not today's pitch: {sample_text(ref)}.{caution(ref)}"
-    return make(env, g, subject=_team_subject(env, None, "Match"), headline=head, explanation=expl,
-                facts=[_fact("Toss", toss), _fact("Venue", m.get("venue_source_name"))], evidence=[ref],
+    return make(env, g, subject=team_subject(env, None, "Match"), headline=head, explanation=expl,
+                facts=[fact("Toss", toss), fact("Venue", m.get("venue_source_name"))], evidence=[ref],
                 signals=["match_start"], validity=["before the first ball"])
 
 
@@ -154,10 +52,10 @@ def b_target(env: Env, g: Group) -> dict:
     expl = "The target is a live fact."
     if usable(ref):
         head += (f" {value(ref, 'share_at_or_below_score_pct')}% of {value(ref, 'innings')} eligible first innings "
-                 f"finished at or below {total}; {_spread(ref)}.")
+                 f"finished at or below {total}; {spread_text(ref)}.")
         expl = f"Historical first-innings totals ({sample_text(ref)}).{caution(ref)} Not a prediction of the chase."
-    return make(env, g, subject=_team_subject(env, 2, "Chase target"), headline=head, explanation=expl,
-                facts=[_fact("First-innings total", total), _fact("Target", i.target_runs)], evidence=[ref],
+    return make(env, g, subject=team_subject(env, 2, "Chase target"), headline=head, explanation=expl,
+                facts=[fact("First-innings total", total), fact("Target", i.target_runs)], evidence=[ref],
                 signals=["innings_start"], validity=["second innings in progress"])
 
 
@@ -177,7 +75,7 @@ def b_checkpoint(env: Env, g: Group) -> dict:
     head = f"After {k} overs: {runs}/{wk}."
     expl = f"Checkpoint = end of over {k}; the live score is {i.runs}/{i.wickets} ({env.overs(i.legal_balls)} ov)."
     if usable(ref):
-        head += (f" In {value(ref, 'reached_checkpoint')} innings that reached over {k}, {_spread(ref)}; "
+        head += (f" In {value(ref, 'reached_checkpoint')} innings that reached over {k}, {spread_text(ref)}; "
                  f"{value(ref, 'share_at_or_below_current_pct')}% were at or below {runs}.")
         expl += (f" {sample_text(ref)}.{caution(ref)} {value(ref, 'ended_before_checkpoint')} innings ended before "
                  f"over {k} and are not in the distribution. Above or below the median is a position in past "
@@ -188,11 +86,11 @@ def b_checkpoint(env: Env, g: Group) -> dict:
                  f"{refw['scope']}).")
     if usable(bench) and cur_ph:
         rr = cv.run_rate(cur_ph["runs"], cur_ph["legal_balls"], env.st.bpo)
-        expl += (f" {_phase_label(env, ph.key).capitalize()} so far: {_fmt(rr, 2)} runs per over; historical "
+        expl += (f" {phase_label(env, ph.key).capitalize()} so far: {fmt_value(rr, 2)} runs per over; historical "
                  f"team rate in this phase {value(bench, 'team_run_rate')} ({bench['scope']}).")
-    return make(env, g, subject=_team_subject(env, n, f"Innings {n} scoring"), headline=head, explanation=expl,
-                facts=[_fact(f"Score after over {k}", f"{runs}/{wk}", "live"),
-                       _fact("Live score", f"{i.runs}/{i.wickets} ({env.overs(i.legal_balls)} ov)")],
+    return make(env, g, subject=team_subject(env, n, f"Innings {n} scoring"), headline=head, explanation=expl,
+                facts=[fact(f"Score after over {k}", f"{runs}/{wk}", "live"),
+                       fact("Live score", f"{i.runs}/{i.wickets} ({env.overs(i.legal_balls)} ov)")],
                 evidence=[ref, refw, bench], signals=["over_completed"],
                 validity=[f"until over {k + 1} completes"])
 
@@ -211,8 +109,8 @@ def b_outlook(env: Env, g: Group) -> dict:
                  f"{sc['p25']}–{sc['p75']} (middle half), {sc['p10']}–{sc['p90']} (p10–p90).")
         expl = (f"Descriptive historical scenarios, not a prediction or a calibrated interval: {sample_text(ref)}."
                 f"{caution(ref)} {value(ref, 'all_out')} of those innings were later bowled out (included).")
-    return make(env, g, subject=_team_subject(env, 1, "First-innings outlook"), headline=head, explanation=expl,
-                facts=[_fact(f"Score after over {k}", f"{runs}/{wk}")], evidence=[ref], signals=["over_completed"],
+    return make(env, g, subject=team_subject(env, 1, "First-innings outlook"), headline=head, explanation=expl,
+                facts=[fact(f"Score after over {k}", f"{runs}/{wk}")], evidence=[ref], signals=["over_completed"],
                 validity=[f"until over {k + 1} completes", "first innings"])
 
 
@@ -226,7 +124,7 @@ def classify(ref: dict | None) -> tuple[str, str]:
     if u["upper_pct"] - u["lower_pct"] > ip.CLASSIFY_MAX_INTERVAL_WIDTH:
         return "uncertain", f"interval wider than {ip.CLASSIFY_MAX_INTERVAL_WIDTH:.0f} points"
     label = next(lab for lo, lab in ip.CHASE_CLASSES if p >= lo)
-    return label, "historical share of decisive results, uncalibrated bands (intel/policy.py)"
+    return label, "historical share of decisive results, uncalibrated bands (features/policy.py)"
 
 
 def _outcome_text(ref: dict, side: str) -> str:
@@ -261,7 +159,7 @@ def b_chase(env: Env, g: Group) -> dict:
     wih = 10 - s["wickets"]
     asof = "" if s["legal_balls"] == i.legal_balls and s["wickets"] == i.wickets else \
         f" (comparison as at {env.overs(s['legal_balls'])} overs)"
-    head = f"Needing {s['runs_required']} from {s['balls_remaining']} balls (required rate {_fmt(s['rrr'], 2)}) " \
+    head = f"Needing {s['runs_required']} from {s['balls_remaining']} balls (required rate {fmt_value(s['rrr'], 2)}) " \
            f"with {wih} wickets in hand{asof}."
     expl = "Historical comparison unavailable: too few comparable chases."
     if usable(ref):
@@ -276,17 +174,17 @@ def b_chase(env: Env, g: Group) -> dict:
     done = sorted(i.overs.items())[-fp.window_overs:] if i.overs else []
     recent = sum(o["runs"] for _, o in done)
     yet, quota = _resources(env)
-    facts = [_fact("Runs required", i.target_runs - i.runs if i.target_runs else None),
-             _fact("Balls remaining", max(0, i.max_legal_balls - i.legal_balls)),
-             _fact("Required rate", cv.run_rate(max(0, i.target_runs - i.runs), max(1, i.max_legal_balls - i.legal_balls),
+    facts = [fact("Runs required", i.target_runs - i.runs if i.target_runs else None),
+             fact("Balls remaining", max(0, i.max_legal_balls - i.legal_balls)),
+             fact("Required rate", cv.run_rate(max(0, i.target_runs - i.runs), max(1, i.max_legal_balls - i.legal_balls),
                                                 env.st.bpo)),
-             _fact("Wickets in hand", 10 - i.wickets),
-             _fact(f"Runs in the last {len(done)} recorded overs", recent),
-             _fact("Known XI players yet to bat", len(yet)),
-             _fact("Bowlers with quota left (quota is a limit, not a plan)",
+             fact("Wickets in hand", 10 - i.wickets),
+             fact(f"Runs in the last {len(done)} recorded overs", recent),
+             fact("Known XI players yet to bat", len(yet)),
+             fact("Bowlers with quota left (quota is a limit, not a plan)",
                    ", ".join(f"{env.name(p)} {env.overs(q)}" for p, q in quota if q > 0) or "none known")]
     sig = ["chase_pressure"] if s["balls_remaining"] <= fp.pressure_balls or (s["rrr"] or 0) >= fp.pressure_rrr else []
-    return make(env, g, subject=_team_subject(env, 2, "Chase"), headline=head, explanation=expl, facts=facts,
+    return make(env, g, subject=team_subject(env, 2, "Chase"), headline=head, explanation=expl, facts=facts,
                 evidence=[ref, bench], signals=["chase_update", *sig],
                 limitations=["Bowling quota remaining does not confirm who will bowl.",
                              "Batting order of players yet to bat is not known before they arrive."],
@@ -304,8 +202,8 @@ def b_final_over(env: Env, g: Group) -> dict:
     if usable(ref):
         head += f" Defending sides in comparable final overs: {_outcome_text(ref, 'defending side')}."
         expl = f"Team outcomes ({sample_text(ref)}).{caution(ref)} Matched: {_ranges(ref)}. Not a win probability."
-    return make(env, g, subject=_team_subject(env, 2, "Final over"), headline=head, explanation=expl,
-                facts=[_fact("Runs required", s["runs_required"]), _fact("Balls remaining", s["balls_remaining"])],
+    return make(env, g, subject=team_subject(env, 2, "Final over"), headline=head, explanation=expl,
+                facts=[fact("Runs required", s["runs_required"]), fact("Balls remaining", s["balls_remaining"])],
                 evidence=[ref], signals=["final_over"], validity=["final over, until the next delivery"])
 
 
@@ -319,7 +217,7 @@ def b_progression(env: Env, g: Group) -> dict:
         if s["milestone"] >= 100:
             sig.append("century")
     elif cat.endswith("required_rate_change"):
-        head = (f"Required rate moved from {_fmt(s['rrr_then'], 2)} to {_fmt(s['rrr_now'], 2)} over overs "
+        head = (f"Required rate moved from {fmt_value(s['rrr_then'], 2)} to {fmt_value(s['rrr_now'], 2)} over overs "
                 f"{s['from_over']}–{s['checkpoint_over']}.")
         expl = (f"Needed {s['need_then']} from {s['left_then']} balls; then {s['need_now']} from {s['left_now']} "
                 f"(window {s['window']['runs']} runs, {s['window']['wickets']} wickets).")
@@ -329,25 +227,25 @@ def b_progression(env: Env, g: Group) -> dict:
         if cat.endswith("wicket_cluster"):
             head = f"{w['wickets']} wickets in {span}."
         elif cat.endswith("rapid_scoring"):
-            head = f"Scoring accelerated: {w['runs']} runs in {span} ({_fmt(s['window_rr'], 2)} per over)."
+            head = f"Scoring accelerated: {w['runs']} runs in {span} ({fmt_value(s['window_rr'], 2)} per over)."
         else:
-            head = f"Scoring slowed: {w['runs']} runs in {span} ({_fmt(s['window_rr'], 2)} per over)."
+            head = f"Scoring slowed: {w['runs']} runs in {span} ({fmt_value(s['window_rr'], 2)} per over)."
         expl = (f"Before: {bf['runs']}/{bf['wickets']} in {s['checkpoint_over'] - s['window_overs']} overs "
-                f"({_fmt(s['before_rr'], 2)} per over); window: {w['runs']}/{w['wickets']}. A before-and-after "
+                f"({fmt_value(s['before_rr'], 2)} per over); window: {w['runs']}/{w['wickets']}. A before-and-after "
                 f"comparison, not a momentum score or a cause.")
-    return make(env, g, subject=_team_subject(env, n, "Match progression"), headline=head, explanation=expl,
-                facts=[_fact("Window (overs)", s.get("window_overs"))] if "window_overs" in s else [],
+    return make(env, g, subject=team_subject(env, n, "Match progression"), headline=head, explanation=expl,
+                facts=[fact("Window (overs)", s.get("window_overs"))] if "window_overs" in s else [],
                 evidence=[], signals=sig, validity=["while the condition holds at completed overs"])
 
 
 def b_phase(env: Env, g: Group) -> dict:
     s, n = g.snapshot, g.innings
     prev = [p for k, p in s["phases"].items() if k != s["phase"]]
-    head = f"{_phase_label(env, s['phase']).capitalize()} under way."
+    head = f"{phase_label(env, s['phase']).capitalize()} under way."
     expl = "; ".join(f"{p['label']}: {p['runs']}/{p['wickets']} "
-                     f"({_fmt(cv.run_rate(p['runs'], p['legal_balls'], env.st.bpo), 2)} per over)" for p in prev) \
+                     f"({fmt_value(cv.run_rate(p['runs'], p['legal_balls'], env.st.bpo), 2)} per over)" for p in prev) \
         or "First phase of the innings."
-    return make(env, g, subject=_team_subject(env, n, "Phase"), headline=head, explanation=expl, facts=[],
+    return make(env, g, subject=team_subject(env, n, "Phase"), headline=head, explanation=expl, facts=[],
                 evidence=[], signals=["phase_transition"] + (["death_phase"] if s["phase"] == "death" else []),
                 validity=["until the phase ends"])
 
@@ -368,9 +266,9 @@ def b_resources(env: Env, g: Group) -> dict:
         lims.append("IPL substitutes (Impact Player) may still be introduced; they appear only when revealed.")
     lims.append("Quota remaining is a limit, not confirmation that a bowler will bowl again; unused bowlers are not "
                 "listed because future bowling involvement is unknown.")
-    return make(env, g, subject=_team_subject(env, i.number, "Resources"), headline=head, explanation=expl,
-                facts=[_fact("Wickets in hand", 10 - i.wickets), _fact("Balls left", left),
-                       _fact("Known yet to bat", len(yet))],
+    return make(env, g, subject=team_subject(env, i.number, "Resources"), headline=head, explanation=expl,
+                facts=[fact("Wickets in hand", 10 - i.wickets), fact("Balls left", left),
+                       fact("Known yet to bat", len(yet))],
                 evidence=[], limitations=lims, signals=["resource_change"] if g.revision > 1 else [],
                 validity=["until the next wicket or a bowler completes their quota"])
 
@@ -387,14 +285,14 @@ def b_innings_complete(env: Env, g: Group) -> dict:
                       env.ladder("team.innings_total", {"innings": 1, "score": i.runs}, venue=True))
         if usable(ref):
             expl = (f"{value(ref, 'share_at_or_below_score_pct')}% of eligible first innings finished at or below "
-                    f"{i.runs} ({sample_text(ref)}; {_spread(ref)}).{caution(ref)}")
-    return make(env, g, subject=_team_subject(env, n, f"Innings {n}"), headline=head, explanation=expl,
-                facts=[_fact("Total", f"{i.runs}/{i.wickets}")], evidence=[ref], signals=["innings_complete"],
+                    f"{i.runs} ({sample_text(ref)}; {spread_text(ref)}).{caution(ref)}")
+    return make(env, g, subject=team_subject(env, n, f"Innings {n}"), headline=head, explanation=expl,
+                facts=[fact("Total", f"{i.runs}/{i.wickets}")], evidence=[ref], signals=["innings_complete"],
                 validity=["innings closed"])
 
 
 def b_match_complete(env: Env, g: Group) -> dict:
     r = env.st.result or {}
-    return make(env, g, subject=_team_subject(env, None, "Result"), headline=r.get("text", "Match complete."),
-                explanation="Result revealed at the final event.", facts=[_fact("Result", r.get("text"))],
+    return make(env, g, subject=team_subject(env, None, "Result"), headline=r.get("text", "Match complete."),
+                explanation="Result revealed at the final event.", facts=[fact("Result", r.get("text"))],
                 evidence=[], signals=["match_complete"], validity=["match complete"])

@@ -1,18 +1,18 @@
 """Dataset-wide reconstruction check (M2 milestone validation).
 
 Replays every match to its final event with the Python engine and compares the result with
-  (a) the independently computed SQL derived tables (pipeline/derive.sql): innings totals, batting and bowling lines;
+  (a) the independently computed SQL derived tables (f0_data/derive.sql): innings totals, batting and bowling lines;
   (b) source facts the engine does not use for scoring: the recorded chase target and the recorded result margin.
-Usage (from backend/):  uv run python -m engine.consistency [--eligible-only] [--limit N]
+Usage (from backend/):  uv run python -m shared.cricket.consistency [--eligible-only] [--limit N]
 """
 import argparse
 import sys
 import time
 from collections import Counter, defaultdict
 
-from app.db import Database, default_db_path
-from engine.replay import ReplayService
-from engine.state import replay
+from shared.cricket.replay import ReplayService
+from shared.cricket.state import replay
+from shared.db import Database, default_db_path
 
 
 def _index(rows: list[dict], *keys: str) -> dict:

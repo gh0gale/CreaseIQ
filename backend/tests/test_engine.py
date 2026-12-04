@@ -1,7 +1,7 @@
 """Targeted tests for scoring conventions and the state reducer (synthetic match; no build needed)."""
-from engine import conventions as cv
-from engine.config import ODI, T20, overs_to_balls
-from engine.state import MatchData, build_events, replay
+from shared.cricket import conventions as cv
+from shared.cricket.config import ODI, T20, overs_to_balls
+from shared.cricket.state import MatchData, build_events, replay
 
 
 def dl(seq, over, bat="A", ns="B", bowler="X", rb=0, wides=0, noballs=0, byes=0, legbyes=0, penalty=0, nb=False):

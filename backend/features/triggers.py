@@ -11,10 +11,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from engine import conventions as cv
-from engine.state import MatchState
-from history.matching import HistoricalContext, context_from_state
-from intel.policy import FORMAT_POLICY
+from features.policy import FORMAT_POLICY
+from shared.cricket import conventions as cv
+from shared.cricket.state import MatchState
+from shared.history.matching import HistoricalContext, context_from_state
 
 
 @dataclass

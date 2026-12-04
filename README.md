@@ -13,12 +13,14 @@ foundation**. See [docs/implementation_roadmap.md](docs/implementation_roadmap.m
 ## Repository layout
 
 ```
-backend/    FastAPI API (app/), data pipeline (pipeline/), tests, dataset.lock.json (pinned sources)
+backend/    FastAPI routes (app/), data foundation (f0_data/), shared cricket/history/db (shared/), F3/F4 intelligence (features/), tests, dataset.lock.json
 frontend/   Next.js + TypeScript + Tailwind development UI
 docs/       Product requirements and P2–P6 design documents
 research/   P2 exploratory scripts (data git-ignored)
 data/       Git-ignored: raw/<snapshot>/ archives and builds/<version>/ analytical stores
 ```
+
+How the code fits together (tree, entry points, flows): [docs/code_flow.md](docs/code_flow.md).
 
 ## Data setup (one-time)
 
@@ -28,18 +30,18 @@ Run these commands from `backend/`:
 uv sync                                        # install locked Python dependencies
 
 # 1. Acquire the pinned Cricsheet snapshot (verifies SHA-256 against dataset.lock.json).
-uv run python -m pipeline.acquire              # downloads any missing file and refuses one that does not match the pin
+uv run python -m f0_data.acquire              # downloads any missing file and refuses one that does not match the pin
 #   If upstream has changed since the pin, restore the audited copies instead:
-#   uv run python -m pipeline.acquire --from-dir ../research/p2/data/raw
+#   uv run python -m f0_data.acquire --from-dir ../research/p2/data/raw
 #   To adopt the latest upstream data INTENTIONALLY (rewrites dataset.lock.json; review and commit it):
-#   uv run python -m pipeline.acquire --refresh
+#   uv run python -m f0_data.acquire --refresh
 
 # 2. Build the versioned analytical store (about 30 s). This is idempotent; add --force to rebuild.
-uv run python -m pipeline.build
+uv run python -m f0_data.build
 ```
 
 The build writes `data/builds/<snapshot>.s<schema>/` containing `parquet/`, `cricket.duckdb` and `build_info.json`.
-The schema is defined in [backend/pipeline/schema.sql](backend/pipeline/schema.sql).
+The schema is defined in [backend/f0_data/schema.sql](backend/f0_data/schema.sql).
 
 ## Run locally
 
@@ -74,7 +76,7 @@ Use `python -m …` rather than the `.venv` launcher executables. Some Windows A
 
 ```bash
 cd backend && uv run python -m pytest -q && uv run python -m ruff check .
-cd backend && uv run python -m engine.consistency      # replays every match; compares with SQL-derived tables and source targets/margins (~2.5 min)
+cd backend && uv run python -m shared.cricket.consistency      # replays every match; compares with SQL-derived tables and source targets/margins (~2.5 min)
 cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
 

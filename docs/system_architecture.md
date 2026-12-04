@@ -15,10 +15,10 @@ Browser (Next.js app)
   │  HTTPS, JSON, typed contracts
   ▼
 FastAPI backend (Python)
-  ├─ app/          HTTP layer: health, catalogue, dataset info; later replay and intelligence routes
-  ├─ pipeline/     acquire → normalise → build (offline, CLI)
-  ├─ engine/       I1–I2 (M2): format config, scoring conventions, state reducer, stateless replay, consistency check
-  └─ (M3+)         context/ (I3–I4), intelligence/ (I5–I6), feed/ (I7), ai/ (I8)
+  ├─ app/              HTTP layer: thin routes (main.py) and typed API contracts (schemas.py)
+  ├─ f0_data/         F0 data foundation: acquire → normalise → build (offline, CLI)
+  ├─ shared/          db.py, catalogue.py; cricket/ (I1–I2 rules, state reducer, replay); history/ (I3–I4 evidence)
+  └─ features/        flow.py, triggers.py, candidates.py, policy.py; f3_match/ (I5); f4_player/ (I6); later f5_feed/ (I7), ai (I8)
   │  read-only
   ▼
 data/builds/<build_version>/cricket.duckdb  (built from the Parquet files in the same directory)
@@ -39,14 +39,14 @@ data/builds/<build_version>/cricket.duckdb  (built from the Parquet files in the
 ## Replay and derived data (M2, concrete)
 
 - **Event timeline.** Each replay-eligible match is a fixed event sequence with stable ids: `start`, `i{n}-start`, `i{n}-b{seq}-stage` (participants confirmed), `i{n}-b{seq}` (result), `i{n}-end`, `end` (outcome). A position is an index into that sequence.
-- **Stateless replay.** The server keeps no sessions. Each request replays events 0..position through one reducer (`engine/state.py`), so sequential play, seeking, stepping back and restarting give identical states. Per-match source data is loaded once and kept in a small LRU cache (64 matches). The browser holds the position and controls playback timing.
+- **Stateless replay.** The server keeps no sessions. Each request replays events 0..position through one reducer (`shared/cricket/state.py`), so sequential play, seeking, stepping back and restarting give identical states. Per-match source data is loaded once and kept in a small LRU cache (64 matches). The browser holds the position and controls playback timing.
 - **Temporal boundary.** The reducer reads only events up to the position; `match_outcomes` is read only by the final `end` event. The full match record is never sent to the browser.
-- **Derived tables** (`pipeline/derive.sql`, built offline into the same DuckDB): `delivery_context` (before-delivery context and classification flags), `over_summaries` (over-level observations and end-of-over checkpoints), `batting_innings` (with batting-entry context), `bowling_innings`, `phase_aggregates`, `player_appearances` (inferred starters and recorded substitutes). Super overs are excluded. Measured: 2.5 s to derive; schema version 2 build is 182 MB on disk (DuckDB 165 MB; `delivery_context` ≈ 50 MB, the other derived tables ≈ 10 MB).
-- **Two implementations, one definition.** The Python engine (replay) and the SQL (bulk observations) implement the same conventions; `python -m engine.consistency` compares them across all matches.
+- **Derived tables** (`f0_data/derive.sql`, built offline into the same DuckDB): `delivery_context` (before-delivery context and classification flags), `over_summaries` (over-level observations and end-of-over checkpoints), `batting_innings` (with batting-entry context), `bowling_innings`, `phase_aggregates`, `player_appearances` (inferred starters and recorded substitutes). Super overs are excluded. Measured: 2.5 s to derive; schema version 2 build is 182 MB on disk (DuckDB 165 MB; `delivery_context` ≈ 50 MB, the other derived tables ≈ 10 MB).
+- **Two implementations, one definition.** The Python engine (replay) and the SQL (bulk observations) implement the same conventions; `python -m shared.cricket.consistency` compares them across all matches.
 
 ## Historical analytical engine (M3, concrete)
 
-The engine lives in `backend/history/`. It runs DuckDB queries over the derived tables.
+The engine lives in `backend/shared/history/`. It runs DuckDB queries over the derived tables.
 
 | Module | Role |
 |---|---|
@@ -76,16 +76,16 @@ The engine lives in `backend/history/`. It runs DuckDB queries over the derived 
 
 ## Contextual match and player intelligence (M4, concrete)
 
-The intelligence layer lives in `backend/intel/` and reads history only through `HistoryService.compare()` /
+The intelligence layer lives in `backend/features/` and reads history only through `HistoryService.compare()` /
 `evidence()` (no SQL of its own).
 
 | Module | Role |
 |---|---|
 | `policy.py` | Per-format windows and thresholds, chase classification bands, role rules (INTEL_POLICY_VERSION) |
-| `trace.py` | One reducer pass to the requested position. After each event, `observe` lists the groups the revealed state supports with a coarse context key; groups appear, get revisions when the key changes, and end. Pure function of (timeline, position), so seek and sequential play agree and seeking back drops later groups |
-| `evidence.py` | Selected-evidence references for candidates (values withheld unless usable) |
-| `build.py`, `players.py` | Candidate builders: I5 match intelligence and I6 player intelligence, with deterministic text |
-| `service.py` | Builds active candidates, lifecycle list and stats; bounded (match, position) response cache (256) |
+| `triggers.py` | One reducer pass to the requested position. After each event, `observe` lists the groups the revealed state supports with a coarse context key; groups appear, get revisions when the key changes, and end. Pure function of (timeline, position), so seek and sequential play agree and seeking back drops later groups |
+| `candidates.py` | Shared candidate contract (`Env`, `make`), selected-evidence references (values withheld unless usable) and phase benchmarks |
+| `f3_match/match.py`, `f4_player/{roles,batting,bowling,matchup}.py` | Candidate builders: I5 match intelligence and I6 player intelligence, with deterministic text |
+| `flow.py` | Entry point `IntelligenceService.generate`: builds active candidates, lifecycle list and stats; bounded (match, position) response cache (256) |
 
 Evidence ids are keyed by analytical context, not position, so routine deliveries reuse cached evidence. Candidate ids
 hash (match, group, revision, context key, policy version, dataset version), which deduplicates repeated requests.
