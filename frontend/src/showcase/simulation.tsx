@@ -20,7 +20,7 @@ import { ConventionalScoreboard, Scorecard } from "@/features/f3_match/match-ove
 import Companion from "./companion";
 import { Browse, Featured, Recommended } from "./catalogue";
 import { FAN_STORY, FanAvatar, fanSummary } from "./fans";
-import { CHECKPOINTS, GuidePanel, GuideStart, leaveGuide } from "./guide";
+import { currentStop, GuidePanel, GuideStart, leaveGuide } from "./guide";
 import PhoneFrame from "./phone";
 import StreamView from "./stream";
 import { type Driver, useReplayDriver } from "./replay-driver";
@@ -28,7 +28,7 @@ import { type Mode, useWorkspace } from "./store";
 
 const SPEEDS = [{ value: "2000", label: "0.5×" }, { value: "1000", label: "1×" }, { value: "500", label: "2×" }, { value: "200", label: "5×" }];
 const MODES: { value: Mode; label: string; hint: string }[] = [
-  { value: "stream", label: "On the stream", hint: "Concept: on the live broadcast" },
+  { value: "stream", label: "Simulated stream", hint: "Integration concept on the match replay" },
   { value: "single", label: "One fan", hint: "One fan's phone" },
   { value: "compare", label: "Two fans", hint: "Same match, different fans" },
   { value: "traditional", label: "Score app vs CreaseIQ", hint: "Traditional vs intelligent" },
@@ -110,7 +110,7 @@ function Playback({ d }: { d: Driver }) {
   const toggle = () => {
     const ws = useWorkspace.getState();
     if (playing) { ws.setPlaying(false); return; }
-    const stop = ws.guide !== null ? CHECKPOINTS[ws.guide] : null;
+    const stop = currentStop();
     const to = stop?.play?.to ?? stop?.absence?.to;
     if (to !== undefined && ws.position < to) { ws.playTo(to); return; }
     if (stop) leaveGuide();
@@ -128,7 +128,7 @@ function Playback({ d }: { d: Driver }) {
         <button className="btn btn-ghost h-9 w-9 shrink-0 px-0" disabled={atEnd} onClick={() => ball("forward")} aria-label="Next ball" title="Next ball"><SkipForward size={17} /></button>
         <div className="min-w-0 flex-1 pl-1.5">
           <p className="tag text-[11px] text-accent">{playing ? (guide !== null ? "Walkthrough playing" : "Playing") : "Paused"}</p>
-          <p className="truncate text-[13px] font-medium" title={cur ? eventText(cur) : undefined}>{cur ? eventText(cur) : "Loading…"}</p>
+          <p className="text-[13px] font-medium leading-snug" title={cur ? eventText(cur) : undefined}>{cur ? eventText(cur) : "Loading…"}</p>
         </div>
       </div>
       <Progress d={d} />
@@ -180,7 +180,7 @@ function FanHeader({ personaId, slot, compact = false }: { personaId: string; sl
     <div className="flex min-w-0 items-start gap-3">
       <FanAvatar id={personaId} label={p.label} size={compact ? "md" : "lg"} />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className={compact ? "truncate leading-tight" : "leading-tight"}><span className="text-base font-bold">{p.label}</span> <span className="text-[13px] text-muted">{FAN_STORY[personaId]?.who ?? "Your own fan"}</span></p>
+        <p className="leading-tight"><span className="text-base font-bold">{p.label}</span> <span className={compact ? "block text-xs text-muted" : "text-[13px] text-muted"}>{FAN_STORY[personaId]?.who ?? "Your own fan"}</span></p>
         {!compact && <p className="text-xs leading-snug text-muted first-letter:uppercase">{fanSummary(p, names)}</p>}
         <FanPicker slot={slot} />
       </div>
@@ -200,7 +200,7 @@ function MatchCard({ d }: { d: Driver }) {
       {m ? (
         <div className="flex items-center gap-2.5">
           <span className="flex flex-col gap-1"><TeamBadge id={m.team1.team_id} name={m.team1.name} /><TeamBadge id={m.team2.team_id} name={m.team2.name} /></span>
-          <span className="min-w-0 text-xs"><span className="block truncate text-sm font-semibold">{m.team1.name} v {m.team2.name}</span>
+          <span className="min-w-0 text-xs"><span className="block text-sm font-semibold leading-snug">{m.team1.name} v {m.team2.name}</span>
             <span className="text-muted">{m.competition_id.toUpperCase()} · {m.start_date} · {m.venue_name}</span></span>
         </div>
       ) : <p className="text-xs text-muted">Loading…</p>}
@@ -312,6 +312,7 @@ function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" | 
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start lg:gap-10 xl:gap-14">
       <div className="flex flex-col gap-3 max-lg:contents lg:stage-h lg:overflow-y-auto lg:overscroll-contain lg:pr-1 [scrollbar-width:thin]">
+        {mode === "stream" && <div className={`max-lg:order-1 ${narrow}`}><Card><FanHeader personaId={active} slot="active" /></Card></div>}
         <div className={`sticky top-[4.5rem] z-20 max-lg:order-1 lg:static ${narrow}`}><Playback d={d} /></div>
         <div className={`max-lg:order-2 ${narrow}`}><GuidePanel /><GuideStart /></div>
         <div className={`space-y-3 max-lg:order-4 ${narrow}`}><RestCards single={false} d={d} /></div>
@@ -323,7 +324,7 @@ function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" | 
         <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-6 max-sm:-mx-4 md:grid-cols-2 xl:gap-10">
           {[0, 1].map((i) => (
             <div key={i} className={"flex w-full flex-col items-center gap-2.5" + (shown === i ? "" : " max-md:hidden")}>
-              <div className="flex h-[4.5rem] w-full max-w-[400px] items-start justify-between gap-2 max-sm:px-4">
+              <div className="flex min-h-[4.5rem] w-full max-w-[400px] items-start justify-between gap-2 max-sm:px-4">
                 {mode === "traditional" && i === 0
                   ? <div><p className="text-base font-bold">A conventional score app</p><p className="text-xs text-muted">Score, ball by ball, scorecard. Same moment, same data.</p></div>
                   : <><FanHeader personaId={fanOf(i)} slot={i === 0 || mode === "traditional" ? "active" : "compare"} compact />
@@ -354,10 +355,10 @@ export default function Simulation() {
       <div className="mx-auto max-w-7xl space-y-4 px-4">
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="live-badge"><span className="live-dot" aria-hidden />Live demo</span>
-            {guide !== null && <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">Set by the feature tour, step {guide + 1}</span>}
+            <span className="live-badge"><span className="live-dot" aria-hidden />Live replay</span>
+            {guide !== null && <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">Set by the tour, step {guide + 1}</span>}
             <h2 id="sim-title" className="display text-[2.2rem]">
-              {mode === "single" ? <>The match on {label ? `${label}'s` : "a fan's"} phone</> : mode === "compare" ? "Same match, two fans" : mode === "stream" ? <>On {label ? `${label}'s` : "the"} live stream</> : "Score app vs CreaseIQ"}
+              {mode === "single" ? <>The match on {label ? `${label}'s` : "a fan's"} phone</> : mode === "compare" ? "Same match, two fans" : mode === "stream" ? <>Simulated live stream{label ? ` · ${label}` : ""}</> : "Score app vs CreaseIQ"}
             </h2>
           </div>
           <Segmented label="View" value={mode} options={MODES} onChange={(m) => useWorkspace.getState().setMode(m)} />

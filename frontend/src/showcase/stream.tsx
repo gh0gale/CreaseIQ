@@ -1,6 +1,6 @@
 "use client";
 
-// "On the stream" concept view (M7–M8-R2). Shows where CreaseIQ is meant to live in a real product: on top of the live
+// Simulated live stream (M7–M8-R2): an integration concept running on the match replay, not live video. Shows where CreaseIQ is meant to live in a real product: on top of the live
 // match broadcast, not only in a score screen. The showcase has no video (out of scope), so the broadcast picture is a
 // drawn ground: outfield, 30-yard circle, pitch and an illustrative field (fielder positions are a standard drawing, not
 // data). Everything else is real and live at the replay cursor: the broadcast score bar from the same replay state the
@@ -10,14 +10,12 @@ import { Sparkles } from "lucide-react";
 import type { InningsView, ReplayState } from "@/lib/api";
 import { teamStyle } from "@/shared/brand";
 import { Kind } from "@/shared/ui";
-import { useFeed } from "@/features/f5_feed/for-you";
+import { cardSummary, useFeed } from "@/features/f5_feed/for-you";
 import { NotificationBanner } from "@/features/f2_events/notifications";
 import { usePersonas } from "@/features/f1_tracking/personas";
 import { BallStrip } from "@/features/f3_match/match-overview";
 import { useWorkspace } from "./store";
 
-/** The first sentence of a deterministic headline: the situation now. The full card stays in the app. */
-const firstSentence = (h: string) => h.split(/(?<=[.!?])\s+(?=[A-Z])/)[0];
 const surname = (name: string) => name.split(" ").at(-1)?.toUpperCase() ?? name.toUpperCase();
 
 // Illustrative field for a right-hander, in ground coordinates (0–100 across, 0–100 down; the pitch runs vertically
@@ -102,14 +100,16 @@ export default function StreamView() {
   const s = replay?.match_id === matchId ? replay : null;
   const inn = s?.innings.at(-1) ?? null;
   const card = feed?.primary ?? null;
+  const sum = card ? cardSummary(card, 2) : null;
   return (
     <div className="space-y-2">
-      <figure className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#0b1a12] shadow-[0_40px_90px_-30px_rgba(255,90,31,0.45)]" aria-label="Concept: CreaseIQ on a live match broadcast">
+      <figure className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#0b1a12] shadow-[0_40px_90px_-30px_rgba(255,90,31,0.45)]" aria-label="Simulated live stream: CreaseIQ over a match replay">
         {/* Stands and sky behind the ground. */}
         <div className="absolute inset-x-0 top-0 h-[34%] bg-[linear-gradient(180deg,#0d1424_0%,#1b2333_55%,#2a2f3a_100%)]" aria-hidden />
         <div className="absolute inset-x-0 top-[18%] h-[16%] opacity-60 [background:radial-gradient(circle,#ffffff22_1px,transparent_1.5px)_0_0/7px_7px]" aria-hidden />
         <Ground bat={inn ? teamStyle(inn.batting_team.team_id).color : "#e5e7eb"} bowl={inn ? teamStyle(inn.bowling_team.team_id).color : "#9ca3af"} />
-        <span className="tag absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-white">Concept view · drawn field</span>
+        <span className="tag absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-white">Simulated stream · Match replay</span>
+        <span className="absolute bottom-[calc(15%+0.5rem)] left-3 rounded bg-black/50 px-2 py-0.5 text-[10px] text-white/80">Illustrative field: not recorded positions</span>
 
         <div className="absolute left-3 top-3 w-[min(22rem,46%)]"><div className="relative">
           <NotificationBanner personaId={active} matchId={matchId} onOpen={() => {}} />
@@ -118,20 +118,20 @@ export default function StreamView() {
         {card && (
           <aside className="arrive absolute right-3 top-12 w-[min(19rem,40%)] space-y-1.5 rounded-xl bg-black/75 p-2.5 text-white backdrop-blur" key={card.id} aria-label={`Insight for ${label}`}>
             <p className="flex items-center gap-1 text-[10px] font-semibold text-accent"><Sparkles size={11} aria-hidden />CreaseIQ for {label}</p>
-            <p className="text-[12.5px] font-semibold leading-snug">{firstSentence(card.headline)}</p>
+            <p className="text-[12.5px] font-semibold leading-snug">{sum?.now}</p>
             <dl className="flex flex-wrap gap-1">
-              {card.facts.slice(0, 2).map((f) => (
+              {sum?.stats.map((f) => (
                 <div key={f.label} className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10.5px]"><dt className="inline text-white/70">{f.label} </dt><dd className="inline font-bold">{f.value ?? "—"}</dd> <Kind kind={f.kind} /></div>
               ))}
             </dl>
-            <p className="text-[10px] text-white/60">History and evidence on the phone</p>
+            <p className="text-[10px] text-white/60">{sum?.scope ? `${sum.scope} · ` : ""}full analysis in the app</p>
           </aside>
         )}
 
         {s && <ScoreBar s={s} inn={inn} />}
       </figure>
       <p className="text-[13px] leading-snug text-muted">
-        <span className="font-semibold text-fg">Where this belongs.</span> In a streaming app the same alerts and the fan&apos;s top insight sit on the live broadcast, above the score bar, so nothing is missed while watching. The score bar, alert and insight here are real and live for {label}; the ground and fielders are a drawing standing in for video, which is not part of this showcase.
+        <span className="font-semibold text-fg">Simulated live stream.</span> In a streaming app, CreaseIQ&apos;s alerts and top insight would sit over live video. Here the match is a replay: the score bar, alert and insight are real for {label} at this ball; the ground and fielders are an illustration, not video or recorded positions.
       </p>
     </div>
   );

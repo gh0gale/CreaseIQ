@@ -85,7 +85,7 @@ export default function PhoneFrame({ children, label, size = "lg" }: { children:
         <span className="absolute -left-[3px] top-44 hidden h-14 w-[3px] rounded-l bg-[#9ea3ad] sm:block" aria-hidden />
         <span className="absolute -right-[3px] top-36 hidden h-20 w-[3px] rounded-r bg-[#9ea3ad] sm:block" aria-hidden />
         <div className="sm:rounded-[2.9rem] sm:bg-black sm:p-[7px]">
-          <div ref={screen} className="phone-screen relative flex h-[84dvh] min-h-[560px] flex-col overflow-hidden border-y border-line bg-bg sm:rounded-[2.45rem] sm:border-0">
+          <div ref={screen} className={`phone-screen ${size === "md" ? "phone-compact" : ""} relative flex h-[84dvh] min-h-[560px] flex-col overflow-hidden border-y border-line bg-bg sm:rounded-[2.45rem] sm:border-0`}>
             <StatusBar />
             <div className="relative min-h-0 flex-1">{children}</div>
             <div className="hidden h-6 shrink-0 items-center justify-center bg-panel sm:flex" aria-hidden><span className="h-1 w-32 rounded-full bg-fg/80" /></div>

@@ -8,7 +8,7 @@
 // Choosing a fan only selects which persona the simulation shows; its preferences are the persona's own.
 
 import { useEffect, useState } from "react";
-import { ChevronRight, Cpu, Play } from "lucide-react";
+import { ChevronRight, Cpu, Play, UserPlus } from "lucide-react";
 import { api, type PresetPersona } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
 import { ErrorNote, Sheet, Wordmark } from "@/shared/ui";
@@ -72,20 +72,20 @@ export default function Landing() {
     setSetup(null);
     setTimeout(() => scrollTo("simulation"), 60);
   };
-  const demo = () => { startGuide(); setTimeout(() => scrollTo("simulation"), 60); };
+  const demo = (tour: "full" | "quick") => { startGuide(tour); setTimeout(() => scrollTo("simulation"), 60); };
   return (
     <div className="min-h-dvh">
       <nav className="sticky top-0 z-40 border-b border-white/5 bg-bg/85 backdrop-blur-md" aria-label="Page">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4">
           <a href="#fans" aria-label={`${BRAND.name} home`}><Wordmark /></a>
           <span className="hidden h-full gap-7 whitespace-nowrap text-[15px] font-semibold text-muted lg:flex">
-            {[["#fans", "Fans"], ["#simulation", "Live demo"], ["#how", "How it works"], ["#behind", "Behind the intelligence"]].map(([h, t]) => (
+            {[["#fans", "Fans"], ["#simulation", "Match replay"], ["#how", "How it works"], ["#behind", "Behind the intelligence"]].map(([h, t]) => (
               <a key={h} href={h} onClick={h === "#behind" ? () => useWorkspace.getState().setBehind(true) : undefined}
                 className="flex items-center border-b-2 border-transparent pt-0.5 transition-colors hover:border-accent hover:text-fg">{t}</a>
             ))}
           </span>
           <span className="flex-1" />
-          <button className="btn btn-primary whitespace-nowrap rounded-full px-4" onClick={demo}><Play size={14} aria-hidden fill="currentColor" />Walkthrough</button>
+          <button className="btn btn-primary whitespace-nowrap rounded-full px-4" onClick={() => demo("quick")}><Play size={14} aria-hidden fill="currentColor" />Highlights</button>
         </div>
       </nav>
 
@@ -105,7 +105,7 @@ export default function Landing() {
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <button className="btn btn-primary min-h-12 rounded-full px-6 text-base" onClick={() => watch(active, null)}><Play size={16} aria-hidden fill="currentColor" />Watch as {label ?? "this fan"}</button>
-                <button className="btn min-h-12 rounded-full px-6 text-base" onClick={demo}>5-minute feature tour<ChevronRight size={16} aria-hidden /></button>
+                <button className="btn min-h-12 rounded-full px-6 text-base" onClick={() => demo("quick")}>90-second highlights<ChevronRight size={16} aria-hidden /></button>
               </div>
             </div>
             <ol className="grid gap-2.5" aria-label="What it does">
@@ -123,7 +123,7 @@ export default function Landing() {
       <section className="mx-auto max-w-7xl space-y-4 px-4 pb-14 pt-4" aria-labelledby="pick-title">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 id="pick-title" className="rail-title flex items-center gap-1">Pick a fan<ChevronRight size={24} className="text-accent" aria-hidden /></h2>
-          <p className="text-sm text-muted">Fictional fans, real recorded matches. No account needed.</p>
+          <div className="flex items-center gap-3"><p className="text-sm text-muted">Fictional fans, real recorded matches. No account needed.</p><button className="btn btn-sm" onClick={create}><UserPlus size={14} aria-hidden />Create your own</button></div>
         </div>
         {error && <ErrorNote message={`${error}. Start the backend and reload.`} />}
         <FanCards onCreate={create} onEdit={setSetup} />

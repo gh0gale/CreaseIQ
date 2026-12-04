@@ -6,7 +6,7 @@
 //   playing, speed        playback; stopAt pauses playback when the cursor reaches it ("play to this moment")
 //   active, compare       persona ids shown in the phone(s)
 //   mode                  single | compare | traditional | stream
-//   guide                 guided-demo step index (null: free exploration)
+//   guide, tour           guided-demo step index (null: free exploration) and which tour: full walkthrough or quick highlights
 //   behind                Behind the Intelligence section expanded
 //   spot, appTab          walkthrough only (not persisted): the app element to highlight, and a tab to open in the app
 // plus non-persisted runtime data shared with Behind the Intelligence: the replay state at the cursor, and the latest
@@ -17,11 +17,12 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { ExplanationsResponse, FeedResponse, ReplayState } from "@/lib/api";
 
 export type Mode = "single" | "compare" | "traditional" | "stream";
+export type Tour = "full" | "quick";
 export const FEATURED = ["1473458", "1473489", "1512772", "1466426"] as const;
 
 type Workspace = {
   matchId: string; position: number; playing: boolean; speed: number; stopAt: number | null;
-  active: string; compare: string; mode: Mode; guide: number | null; behind: boolean;
+  active: string; compare: string; mode: Mode; guide: number | null; tour: Tour; behind: boolean;
   spot: string | null; appTab: { tab: string; seq: number } | null;
   replay: ReplayState | null;
   feeds: Record<string, FeedResponse>;
@@ -34,6 +35,7 @@ type Workspace = {
   setPersonas: (active: string, compare?: string) => void;
   setMode: (mode: Mode) => void;
   setGuide: (step: number | null) => void;
+  setTour: (tour: Tour) => void;
   setBehind: (open: boolean) => void;
   setSpot: (spot: string | null) => void;
   showTab: (tab: string) => void;
@@ -44,7 +46,7 @@ type Workspace = {
 
 export const useWorkspace = create<Workspace>()(persist((set) => ({
   matchId: FEATURED[0], position: 0, playing: false, speed: 1000, stopAt: null,
-  active: "aarav", compare: "rajesh", mode: "stream", guide: null, behind: false,
+  active: "aarav", compare: "rajesh", mode: "stream", guide: null, tour: "full", behind: false,
   spot: null, appTab: null, replay: null, feeds: {}, explanations: {},
   setMatch: (matchId, position = 0) => set((s) => (s.matchId === matchId && s.position === position ? {}
     : { matchId, position, playing: false, stopAt: null, replay: s.matchId === matchId ? s.replay : null })),
@@ -55,6 +57,7 @@ export const useWorkspace = create<Workspace>()(persist((set) => ({
   setPersonas: (active, compare) => set((s) => ({ active, compare: compare ?? (s.compare === active ? s.active : s.compare) })),
   setMode: (mode) => set({ mode }),
   setGuide: (guide) => set(guide === null ? { guide, spot: null } : { guide }),
+  setTour: (tour) => set({ tour }),
   setBehind: (behind) => set({ behind }),
   setSpot: (spot) => set({ spot }),
   showTab: (tab) => set((s) => ({ appTab: { tab, seq: (s.appTab?.seq ?? 0) + 1 } })),
@@ -65,5 +68,5 @@ export const useWorkspace = create<Workspace>()(persist((set) => ({
   name: "creaseiq-workspace-r",
   storage: createJSONStorage(() => sessionStorage),
   partialize: (s) => ({ matchId: s.matchId, position: s.position, speed: s.speed, active: s.active, compare: s.compare,
-    mode: s.mode, guide: s.guide }),
+    mode: s.mode, guide: s.guide, tour: s.tour }),
 }));

@@ -82,6 +82,8 @@ function Details({ inn }: { inn: InningsView }) {
 }
 
 /** Score card at the cursor. `badge` labels the card (Match Replay); details stay folded until asked for. */
+/** Inside a side-by-side phone (.phone-compact, two-phone views) the card keeps only the score lines and the chase, so
+ * each fan's personalised alerts and insights show without scrolling; batters, this over and match details are hidden. */
 export function LiveScore({ s, badge = "Match Replay" }: { s: ReplayState; badge?: string }) {
   const [more, setMore] = useState(false);
   const cur = s.innings.at(-1) ?? null;
@@ -97,25 +99,31 @@ export function LiveScore({ s, badge = "Match Replay" }: { s: ReplayState; badge
             <span className="tag text-xs text-white">{STATUS[s.status]}</span>
             {live?.phase && <span>· {live.phase.label}</span>}
           </span>
-          <span className="rounded bg-white/10 px-1.5 py-0.5 font-medium">{badge} · {s.competition_id.toUpperCase()}</span>
+          <span className="rounded bg-white/10 px-1.5 py-0.5 font-medium in-[.phone-compact]:hidden">{badge} · {s.competition_id.toUpperCase()}</span>
         </p>
         {s.innings.length === 0 && (
           <div className="flex items-center gap-2">{s.teams.map((t) => <TeamBadge key={t.team_id} id={t.team_id} name={t.name} size="md" />)}
             <span className="text-sm font-medium">{s.teams.map((t) => t.name).join(" v ")}</span></div>
         )}
         {s.innings.map((i) => (
-          <div key={i.number} className={`flex items-center gap-2 ${i === cur ? "" : "text-white/60"}`}>
-            <TeamBadge id={i.batting_team.team_id} name={i.batting_team.name} size={i === cur ? "md" : "sm"} />
-            <span className={`min-w-0 flex-1 truncate ${i === cur ? "text-sm font-medium" : "text-xs"}`}>{i === cur ? i.batting_team.name : teamStyle(i.batting_team.team_id).abbr}</span>
-            <span className={i === cur ? "font-display text-[2rem] font-extrabold italic leading-none tracking-tight" : "text-sm font-semibold"}>{i.runs}/{i.wickets}</span>
-            <span className="w-12 text-right text-[11px] text-white/60">{i.overs} ov</span>
+          <div key={i.number} className={i === cur ? "" : "text-white/60"}>
+            {/* The full team name sits on its own line (never truncated, never under the score); hidden in compact phones,
+                where the badge carries the short name. */}
+            {i === cur && <p className="text-[13px] font-medium leading-tight in-[.phone-compact]:hidden">{i.batting_team.name}</p>}
+            <div className="flex items-center gap-2">
+              <TeamBadge id={i.batting_team.team_id} name={i.batting_team.name} size={i === cur ? "md" : "sm"} />
+              {i !== cur && <span className="text-xs">{teamStyle(i.batting_team.team_id).abbr}</span>}
+              <span className="flex-1" />
+              <span className={i === cur ? "font-display text-[2rem] font-extrabold italic leading-none tracking-tight" : "text-sm font-semibold"}>{i.runs}/{i.wickets}</span>
+              <span className="w-12 text-right text-[11px] text-white/60">{i.overs} ov</span>
+            </div>
           </div>
         ))}
         {s.result && <p className="rounded-lg bg-white/10 px-2 py-1.5 text-sm font-semibold">{s.result.text}</p>}
         {s.status === "pre_match" && s.toss.team && <p className="text-xs text-white/70">{s.toss.team.name} won the toss and chose to {s.toss.decision}.</p>}
         {live?.target_runs !== null && live && <p className="text-[13px] font-semibold text-accent-2">Need {live.runs_required} off {live.balls_remaining} balls · RRR {fixed(live.required_run_rate)}</p>}
         {live && (
-          <div className="grid grid-cols-[1fr_auto] items-end gap-2 border-t border-white/10 pt-2 text-[11px]">
+          <div className="grid grid-cols-[1fr_auto] items-end gap-2 border-t border-white/10 pt-2 text-[11px] in-[.phone-compact]:hidden">
             <div className="space-y-0.5">
               {batters.map((b) => (
                 <p key={b.player.player_id} className="flex justify-between gap-2"><span className="truncate">{b.player.name}{b.player.player_id === live.striker?.player_id ? " *" : ""}</span>
@@ -126,15 +134,15 @@ export function LiveScore({ s, badge = "Match Replay" }: { s: ReplayState; badge
             </div>
           </div>
         )}
-        {live && <BallStrip inn={live} />}
+        {live && <div className="in-[.phone-compact]:hidden"><BallStrip inn={live} /></div>}
       </div>
       {live && (
-        <>
+        <div className="in-[.phone-compact]:hidden">
           <button className="flex w-full items-center justify-between px-3 py-1.5 text-[11px] font-medium text-muted hover:text-fg" aria-expanded={more} onClick={() => setMore(!more)}>
             Match details<ChevronDown size={13} className={more ? "rotate-180" : ""} aria-hidden />
           </button>
           {more && <Details inn={live} />}
-        </>
+        </div>
       )}
     </section>
   );
