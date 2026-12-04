@@ -57,7 +57,7 @@ export function SearchPicker({ kind, onPick, exclude = [] }: { kind: "player" | 
         <ul className="divide-y divide-line rounded-lg border border-line">
           {hits.filter((h) => !exclude.includes(h.id)).map((h) => (
             <li key={h.id}>
-              <button className="flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm hover:bg-white/5" onClick={() => { onPick(h.id, h.name); setHits(null); setQ(""); }}>
+              <button className="flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm hover:bg-sunk" onClick={() => { onPick(h.id, h.name); setHits(null); setQ(""); }}>
                 {kind === "team" && <TeamBadge id={h.id} name={h.name} />}<span className="flex-1">{h.name}</span><span className="text-[10px] text-muted">{h.detail}</span>
               </button>
             </li>

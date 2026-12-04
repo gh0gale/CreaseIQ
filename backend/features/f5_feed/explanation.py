@@ -24,7 +24,7 @@ from shared.ai import grounding
 from shared.ai.provider import AIProvider, GenerationRequest
 from shared.history.policy import POLICY_VERSION
 
-PROMPT_VERSION = "f5.explain.3"
+PROMPT_VERSION = "f5.explain.4"
 MAX_CARDS = 4
 RELATED_CONTEXT = 2
 EXPLANATION_CHARS = {"simple": 300, "balanced": 520, "advanced": 800}
@@ -54,6 +54,8 @@ Rules:
 - Describe the scope in plain words (for example "in past IPL meetings", "IPL and T20I combined"). Do not mention
   replay positions, evidence ids, candidate ids or internal labels.
 - "focus" is one sentence addressed to the fan ("you"), saying why this matters to them now.
+- "You" is always the fan watching, never a player or team. Players and teams stay in the third person ("you follow
+  Kohli; he has scored 40", never "you have scored 40").
 - Keep the depth rules.
 Return JSON matching the schema. evidence_ids must be ids from the supplied evidence."""
 

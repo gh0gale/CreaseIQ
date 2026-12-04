@@ -1,38 +1,59 @@
 @import "tailwindcss";
 
-/* Visual identity (M7–M8, docs/ui_ux_design.md): dark navy/charcoal, restrained electric-green accent, Poppins,
-   tabular figures, subtle borders, compact information-rich cards. Motion only where it carries meaning. */
+/* Visual identity (M7–M8-R2, docs/ui_ux_design.md): a dark sports-media look in the spirit of modern Indian cricket
+   apps. Near-black page, layered charcoal surfaces, one hot orange accent with a red partner for gradients, bold
+   italic condensed display type for headlines and scores, Inter for reading. Semantic colours for wickets,
+   boundaries, cautions and information are tuned for a dark background. Motion only where it carries meaning. */
+/* Raw palette as CSS variables; the Tailwind tokens below point at them. */
+:root {
+  --bg: #07090d; --panel: #121720; --raised: #1a2029; --sunk: #0c1016; --line: #252c38;
+  --fg: #f6f7f9; --muted: #b3bbc8; --accent: #ff5a1f; --accent-2: #ff2d55;
+  --pitch: #121821; --pitch-2: #1b2330;
+  --warn: #f5a524; --danger: #ff4d5e; --success: #22c58b; --info: #6cb2ff;
+}
 @theme inline {
-  --color-bg: #0b1018;
-  --color-panel: #111823;
-  --color-raised: #172030;
-  --color-line: #ffffff14;
-  --color-fg: #e8edf4;
-  --color-muted: #8c98aa;
-  --color-accent: #4ade80;
-  --color-warn: #fbbf24;
-  --color-danger: #f87171;
-  --color-info: #7dd3fc;
-  --font-sans: var(--font-poppins), system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-pitch: var(--pitch);
+  --color-pitch-2: var(--pitch-2);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-inter), system-ui, sans-serif;
 }
 
 html {
   color-scheme: dark;
+  scroll-behavior: smooth;
+  /* The simulation section (scroll-snap-align: start) settles under the navigation when scrolled near it. */
+  scroll-snap-type: y proximity;
 }
 
 body {
-  background: var(--color-bg);
-  color: var(--color-fg);
+  background: var(--bg);
+  color: var(--fg);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
+::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
@@ -44,35 +65,125 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-110%); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide-in {
+  from { opacity: 0.6; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
 @layer components {
   .btn {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-sm text-fg transition-colors hover:bg-white/5 disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-3 text-sm font-semibold text-fg transition-colors hover:border-fg/20 hover:bg-line disabled:pointer-events-none disabled:opacity-40;
   }
   .btn-sm {
     @apply min-h-7 rounded-md px-2 text-xs;
   }
   .btn-primary {
-    @apply border-accent bg-accent font-medium text-bg hover:bg-accent/90;
+    @apply border-transparent bg-gradient-to-r from-[#d9380f] to-[#c8241a] text-white shadow-[0_8px_24px_-10px_rgba(255,90,31,0.8)] hover:border-transparent hover:brightness-110;
+  }
+  .btn-dark {
+    @apply border-transparent bg-fg text-bg hover:border-transparent hover:bg-fg/85;
   }
   .btn-on {
     @apply border-accent/60 bg-accent/15 text-accent;
   }
   .btn-ghost {
-    @apply border-transparent;
+    @apply border-transparent bg-transparent hover:border-transparent hover:bg-fg/5;
   }
   .input {
-    @apply min-h-9 rounded-lg border border-line bg-bg px-3 text-sm outline-none placeholder:text-muted focus:border-accent/60;
+    @apply min-h-9 rounded-lg border border-line bg-sunk px-3 text-sm text-fg outline-none placeholder:text-muted/70 focus:border-accent/70;
   }
   .card {
     @apply rounded-xl border border-line bg-panel;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-md bg-white/5 px-1.5 py-0.5 text-xs;
+    @apply inline-flex items-center gap-1 rounded-md bg-raised px-1.5 py-0.5 text-xs;
   }
   .label {
-    @apply text-[11px] font-medium uppercase tracking-wider text-muted;
+    @apply text-[13px] font-semibold text-muted;
+  }
+  .link {
+    @apply font-semibold text-accent hover:underline;
+  }
+  /* Bold italic condensed headline type, used for display text and big numbers only. */
+  .display {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  /* Section rail title with a trailing chevron, as in sports apps ("Pick your fan >"). */
+  .rail-title {
+    font-family: var(--font-display);
+    @apply text-2xl font-bold tracking-tight sm:text-[1.75rem];
+  }
+  .tag {
+    font-family: var(--font-display);
+    @apply inline-flex items-center gap-1 text-[13px] font-extrabold italic uppercase tracking-wide;
+  }
+  .live-badge {
+    font-family: var(--font-display);
+    @apply inline-flex items-center gap-1.5 rounded-sm bg-[#e11d48] px-2 py-0.5 text-sm font-extrabold italic uppercase text-white;
+  }
+  .live-dot {
+    @apply h-1.5 w-1.5 rounded-full bg-current;
+    animation: pulse-dot 1.4s ease-in-out infinite;
+  }
+  .surface-glow {
+    background:
+      repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 14px),
+      radial-gradient(120% 80% at 100% 0%, rgba(255, 90, 31, 0.22), transparent 55%),
+      radial-gradient(90% 70% at 0% 100%, rgba(255, 45, 85, 0.12), transparent 60%),
+      var(--pitch);
+  }
+  .stripes {
+    background-image: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 14px);
   }
   .arrive {
     animation: arrive 220ms ease-out;
   }
+  .drop-in {
+    animation: drop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  .slide-in {
+    animation: slide-in 200ms ease-out;
+  }
+}
+
+/* Phone mock-up sizing (showcase/phone.tsx). The screen height is set from the viewport so the simulation section
+   (navigation 4 rem, section padding 2 rem, header row 3.5 rem, gaps 2 rem, footer line 1 rem, device bezel 22 px) fits one screen; width follows the phone
+   ratio 9:19.5. --ph is the screen height; 0.4615 = 9 / 19.5; 22 px = both bezels. Below 640 px: no frame. */
+@media (min-width: 640px) {
+  .phone-lg { --ph: clamp(540px, calc(100dvh - 12.5rem - 22px), 860px); }
+  .phone-md { --ph: clamp(480px, calc(100dvh - 19rem - 22px), 800px); }
+  .phone-lg, .phone-md { width: calc(var(--ph) * 0.4615 + 22px); max-width: 100%; }
+  .phone-lg .phone-screen, .phone-md .phone-screen { height: var(--ph); min-height: 0; }
+}
+
+/* Height of the simulation stage on desktop: one screen below the navigation, minus the section padding and header. */
+@utility stage-h {
+  max-height: max(562px, calc(100dvh - 12.5rem));
+}
+
+/* Scrollable areas inside the phone scroll by touch, wheel or drag without a visible scrollbar, as on a real phone. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Walkthrough spotlight pulse (showcase/phone.tsx). */
+@keyframes spot-pulse {
+  0%, 100% { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62), 0 0 0 0 rgba(255, 90, 31, 0.75), 0 0 28px 6px rgba(255, 90, 31, 0.55); }
+  50% { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62), 0 0 0 10px rgba(255, 90, 31, 0), 0 0 40px 12px rgba(255, 90, 31, 0.8); }
 }

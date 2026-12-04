@@ -14,11 +14,11 @@ import { api, apiPost, ApiError, type Analysis, type AnalysisResponse, type Evid
 import { ErrorNote, Skeleton } from "./ui";
 
 const TIER: Record<Tier, [string, string]> = {
-  stronger: ["Stronger evidence", "bg-accent/15 text-accent"],
-  standard: ["Standard evidence", "bg-info/15 text-info"],
-  limited: ["Limited sample", "bg-warn/15 text-warn"],
-  insufficient: ["Insufficient: values withheld", "bg-white/5 text-muted"],
-  invalid: ["Invalid", "bg-danger/15 text-danger"],
+  stronger: ["Stronger evidence", "bg-success/10 text-success"],
+  standard: ["Standard evidence", "bg-info/10 text-info"],
+  limited: ["Limited sample", "bg-warn/10 text-warn"],
+  insufficient: ["Insufficient: values withheld", "bg-sunk text-muted"],
+  invalid: ["Invalid", "bg-danger/10 text-danger"],
 };
 
 const label = (k: string) => k.replaceAll("_", " ");
@@ -37,7 +37,7 @@ function RangeBar({ p }: { p: { percentiles: Record<string, number>; min: number
   if (q1 === undefined || q3 === undefined || med === undefined) return null;
   return (
     <figure className="space-y-1" aria-label={`Historical spread: middle half ${q1} to ${q3}, median ${med}`}>
-      <div className="relative h-2 rounded bg-white/5">
+      <div className="relative h-2 rounded bg-sunk">
         <div className="absolute inset-y-0 rounded bg-info/30" style={{ left: at(q1), width: `calc(${at(q3)} - ${at(q1)})` }} />
         <div className="absolute inset-y-[-3px] w-0.5 bg-info" style={{ left: at(med) }} />
       </div>

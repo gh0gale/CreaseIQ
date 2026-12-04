@@ -49,3 +49,12 @@ Evaluator understands product-showcase identity from UX, can start quickly witho
 ## Implementation status (M7–M8, D-051)
 
 Implemented: landing page, persona presets with their real preferences plus Neutral, custom onboarding (skippable, searchable, NL proposal before applying, F1 recommendations), catalogue (featured replays, search, IPL/T20I/ODI and team filters, outcomes hidden), workspace with full replay controls (play/pause, five speeds, event/ball/over/innings steps both ways, jump to innings and over, restart), the eight-step guided demo on IPL 1473458 with additional entries (Neha and Jadeja in IPL 1473489, T20I 1512772, ODI 1466426), the three signature demonstrations (vs Scorecard, Two fans, simulated absence), evidence on demand with source pages, and Behind the Intelligence. Guided checkpoints fix only the match, position, persona and view; every output is computed live. Deployment remains M9.
+
+## Implementation status (M7–M8-R, D-052)
+
+Redesigned presentation, no functional removal:
+- *Journey:* one continuous page (problem told through fans, persona selection with speech bubbles and a compact custom-fan drawer, then the simulation) with the real app inside a realistic phone. Comparisons use two phones on one replay cursor: Two fans, and Score app vs CreaseIQ. Behind the Intelligence is an optional section after the demo.
+- *Default fan view:* progressive disclosure. One stable top insight and a short takeaway; everything else on demand.
+- *Notifications:* real F2 notifications appear as in-app banners. The guide's alert steps play through the real events instead of jumping past them.
+
+Every M7–M8 capability remains: replay controls, all F1–F6 functions, evidence, recommendations, guide and additional scenarios. Details: `docs/ui_ux_design.md` (As redesigned).

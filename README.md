@@ -1,8 +1,8 @@
 # Personalised AI Cricket Companion
 
 Dream11 internship assignment. A replay-based product showcase of a personalised, proactive cricket companion for
-IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M7–M8 product interface and
-evaluator showcase implemented, awaiting review**; deployment is M9. See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
+IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M7–M8-R product experience and UI/UX redesign
+implemented, awaiting review**; deployment is M9. See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
 The interface uses the provisional name **CreaseIQ** (set in `frontend/src/shared/brand.ts`). It is an independent showcase with no
 affiliation to Dream11, the IPL, the BCCI or the ICC.
 
@@ -57,15 +57,17 @@ cd frontend && npm ci && cp .env.example .env.local && npm run dev
 
 Open http://localhost:3000.
 
-| Route | What it is |
-|---|---|
-| `/` | Landing page: the problem, the solution, Track / Understand / Analyse, a live card from a real replay, entry points |
-| `/start` | Choose a fan (Aarav, Rajesh, Neha, Neutral) or build your own (teams, players, interests, depth, alerts; optional natural-language setup), then a recommended replay |
-| `/experience` | The workspace: evaluator controls on the left (a drawer on tablet and phone) and the fan companion on the right |
+The showcase is one page at `/` (`/start` and `/experience` redirect to its sections):
 
-**Quick demo (about 3 minutes):** on `/`, press **Start the guided demo**. Eight steps on RCB v MI (IPL, 2025-04-07): follows walk out, Kohli v Bumrah, an alert at Kohli's fifty, the same moment for two fans, Rajesh steps away and comes back to a catch-up, the conventional scoreboard beside the companion, Behind the Intelligence, and the result. Use Next/Back, restart, or leave the guide at any point. More guided entries: Neha and Jadeja (IPL RCB v CSK), a T20I (India v England) and an ODI (Australia v India).
+1. **The problem, through fans:** four fans (Aarav, Rajesh, Neha, Neutral) with what each wants from the same match, and **Create your own** (teams, players, interests, detail, alerts, optional plain-language setup, then recommended replays).
+2. **The simulation:** a workspace on the left and the working app in a phone on the right. Views: **One fan**, **Two fans** (two phones, one replay) and **Score app vs CreaseIQ**. On a phone-sized screen the app fills the width and Two fans shows one phone at a time.
+3. **How it works** and an optional **Behind the intelligence** section (open it from its button or the last guide steps).
 
-**Free exploration:** in the workspace choose a fan and a replay (**Change**), then use Play/Pause, five speeds, step by event / ball / over / innings in either direction, jump to an over, or restart. **View** switches between Companion, Two fans, vs Scorecard and Behind. **Simulated absence** steps the fan away; move the replay on, then come back for the catch-up. In the companion: For You, Matches, Watchlist, Profile and the notification bell. Each insight has **Why am I seeing this?** and **Evidence** (full record and paged source matches).
+**Walkthrough (about 4 minutes):** press **Walkthrough** (top right) or **Start the walkthrough** beside the phone. Fourteen stops on RCB v MI (IPL, 2025-04-07) cover every feature from the first ball to the result: each stop opens the right tab, spotlights the feature inside the phone and, where alerts are the point, plays the match itself so the real alerts (Kohli walking out, his 45 and his fifty) drop in as banners. It includes two fans on the same balls, stepping away and the catch-up, the score app comparison, Matches, Profile, Behind the intelligence and the post-match report. Pause, step or explore at any time; every stop is also listed for direct access. More scenarios under **Other scenarios**: Neha and Jadeja (IPL RCB v CSK), a T20I (India v England) and an ODI (Australia v India).
+
+**Free exploration:** pick a fan and a match (**Change**), then use previous ball / play-pause / next ball and the speed control; the remote also has **Restart**; **More** adds steps by event, over and innings and jump to an over. Play and the walkthrough never run together: pressing Play leaves the walkthrough, starting the walkthrough pauses play. In the app: Home (live score, one top insight, More for you, recent moments, earlier insights), Matches, Following, Profile and the bell. The top insight stays put while the score updates; a newer one is offered as **New insight · Show**. Open any insight for every figure, **Why am I seeing this?** and **Evidence**.
+
+After changing AI prompts (M7–M8-R: f5.explain.4, f6.summary.6), restart the API so new explanations use them; older cached text is keyed by prompt version and is not reused.
 
 The result appears only at the final event. Playback timing is synthetic; all match facts come from the backend.
 

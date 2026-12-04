@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Onboarding from "@/features/f1_tracking/onboarding";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Choose a fan" };
-
+// Fan selection and custom setup moved into the #fans section of the single showcase page (M7–M8-R).
 export default function StartPage() {
-  return <Onboarding />;
+  redirect("/#fans");
 }

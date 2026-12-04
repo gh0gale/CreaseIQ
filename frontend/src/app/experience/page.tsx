@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Workspace from "@/showcase/workspace";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Experience" };
-
+// The evaluator workspace became the #simulation section of the single showcase page (M7–M8-R).
 export default function ExperiencePage() {
-  return <Workspace />;
+  redirect("/#simulation");
 }

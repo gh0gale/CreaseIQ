@@ -1,6 +1,6 @@
 "use client";
 
-// Replay driver (M7–M8), mounted once by the workspace. The browser holds only (match, position); the backend
+// Replay driver (M7–M8; stop-at target M7–M8-R), mounted once by the simulation section. The browser holds only (match, position); the backend
 // returns the facts revealed up to that position. One request in flight: a newer request aborts the older one, so a
 // stale state never lands. A response moves the shared cursor; a cursor change from elsewhere (guide, seek, match
 // switch) fetches the state for it. Playback schedules the next step only after the previous state has arrived.
@@ -36,7 +36,7 @@ export function useReplayDriver(): Driver {
         const ws = useWorkspace.getState();
         ws.setReplay(s);
         if (ws.position !== s.position) ws.setPosition(s.position);
-        if (s.is_final && ws.playing) ws.setPlaying(false);
+        if (ws.playing && (s.is_final || (ws.stopAt !== null && s.position >= ws.stopAt))) ws.setPlaying(false);
         setError(null);
       })
       .catch((e: unknown) => {

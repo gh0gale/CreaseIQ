@@ -1,21 +1,26 @@
 "use client";
 
-// Small cross-feature UI primitives (M7–M8): wordmark, team badge, accessible sheet, segmented control, value-kind
-// tag, and loading / empty / error states. Feature-specific cards stay in their feature files.
+// Small cross-feature UI primitives (M7–M8, restyled M7–M8-R): wordmark, team badge, sheet, segmented control,
+// value-kind tag, and loading / empty / error states. Feature-specific cards stay in their feature files.
+// Sheet has two presentations: a page-level modal <dialog> (evaluator surfaces), and, inside the phone (ScreenContext),
+// an in-app screen that slides over the app like a mobile detail view, so the fan's app never escapes its frame.
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { ChevronLeft, X } from "lucide-react";
 import { BRAND, teamStyle } from "./brand";
 
-export function Wordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const cls = size === "lg" ? "text-3xl" : size === "sm" ? "text-base" : "text-lg";
+/** True inside a fan's app screen (phone frame or full-width mobile app): sheets open as in-app screens. */
+export const ScreenContext = createContext(false);
+
+export function Wordmark({ size = "md", tone = "dark" }: { size?: "sm" | "md" | "lg"; tone?: "dark" | "light" }) {
+  const cls = size === "lg" ? "text-3xl" : size === "sm" ? "text-lg" : "text-[1.45rem]";
   return (
-    <span className={`inline-flex items-center gap-1.5 font-semibold tracking-tight ${cls}`} aria-label={BRAND.name}>
+    <span className={`inline-flex items-center gap-1.5 font-display font-extrabold italic uppercase tracking-tight ${cls} ${tone === "light" ? "text-white" : "text-fg"}`} aria-label={BRAND.name}>
       <svg viewBox="0 0 20 20" className="h-[1em] w-[1em]" aria-hidden>
-        <rect x="3" y="4" width="2.4" height="13" rx="1" fill="currentColor" />
-        <rect x="8.8" y="4" width="2.4" height="13" rx="1" fill="currentColor" />
-        <rect x="14.6" y="4" width="2.4" height="13" rx="1" fill="var(--color-accent)" />
-        <rect x="2.5" y="2" width="15" height="1.6" rx="0.8" fill="var(--color-accent)" />
+        <rect x="3" y="4" width="2.6" height="13" rx="1.1" fill="currentColor" />
+        <rect x="8.7" y="4" width="2.6" height="13" rx="1.1" fill="currentColor" />
+        <rect x="14.4" y="4" width="2.6" height="13" rx="1.1" fill="var(--color-accent)" />
+        <rect x="2.5" y="1.8" width="15" height="1.7" rx="0.85" fill="var(--color-accent)" />
       </svg>
       <span>{BRAND.short[0]}<span className="text-accent">{BRAND.short[1]}</span></span>
     </span>
@@ -25,17 +30,39 @@ export function Wordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 export function TeamBadge({ id, name, size = "sm" }: { id?: string; name: string; size?: "sm" | "md" }) {
   const t = teamStyle(id ?? name);
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-md font-semibold text-white ${size === "md" ? "h-8 min-w-10 px-1.5 text-xs" : "h-5 min-w-7 px-1 text-[10px]"}`}
+    <span className={`inline-flex shrink-0 items-center justify-center rounded-md font-bold text-white ${size === "md" ? "h-7 min-w-10 px-1.5 text-[11px]" : "h-5 min-w-7 px-1 text-[10px]"}`}
       style={{ background: t.color }} title={name}>
       {t.abbr}
     </span>
   );
 }
 
-/** Modal side sheet built on <dialog>: focus trap, Escape to close and inert background come from the platform. */
-export function Sheet({ open, onClose, title, children, side = "right", wide = false }: {
+type SheetProps = {
   open: boolean; onClose: () => void; title: string; children: ReactNode; side?: "right" | "left" | "bottom"; wide?: boolean;
-}) {
+};
+
+/** In-app screen: covers the app screen (not the page), back button top-left, Escape closes. */
+function ScreenSheet({ open, onClose, title, children }: SheetProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div role="dialog" aria-label={title} className="slide-in absolute inset-0 z-30 flex flex-col bg-bg">
+      <div className="flex items-center gap-1 border-b border-line bg-panel px-2 py-2">
+        <button className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Back" autoFocus><ChevronLeft size={18} /></button>
+        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
+      </div>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">{children}</div>
+    </div>
+  );
+}
+
+/** Modal side sheet built on <dialog>: focus trap, Escape to close and inert background come from the platform. */
+function DialogSheet({ open, onClose, title, children, side = "right", wide = false }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -47,9 +74,9 @@ export function Sheet({ open, onClose, title, children, side = "right", wide = f
     : `${side === "left" ? "mr-auto ml-0" : "ml-auto mr-0"} h-full max-h-none w-full ${wide ? "max-w-2xl" : "max-w-md"}`;
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className={`${pos} m-0 border border-line bg-panel p-0 text-fg backdrop:bg-black/60`} aria-label={title}>
+      className={`${pos} m-0 border border-line bg-bg p-0 text-fg shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm`} aria-label={title}>
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-line bg-panel px-4 py-3">
           <h2 className="text-sm font-semibold">{title}</h2>
           <button className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </div>
@@ -59,31 +86,35 @@ export function Sheet({ open, onClose, title, children, side = "right", wide = f
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: {
-  value: T; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => void; label: string;
+export function Sheet(props: SheetProps) {
+  return useContext(ScreenContext) ? <ScreenSheet {...props} /> : <DialogSheet {...props} />;
+}
+
+export function Segmented<T extends string>({ value, options, onChange, label, size = "md" }: {
+  value: T; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => void; label: string; size?: "sm" | "md";
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap rounded-lg border border-line p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-lg bg-sunk p-0.5">
       {options.map((o) => (
         <button key={o.value} role="radio" aria-checked={value === o.value} title={o.hint}
-          className={`min-h-8 rounded-md px-2.5 text-xs transition-colors ${value === o.value ? "bg-accent/15 font-medium text-accent" : "text-muted hover:text-fg"}`}
+          className={`${size === "sm" ? "min-h-7 px-2 text-[11px]" : "min-h-8 px-2.5 text-xs"} rounded-md font-medium transition-colors ${value === o.value ? "bg-fg text-bg shadow-sm" : "text-muted hover:text-fg"}`}
           onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
     </div>
   );
 }
 
-const KIND: Record<string, string> = { live: "text-accent", historical: "text-info", derived: "text-fg", estimate: "text-warn" };
+const KIND: Record<string, string> = { live: "text-success", historical: "text-info", derived: "text-muted", estimate: "text-warn" };
 /** Value-kind tag: live (current match), historical, derived, estimate. Text, not colour alone. */
 export function Kind({ kind }: { kind: string }) {
-  return <span className={`text-[9px] font-medium uppercase tracking-wider ${KIND[kind] ?? "text-muted"}`}>{kind}</span>;
+  return <span className={`text-[9px] font-semibold uppercase tracking-wide ${KIND[kind] ?? "text-muted"}`}>{kind}</span>;
 }
 
 export function Skeleton({ lines = 2 }: { lines?: number }) {
   return (
     <div className="space-y-1.5" aria-hidden>
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="h-3 animate-pulse rounded bg-white/5" style={{ width: `${90 - i * 18}%` }} />
+        <div key={i} className="h-3 animate-pulse rounded bg-sunk" style={{ width: `${90 - i * 18}%` }} />
       ))}
     </div>
   );

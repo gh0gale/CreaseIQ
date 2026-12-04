@@ -1,12 +1,12 @@
 # UI/UX Design Direction — P4
 
-Status: direction approved on 3 December 2026 (D-038). Implemented in the combined M7–M8 cycle (D-051); the M1–M6 development interface has been removed.
+Status: direction approved on 3 December 2026 (D-038). Implemented in the combined M7–M8 cycle (D-051) and redesigned in M7–M8-R (D-052): the visual identity below supersedes the original dark navy and green direction. The M1–M6 development interface has been removed.
 
 ## Visual direction
 
 - **Style:** a modern, minimal sports-analytics interface.
-- **Colour:** a dark navy and charcoal theme, with restrained green accents.
-- **Typography:** Poppins, using tabular figures for all numbers so that score columns stay aligned.
+- **Colour (M7–M8-R):** a warm off-white page, white content surfaces and charcoal type, with one restrained vermilion accent for action and selection, a dark surface for the live score, and semantic colours for wickets, boundaries, cautions and information. (Originally dark navy and green.)
+- **Typography (M7–M8-R):** Inter, using tabular figures for all numbers so that score columns stay aligned. (Originally Poppins.)
 - **Surfaces:** subtle borders and clean cards.
 - **Motion:** used only where it carries meaning, such as a score update, an arriving insight or a catch-up expanding. It respects `prefers-reduced-motion`.
 - **Screen sizes:** desktop, tablet and mobile are all supported.
@@ -57,6 +57,65 @@ Status: direction approved on 3 December 2026 (D-038). Implemented in the combin
 - **Cricket presentation:** overs count legal balls only; a wide or no-ball shows as "14.3+" with a "wd"/"nb" mark; a player confirmation is "Player confirmation (no ball bowled)". No raw keys or developer terms in the fan view.
 - **Loading:** skeleton lines inside the card that is waiting; no full-screen loaders; AI text arrives under facts that are already shown.
 - **Accessibility:** visible focus outlines, labelled controls, native `<dialog>` sheets (Escape closes), radiogroup segmented controls, reduced-motion support.
+
+## As redesigned (M7–M8-R, D-052)
+
+The M7–M8 interface showed too much at once and read as a technical dashboard. M7–M8-R keeps every capability and changes its presentation. Influence of the evaluator's reference: a product story on the left and a realistic, working phone on the right, with scenario selection beside the phone. No branding, copy or colours were taken from it.
+
+**Evaluator journey: one continuous page** (`/`; `/start` and `/experience` redirect to its anchors):
+1. *The problem, through fans* (`#fans`): "Same match. Different fans. Different needs." in one short paragraph, then the four approved presets and "Create your own" as cards. Each card has a name, a one-line description, a speech bubble with what that fan wants, and a preference line read from the persona's real preferences. The story copy is illustrative (fictional fans) and does not change preferences. Selecting a card sets the fan; "Watch the match as …" scrolls to the simulation. Custom setup is a drawer: one compact form (name, plain-language statement with a proposal to confirm, teams, players, interests, detail, alerts) ending in F1 recommendations; choosing a match opens that fan on that match.
+2. *The solution* (`#simulation`): views One fan, Two fans, and Score app vs CreaseIQ.
+3. *How it works* (`#how`), then *Behind the intelligence* (`#behind`), collapsed until opened. A guide step can open it.
+
+**Simulation layout.**
+- *One fan, desktop:* a workspace on the left and the phone on the right, sticky while the left column scrolls. The workspace has: fan (avatar, description, preference line, quick switch), replay (current event, per-innings progress, previous ball / play-pause / next ball, speed; "More" for event, over and innings steps, jump to over and restart), guided demo, step away and come back, match (change via a drawer with recommended, featured and all replays), full scorecard (folded), and AI status.
+- *Two fans and Score app vs CreaseIQ:* a sticky horizontal replay bar above two phones, side by side from 768 px, each with its fan's header and absence control. Below 768 px a switch shows one phone at a time. The conventional score app is fair: the same dark score card, ball by ball, last-ball text and full scorecard, nothing personal.
+- *Phone frame* (`showcase/phone.tsx`): bezel, status bar and home indicator from 640 px up; on smaller screens the app fills the width with no frame. In-app detail screens, the notification centre and the banner stay inside the screen (`ScreenContext`).
+
+**The app inside the phone.** Header (wordmark, bell with unread count, fan avatar), bottom navigation (Home, Matches, Following, Profile). Home in three layers:
+1. *Immediate:* the dark live-score card (teams, score, overs, chase need, batters, bowler, this over's balls; rates, partnership and runs per over under "Match details"), a returning fan's catch-up, and one top insight. The top insight shows its headline, up to three figures with value-kind tags, one short takeaway (AI explanation clamped to four lines, or the verified takeaway), its first limitation and evidence tier.
+2. *Quick:* "More for you" as short rows, the three latest "Recent moments" (more on request), "Earlier insights", and background context (folded).
+3. *Detail:* a screen per insight with every figure, the full AI explanation with observations and "For you", every limitation, "Why am I seeing this?" (reasons and score components) and Evidence (scope, sample, values, full record and source matches).
+
+**Attention rules.** The score updates every ball; the top insight does not:
+- The pinned insight stays while its group is active. A new revision of the same insight updates in place.
+- A materially different top insight is offered as "New insight · Show" ("Key moment" for critical); it never replaces what the fan is reading.
+- When the pinned insight's context ends, it moves to "Earlier insights" with the score at which it was last current, and the current top insight takes its place.
+- A detail screen is a frozen snapshot that states the moment it describes. Once the replay moves on it says so, with "Back to latest"; an earlier insight is labelled as no longer current.
+- Rewind and restart drop memory from later positions. Memory is per fan and match, in memory only, and bounded.
+- No layout change adds model calls: only the pinned card is explained automatically.
+
+**Notifications.**
+- An in-app banner at the top of the phone shows the app identity, title and brief detail. It drops in, can be dismissed, hides after about 6.5 s, and stays in the notification centre. Tapping it opens the centre with that alert expanded and its reason.
+- Only notifications the backend selected for that fan are shown, with no extra or rewritten text. Banners are hidden while the fan is away and in Silent mode.
+- A burst during fast playback shows the newest alert with "+N more". A banner about a moment after the cursor is dropped on rewind. It is labelled as an in-app simulation, not device push.
+- Why alerts were rarely seen in M7–M8: the guide jumped straight to its checkpoints, and a jump correctly raises no alerts for the skipped interval (seek protection). The alert was then only a badge on the bell. Guide steps 1, 3 and 4 now start a few events early and offer "Play to …", so the banner comes from the actual event (Kohli's arrival, his 45 and his 50).
+
+**Catch-up.** Concise by default: how the score changed while away, the chase need then and now, the biggest moment (an actual event, the fan's own players first), and the AI headline with "what matters now". "Full catch-up" adds every narrative section, the followed players' interval and match figures, and the full timeline. "Back to the match" dismisses it.
+
+**Visual identity.**
+- *Tokens:* page #F5F5F3, surfaces #FFFFFF, sunk #EFEEEA, lines #E4E2DC, text #171717 and #66645F, accent #CF3B1E (4.9:1 on white; the suggested #D84325 is 4.4:1, too low for small text), secondary accent #FF6B35 (chase need and live dot on the dark card only), match surface #232931.
+- *Semantic colours:* wicket #C42B2B, boundary and stronger evidence #13795B, information and AI label #1D5FBF, caution #A15C07.
+- *Type and components:* Inter with tabular figures; compact sentence-case labels instead of uppercase; one button hierarchy (dark for playback, vermilion for primary actions, white for secondary); segmented controls on a sunk track.
+
+**Visual identity, revised (M7–M8-R2, D-053).** After review the light identity read as dated and generic. Replaced with a dark sports-media look in the spirit of modern Indian cricket apps (reference screenshots of FanCode and Dream11 supplied by the product owner; no logos, names, imagery or copy taken from them):
+- *Tokens:* page #07090D, surfaces #10141B / #161B24, lines #1F2530, text #F3F4F6 and #98A1B0 (7:1), accent #FF5A1F for text and marks (5.9:1 on surfaces), primary buttons a #D9380F to #C8241A gradient with white text (4.6:1 or better), live badge #E11D48, semantic wicket #FF4D5E, boundary #22C58B, information #5AA7FF, caution #F5A524.
+- *Type:* Barlow Condensed bold italic uppercase for headlines, section rails, tags, the wordmark and the live score; Inter for reading.
+- *Patterns:* hero with orange and red glow, diagonal stripes and an outlined watermark; "Pick a fan >" rail of poster tiles (gradient poster, speech bubble, tag, Watching / Select) with arrow buttons; live badge with pulsing dot; glowing striped live-score card; phone with a warm glow.
+- *Phone mock-up (R2, second follow-up):* a light titanium device (light frame, black inner bezel, side buttons, warm glow) so it stands out on the dark page; the app inside uses the site's own dark design. Below 640 px the app fills the width, unframed.
+- *Third follow-up (R2):* the score card leads the phone; the top insight is compact (headline up to three lines, up to three figures that fill the row, a two-line takeaway, one limitation line, then Details). Every figure and the full text stay one tap away in Details. No visible scrollbar in the phone, minimal side padding. Cards and panels use plain surfaces without outlines or coloured rings. Pressing Play leaves the walkthrough (except to finish a walkthrough step's own playback); starting the walkthrough pauses free play. Restart sits on the remote. From 768 px the demo section fills the screen below the nav and snaps into place; tablets get controls | phone, wide screens walkthrough | phone | controls. The walkthrough spotlight is a pulsing orange ring with a "Look here" label, clipped to the visible app area.
+- *One screen:* on desktop the simulation section fills one screen below the navigation (compact header row: live badge, title, view switch). The phone screen height is clamp(560 px, 100dvh − 13.25 rem, 860 px) for one phone and clamp(520 px, 100dvh − 18.25 rem, 800 px) for two, width from the 9:19.5 ratio; side columns take the same height and scroll on their own. Viewports shorter than about 775 px keep the 560 px minimum and scroll slightly rather than squash the phone.
+- *Layout per view:* One fan uses three columns: walkthrough on the left, the phone centred, fan and replay controls (remote, step away, match, scorecard, AI status) on the right. Two fans and Score app vs CreaseIQ use a control column (remote, walkthrough, match) beside the two phones. Below 1024 px the pieces stack in reading order (fan, sticky remote, phone, walkthrough, rest); below 768 px the two-phone views show one phone at a time.
+- *Walkthrough:* 14 stops on IPL 1473458 (live score, alerts, top insight, evidence, More for you, milestone alert, Following, two fans, step away and catch-up, score app comparison, Matches, Profile, Behind the intelligence, result and report). Each stop sets match position, fan(s), view and app tab, spotlights the relevant element inside the phone (data-tour anchors; a ring with the rest dimmed, scrolled into view inside the app only) and starts the replay itself where alerts are the point, pausing at the end position. The evaluator can pause, step, tap or leave at any time; when it is not running, the left column lists every stop for direct access.
+- *Readability:* muted text raised to #B3BBC8 (about 9:1 on surfaces); small helper text 12 px minimum in the workspace.
+- *Checked sizes (headless Chrome):* 1280×800 and 1536×864 laptops, 1920×1080 desktop, iPad 11 in portrait 820×1180 and landscape 1180×820, iPad 13 in landscape 1366×1024, iPhone 15 393×852, iPhone 15/17 Pro Max 430×932, Galaxy 360×780. No horizontal overflow at any of them.
+- Journey, attention rules and functions are unchanged.
+
+**Responsive.**
+- *1024 px and up:* side by side.
+- *640–1023 px:* stacked, with the replay card sticky under the nav and a framed phone.
+- *Under 640 px:* the app at full width, no frame, sticky replay card, and a phone switch in Two fans.
+- Verified with no horizontal overflow at 1440, 1280, 1024, 820 and 390 px.
 
 ## Not blockers
 

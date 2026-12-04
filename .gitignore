@@ -38,3 +38,6 @@ frontend/.next/
 frontend/out/
 frontend/next-env.d.ts
 *.tsbuildinfo
+
+# Local review artefacts (screenshots, recordings)
+review/

@@ -1,12 +1,12 @@
-// Labels where a piece of text came from (M6, restyled M7–M8): genuine AI, reused AI, verified deterministic
+// Labels where a piece of text came from (M6, restyled M7–M8 and M7–M8-R): genuine AI, reused AI, verified deterministic
 // fallback, or the mock transport used in tests. Mock output is never presented as genuine.
 
 import { ShieldCheck, Sparkles } from "lucide-react";
 import type { GenerationSource } from "@/lib/api";
 
 const LABEL: Record<GenerationSource, [string, string]> = {
-  ai: ["AI explanation", "text-accent"],
-  ai_cached: ["AI explanation (reused)", "text-accent/80"],
+  ai: ["AI explanation", "text-info"],
+  ai_cached: ["AI explanation (reused)", "text-info"],
   fallback: ["Verified facts, no AI", "text-muted"],
   mock: ["Mock AI (test only)", "text-warn"],
   mock_cached: ["Mock AI (test only, reused)", "text-warn"],

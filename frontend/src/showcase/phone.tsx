@@ -1,0 +1,90 @@
+"use client";
+
+// Phone frame (M7–M8-R, revised R2): a realistic device around the working app (never a screenshot). The app inside
+// uses the site's own dark design; the device itself is light titanium so it stands out on the dark page. Framed sizes
+// (640 px and up) are driven by the viewport height so the whole simulation fits one screen below the navigation
+// (globals.css: .phone-lg, .phone-md); below 640 px the app fills the width with no frame. The screen is a positioned
+// container, so in-app screens, the notification banner and the walkthrough spotlight stay inside it.
+
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { BatteryFull, Signal, Wifi } from "lucide-react";
+import { useWorkspace } from "./store";
+
+function StatusBar() {
+  return (
+    <div className="relative hidden h-9 shrink-0 items-center justify-between bg-panel px-7 text-[12px] font-semibold text-fg sm:flex" aria-hidden>
+      <span>7:30</span>
+      <span className="absolute left-1/2 top-2 h-[24px] w-[92px] -translate-x-1/2 rounded-full bg-black" />
+      <span className="flex items-center gap-1"><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></span>
+    </div>
+  );
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** Walkthrough spotlight: rings the app element named by the current step (data-tour attribute) and scrolls it into
+ * view inside the app, never the page. Re-measured while active, since the app re-renders as the replay moves. */
+function TourSpot({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
+  const spot = useWorkspace((s) => s.spot);
+  const [box, setBox] = useState<Box | null>(null);
+  useEffect(() => {
+    if (!spot) return;
+    let scrolled = false;
+    let last = "";
+    const tick = () => {
+      const root = screen.current;
+      const el = root?.querySelector<HTMLElement>(`[data-tour="${spot}"]`);
+      if (!root || !el) { if (last !== "none") { last = "none"; setBox(null); } return; }
+      if (!scrolled) {
+        scrolled = true;
+        const sc = el.closest<HTMLElement>(".overflow-y-auto");
+        if (sc && root.contains(sc)) {
+          const r = el.getBoundingClientRect(), c = sc.getBoundingClientRect();
+          if (r.top < c.top || r.bottom > c.bottom) sc.scrollTo({ top: sc.scrollTop + r.top - c.top - 16, behavior: "smooth" });
+        }
+      }
+      // Clip to the visible part of the app's scroll area so the ring never runs over the tab bar.
+      const r = el.getBoundingClientRect(), o = root.getBoundingClientRect();
+      const view = el.closest<HTMLElement>(".overflow-y-auto")?.getBoundingClientRect();
+      const top = view ? Math.max(r.top, view.top + 6) : r.top, bottom = view ? Math.min(r.bottom, view.bottom - 6) : r.bottom;
+      const b = { x: r.left - o.left, y: top - o.top, w: r.width, h: Math.max(0, bottom - top) };
+      const key = Object.values(b).map(Math.round).join(",");
+      if (key !== last) { last = key; setBox(b); }
+    };
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 200);
+    return () => { clearTimeout(first); clearInterval(id); };
+  }, [spot, screen]);
+  if (!spot || !box) return null;
+  const below = box.y < 70;
+  return (
+    <>
+      <div className="pointer-events-none absolute z-50 rounded-2xl border-[3px] border-accent transition-all duration-300 [animation:spot-pulse_1.6s_ease-in-out_infinite]"
+        style={{ left: box.x - 5, top: box.y - 5, width: box.w + 10, height: box.h + 10 }} aria-hidden />
+      <span className="tag pointer-events-none absolute z-50 rounded-full bg-accent px-2.5 py-1 text-[12px] text-white shadow-lg transition-all duration-300"
+        style={{ left: Math.max(8, box.x), top: below ? box.y + box.h + 12 : box.y - 34 }} aria-hidden>{below ? "▲" : "▼"} Look here</span>
+    </>
+  );
+}
+
+/** size "lg": one phone, the main stage; "md": two phones side by side. */
+export default function PhoneFrame({ children, label, size = "lg" }: { children: ReactNode; label: string; size?: "lg" | "md" }) {
+  const screen = useRef<HTMLDivElement>(null);
+  return (
+    <figure className={`w-full ${size === "lg" ? "phone-lg" : "phone-md"} sm:shrink-0`} aria-label={label}>
+      <div className="relative sm:rounded-[3.1rem] sm:bg-gradient-to-br sm:from-[#eef0f4] sm:via-[#aeb3bd] sm:to-[#6f7480] sm:p-[4px] sm:shadow-[0_40px_90px_-30px_rgba(255,90,31,0.5),0_0_0_1px_rgba(255,255,255,0.15)]">
+        <span className="absolute -left-[3px] top-28 hidden h-8 w-[3px] rounded-l bg-[#9ea3ad] sm:block" aria-hidden />
+        <span className="absolute -left-[3px] top-44 hidden h-14 w-[3px] rounded-l bg-[#9ea3ad] sm:block" aria-hidden />
+        <span className="absolute -right-[3px] top-36 hidden h-20 w-[3px] rounded-r bg-[#9ea3ad] sm:block" aria-hidden />
+        <div className="sm:rounded-[2.9rem] sm:bg-black sm:p-[7px]">
+          <div ref={screen} className="phone-screen relative flex h-[84dvh] min-h-[560px] flex-col overflow-hidden border-y border-line bg-bg sm:rounded-[2.45rem] sm:border-0">
+            <StatusBar />
+            <div className="relative min-h-0 flex-1">{children}</div>
+            <div className="hidden h-6 shrink-0 items-center justify-center bg-panel sm:flex" aria-hidden><span className="h-1 w-32 rounded-full bg-fg/80" /></div>
+            <TourSpot screen={screen} />
+          </div>
+        </div>
+      </div>
+    </figure>
+  );
+}

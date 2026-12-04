@@ -4,7 +4,7 @@ How the repository is organised and how a request moves through it. Names below 
 
 **Implemented:** F0 data foundation (M1); shared match state and replay (M2); shared historical evidence (M3); F3 match intelligence and F4 player intelligence (M4); F1 tracking and preferences, F2 events and notifications, F5 personalised feed ranking and grouping (M5); the shared AI provider, grounding validation, F5 AI explanations, F6 catch-up, match-so-far and post-match summaries, F1 natural-language preferences, and the KI-037 situation lifecycle (M6).
 
-The fan-facing interface (F1–F6 companion) and the evaluator showcase (landing, onboarding, workspace, guide, comparisons, absence, Behind the Intelligence) were added in the combined M7–M8 cycle; the M1–M6 development console was removed.
+The fan-facing interface (F1–F6 companion) and the evaluator showcase were added in the combined M7–M8 cycle and redesigned in M7–M8-R as one continuous page: fans and the problem, the simulation (evaluator controls beside the real app in a phone frame), comparisons, Behind the Intelligence. The M1–M6 development console was removed.
 
 **Not yet implemented:** deployment and final validation (M9).
 
@@ -71,40 +71,42 @@ backend/
 
 frontend/src/
   app/                    Next.js routing only (all pages static)
-    layout.tsx            metadata from BRAND, Poppins font, viewport theme colour
-    globals.css           design tokens (#0B1018 background, #4ADE80 accent), focus, reduced motion, .btn/.card/.chip
-    page.tsx              /  renders showcase/landing.tsx
-    start/page.tsx        /start renders features/f1_tracking/onboarding.tsx
-    experience/page.tsx   /experience renders showcase/workspace.tsx
-  features/               the fan companion, by approved module
+    layout.tsx            metadata from BRAND, Inter font, viewport theme colour
+    globals.css           design tokens (warm off-white #F5F5F3, white surfaces, charcoal #171717, vermilion accent #CF3B1E, dark match surface #232931, semantic colours), focus, reduced motion, .btn/.card/.chip, arrive / drop-in / slide-in motion
+    page.tsx              /  renders showcase/landing.tsx (the whole showcase)
+    start/page.tsx        /start redirects to /#fans
+    experience/page.tsx   /experience redirects to /#simulation
+  features/               the fan app, by approved module
     f1_tracking/
       personas.ts         persona store (Zustand, sessionStorage "creaseiq-personas"): preferences, presets, per-persona per-match history (seen, tray, unread, catch-up)
-      onboarding.tsx      presets with their real preferences; custom steps (teams, players, interests, depth and alerts, replay) with NL proposal and F1 recommendations
+      onboarding.tsx      CustomFanSetup: one compact form (name, NL proposal, teams, players, interests, depth, alerts) ending in F1 replay recommendations
       profile.tsx         Profile tab: follows, interests, depth, alerts, per-event alerts, NL proposal; exports SearchPicker, MatchPlayers, InterestPicker
-      watchlist.tsx       Watchlist tab: tracked players and live status, teams, participation of other follows, match-only watchlist
+      watchlist.tsx       Following tab: tracked players and live status, teams, participation of other follows, match-only watchlist
     f2_events/
-      notifications.tsx   NotificationBell (unread badge, Silent icon) and NotificationCentre (alert mode, new markers, expandable items)
+      notifications.tsx   pushBanner / clearBanner (non-persisted banner store), NotificationBanner (in-app banner inside the phone), NotificationBell, NotificationCentre (alert mode, focus on a tapped alert)
     f3_match/
-      match-overview.tsx  MatchOverview (score, rates, chase bar, partnership, ball strip, runs-per-over chart), Scorecard, ConventionalScoreboard
+      match-overview.tsx  LiveScore (dark score card: score, chase need, batters, bowler, this over; details on demand), MatchOverview, Scorecard, ConventionalScoreboard
     f4_player/
       player-detail.tsx   PlayerDetail: live figures plus that player's F3/F4 candidates with evidence
     f5_feed/
-      for-you.tsx         useFeed, useExplanations, ForYou tab: primary card, supporting cards, recent events, AI blocks, "Why am I seeing this?" and Evidence
+      for-you.tsx         useFeed (feed + banner + insight memory), useExplanations, insight memory (pinned insight, earlier insights), ForYou home screen, InsightDetail snapshot screen
     f6_summaries/
-      summaries.tsx       SummaryCard (catch-up, match so far; position stated, refresh, dismiss, on-demand narration), PostMatchReport
-  showcase/               the evaluator layer around the companion
-    store.ts              workspace store (Zustand, sessionStorage "creaseiq-workspace"): match, cursor, playback, personas, view mode, guide; plus the latest replay state, feeds and explanations
-    replay-driver.ts      useReplayDriver: the single owner of replay requests (state, step, seek, playback timer; latest wins)
-    workspace.tsx         /experience: evaluator controls (desktop aside, mobile drawer), view modes (companion, two fans, vs scorecard, behind)
-    companion.tsx         Companion: the fan app shell (header, bell, tabs For You, Matches, Watchlist, Profile, away screen)
+      summaries.tsx       SummaryCard (concise catch-up / match so far: score change, biggest moment, chase need, AI headline and "what matters now"; full catch-up on demand), PostMatchReport
+  showcase/               the evaluator layer around the app
+    store.ts              workspace store (Zustand, sessionStorage "creaseiq-workspace-r"): match, cursor, playback, stop-at target, personas, view mode, guide, Behind open; plus the latest replay state, feeds and explanations
+    replay-driver.ts      useReplayDriver: the single owner of replay requests (state, step, seek, playback timer, pause at stop-at; latest wins)
+    landing.tsx           / the page: nav, problem and fans (#fans), Simulation, how it works (#how), Behind (#behind), custom fan drawer
+    fans.tsx              FAN_STORY copy, FanAvatar, FanCards (selectable fans with speech bubbles; preference line from real preferences), fanSummary
+    simulation.tsx        #simulation: SingleView (workspace left, sticky phone right), DualView (two phones: Two fans, Score app vs CreaseIQ), Playback, MoreControls, absence, match picker, scorecard
+    phone.tsx             PhoneFrame: bezel, status bar, home indicator from sm up; full-width app below
+    companion.tsx         Companion: the fan app shell (header, bell, banner, tabs Home, Matches, Following, Profile, away screen, in-app screens)
     catalogue.tsx         Featured, Recommended, Browse (filters, search, pages; outcomes hidden)
-    guide.tsx             CHECKPOINTS (IPL 1473458), MORE entries (Neha/Jadeja, T20I, ODI), GuidePanel, startGuide
+    guide.tsx             CHECKPOINTS (IPL 1473458, with play-to targets for alert steps), MORE entries, GuidePanel, GuideStart, startGuide
     behind.tsx            Behind the Intelligence: pipeline with live values, ranking table, candidates, evidence explorer
-    landing.tsx           / landing page with a live preview of a real feed card
   shared/
     brand.ts              BRAND (provisional name CreaseIQ, tagline, disclaimer) and team badge colours
     cricket.ts            overs, ball labels (legal balls vs extras), ball marks, event text, figure lines
-    ui.tsx                Wordmark, TeamBadge, Sheet (native dialog; children render only while open), Segmented, Kind, Skeleton, Empty, ErrorNote
+    ui.tsx                ScreenContext, Wordmark, TeamBadge, Sheet (in-app screen inside the phone, page-level dialog elsewhere; children render only while open), Segmented, Kind, Skeleton, Empty, ErrorNote
     evidence-explorer.tsx TierBadge, EvidenceDetail, Sources (paginated), withRecovery, EvidenceExplorer (analysis populations)
     source-badge.tsx      AI explanation / reused / verified facts, no AI / mock labels
     use-latest.ts         non-starving latest-wins request hook
@@ -119,7 +121,7 @@ data/                     git-ignored: raw/<snapshot>/ and builds/<build_version
 
 `app` depends on `features`, `shared` and `f0_data`. `features` depends on `shared` (including `shared.ai`). Among the features, only `features/flow.py` imports `f1_tracking`, `f2_events`, `f5_feed` and `f6_summaries`; those do not import each other or `flow.py` (they receive the F1 `UserContext` as an argument), except that `f5_feed/explanation.py` uses `f5_feed/feed.group_key` inside its own feature. There is no cycle. `shared.ai` imports nothing from `features`. `shared` depends on `f0_data` only for the build-version and lock helpers used by `db.py`. `f0_data` depends on `shared.cricket.conventions` for the dismissal allowlist. There are no cycles.
 
-In the frontend, `app` depends on `showcase` and `features`. `showcase` depends on `features`, `shared` and `lib`; `features` depends on `shared` and `lib`. Two deliberate exceptions: `showcase/store.ts` (which imports only `lib` types) is read by `f3_match`, `f4_player`, `f5_feed` and `f1_tracking/onboarding.tsx` for the shared replay cursor and state, and onboarding reuses `showcase/catalogue.tsx` (Featured, Recommended). `catalogue.tsx` imports only the F1 persona store, so there is no cycle.
+In the frontend, `app` depends on `showcase` and `features`. `showcase` depends on `features`, `shared` and `lib`; `features` depends on `shared` and `lib`. Two deliberate exceptions: `showcase/store.ts` (which imports only `lib` types) is read by `f3_match`, `f4_player` and `f5_feed` for the shared replay cursor and state, and `f1_tracking/onboarding.tsx` reuses `showcase/catalogue.tsx` (Featured, Recommended). `catalogue.tsx` imports only the F1 persona store, so there is no cycle.
 
 ## F0 — offline data acquisition and build
 
@@ -322,19 +324,20 @@ M6-V: before validation, an overlong string is cut back to its last whole senten
 | `POST /api/personas/interpret` | `f1_tracking.interpret` |
 | `GET /api/ai/status` | `AIProvider.status` (no key or secret is returned) |
 
-## Frontend consumption (M7–M8)
+## Frontend consumption (M7–M8, redesigned M7–M8-R)
 
-Routes: `/` landing, `/start` onboarding, `/experience` workspace. The fan companion and the evaluator showcase are one app: the showcase wraps the same `features/` components.
+Routes: `/` is the whole showcase; `/start` and `/experience` redirect to its `#fans` and `#simulation` anchors. The fan app and the evaluator showcase are one app: the showcase wraps the same `features/` components, and every phone (single, two fans, score app comparison) renders the same `Companion`.
 
-1. **Workspace state.** `showcase/store.ts` (`useWorkspace`) holds the match, cursor, playback, active and comparison personas, view mode and guide step (persisted), plus the latest replay state, feeds and explanations (not persisted, read by Behind and the conventional scoreboard). Persona preferences and per-match history stay in `features/f1_tracking/personas.ts` (`usePersonas`). Replay, persona, history and feed state are therefore separate.
-2. **Replay.** `showcase/replay-driver.ts` (`useReplayDriver`) is the only caller of `/api/replay/{id}`, `/state`, `/step` and `/seek`. It fetches state whenever the store cursor differs from the loaded state (latest wins, earlier responses are discarded), and drives playback with a timer. Guide checkpoints, controls and seeks only move the cursor.
-3. **Companion.** `showcase/companion.tsx` renders one persona. The For You tab (`features/f5_feed/for-you.tsx`) calls `useFeed(persona, match, position)`: it builds the request from the persona's history, posts `/api/replay/{id}/feed`, passes the response to `applyFeed` (deduplication, pruning after a seek back, tray and unread bounds, catch-up) and stores it in the workspace for Behind. `useExplanations` posts the primary card to `/explanations` automatically and supporting cards only on "Explain with AI"; it is disabled while the persona is away. An explanation whose `as_of.position` differs from the feed is labelled "As at …" (anchored narration).
-4. **Summaries.** `SummaryCard` renders the deterministic catch-up or match-so-far from the feed at once. Narration (`/summary`, `narrate: true`) is automatic only for a return from absence; otherwise it waits for "Summarise with AI". Refresh asks for a new deterministic match-so-far (`narrate: false`). `PostMatchReport` loads on demand after the result.
-5. **Other tabs.** Matches uses `showcase/catalogue.tsx` (`/api/matches`, `/api/personas/recommendations`). Watchlist and Profile use the F1 components; a player opens `PlayerDetail` (`/api/replay/{id}/intelligence`, filtered to the player). The bell opens `NotificationCentre`, which marks the tray read.
-6. **View modes.** Companion; Two fans (two `Companion`s with independent persona histories on the same cursor); vs Scorecard (`ConventionalScoreboard` beside the companion); Behind (`showcase/behind.tsx`, reading the stored replay state, feed and explanations, plus `/api/ai/status`, `/api/replay/{id}/intelligence` and the `EvidenceExplorer` analysis).
-7. **Hidden views do not request.** Tabs mount only when selected and `Sheet` renders its children only while open, so the closed match picker and mobile drawer make no calls.
-8. **Evidence.** "Evidence" lists the card's evidence; "Full record and source matches" opens `EvidenceDetail` (`/api/history/evidence/{id}`) and `Sources` (paged `/sources`); `withRecovery` replays the typed `recovery` query if the cache evicted the record.
-9. All API calls and types live in `lib/api.ts`. The frontend computes no statistics; it only formats overs and ball labels.
+1. **Workspace state.** `showcase/store.ts` (`useWorkspace`) holds the match, cursor, playback, stop-at target, active and comparison personas, view mode, guide step and Behind toggle, plus the latest replay state, feeds and explanations (not persisted, read by Behind). Persona preferences and per-match history stay in `features/f1_tracking/personas.ts` (`usePersonas`). Selecting a fan card only sets `active`.
+2. **Replay.** `showcase/replay-driver.ts` (`useReplayDriver`, mounted once by `simulation.tsx`) is the only caller of `/api/replay/{id}`, `/state`, `/step` and `/seek`. It fetches state whenever the store cursor differs from the loaded state (latest wins), drives playback with a timer and pauses at `stopAt` ("Play to Kohli's fifty"). Guide checkpoints, controls and seeks only move the cursor.
+3. **Feed, banner and memory.** `Companion` calls `useFeed(persona, match, position)` so a phone keeps receiving on every tab. For each response it: applies `applyFeed` (deduplication, pruning after a seek back, tray and unread bounds, catch-up); diffs the tray and passes the new notifications to `pushBanner` (F2), after `clearBanner` drops a banner about a moment beyond the cursor; updates the insight memory (`remember`); and stores the feed for Behind. `NotificationBanner` renders the newest arrival inside the phone (hidden while away or Silent), counts the rest of a burst, auto-hides, and on tap opens `NotificationCentre` with that alert expanded.
+4. **Attention-aware For You.** The insight memory keeps one pinned insight per persona and match: it is replaced in place by a newer revision of the same group, retired to "Earlier insights" (at most five, each with the score at which it was last current) when its group leaves the feed, or swapped when the fan taps "New insight". A rewind drops memory from later positions. Only the pinned card is explained automatically (`useExplanations`); "More for you" rows and earlier insights open `InsightDetail`, a frozen snapshot (card, explanation, position, score) that states its moment and offers "Back to latest". AI for a non-pinned card is requested on demand and not published to Behind.
+5. **Summaries.** `SummaryCard` renders the deterministic catch-up or match-so-far at once (match so far folded by default). Narration (`/summary`, `narrate: true`) is automatic only for a return from absence; the default view shows its headline and "what matters now", "Full catch-up" adds every section, players and the timeline. Refresh asks for a new deterministic match-so-far (`narrate: false`). `PostMatchReport` loads on demand after the result.
+6. **Other tabs.** Matches uses `showcase/catalogue.tsx`. Following and Profile use the F1 components; a player opens `PlayerDetail`. Detail views open as in-app screens over the shell (`ScreenContext` in `shared/ui.tsx`), so they stay inside the phone.
+7. **Views.** One fan (workspace beside the phone); Two fans (two `Companion`s, independent histories, one cursor; switchable on phones); Score app vs CreaseIQ (`ConventionalScoreboard` inside its own phone beside the fan's app). Behind (`showcase/behind.tsx`) is a page section rendered only when opened.
+8. **Hidden views do not request.** Tabs mount only when selected, sheets render children only while open, Behind mounts only when expanded.
+9. **Evidence.** "Evidence" in an insight detail lists the card's evidence; "Full record and source matches" opens `EvidenceDetail` and `Sources`; `withRecovery` replays the typed `recovery` query if the cache evicted the record.
+10. All API calls and types live in `lib/api.ts`. The frontend computes no statistics; it only formats overs and ball labels.
 
 ## End-to-end trace: replay event to intelligence candidate
 

@@ -19,6 +19,8 @@ Last updated: 2026-12-04
 | M6 — Grounded AI, personalised explanations and summaries (I8) | Complete (approved, D-050) |
 | M6-V — Genuine AI verification and functional corrections | Complete (approved; M6 closed, D-051) |
 | M7–M8 (combined) — Fan-facing interface and evaluator showcase | Implemented and validated 2026-12-04; pending review (D-051) |
+| M7–M8-R — Product experience and UI/UX redesign | Implemented and validated 2026-12-04; pending review (D-052) |
+| M7–M8-R2 — Dark sports-media visual revision | Implemented 2026-12-04; pending review (D-053) |
 | M9 | Not started |
 
 ## Implemented features (M1)
@@ -85,17 +87,26 @@ Last updated: 2026-12-04
 - Backend: over-hedge and interpretive-descriptor grounding checks; prompts f5.explain.3 and f6.summary.5; subject in AI evidence; rounded match-so-far required rates. API unchanged.
 - Removed: M1–M6 development console (`app/dev-console.tsx`, `app/replay.tsx`), `features/intelligence/intelligence-panel.tsx`, `features/f5_feed/feed-panel.tsx`; `preferences-editor.tsx` became `profile.tsx`.
 
+## Implemented features (M7–M8-R)
+
+- Light identity (off-white, vermilion accent, Inter); one continuous page: fans and their needs, persona cards, custom-fan drawer, simulation, how it works, optional Behind the intelligence. `/start` and `/experience` redirect.
+- Simulation: workspace left, realistic phone right (sticky); Two fans and Score app vs CreaseIQ as two phones on one replay; no phone frame below 640 px.
+- App: Home / Matches / Following / Profile; progressive disclosure; stable top insight with "New insight", earlier insights, frozen detail snapshots, rewind integrity.
+- In-app notification banners from real F2 output; guide alert steps play through the events.
+- Concise catch-up with "Full catch-up"; prompts f5.explain.4 and f6.summary.6 (fan is "you", players third person).
+- Files: new `showcase/fans.tsx`, `phone.tsx`, `simulation.tsx`; removed `showcase/workspace.tsx`; flows in `docs/code_flow.md`.
+
 ## In progress
 
 None.
 
 ## Current handoff
 
-- **State:** Local Git repository (no remote). HEAD eeaf0c7 (user's M6-V commit). M7–M8 changes are uncommitted (32 modified, 5 deleted, 12 new untracked paths); the index is untouched.
-- **Last completed task:** combined M7–M8 cycle. Flows: `docs/code_flow.md` ("Frontend consumption (M7–M8)"); validation: `.claude/logs/validation-log.md`.
-- **Validation:** 87 backend tests pass; ruff clean; frontend `tsc`, ESLint and `next build` pass; scripted browser checks at 1440, 1280, 820 and 390 px (guide, onboarding, tabs, bell, evidence and sources, seek back, comparison, scorecard, Behind, absence); bounded genuine Gemini checks (T20I and ODI explanations, NL preferences; 11 provider attempts in total).
-- **Relevant decisions:** D-051; pending P-024 (checkpoints), P-028 (name), P-013, P-023, P-020, optional P-015/P-021/P-022.
-- **Open issues:** KI-041 (reduced), KI-043 (M9 blocker for public deployment), KI-044 to KI-047, plus earlier open items.
-- **Commands:** unchanged (README "Run locally"); demo instructions in README.
-- **Next step:** M9 (final validation and deployment), on explicit instruction only.
-- **Status:** M7–M8 implemented and validated; pending review. Not committed.
+- **State:** Local Git repository (no remote). HEAD 4659c47 (user's commit including M7–M8). M7–M8-R changes are uncommitted (25 modified, 1 deleted, 3 new untracked files); the index is untouched. Review screenshots and recording in git-ignored `review/m7-m8-r/`.
+- **Last completed task:** M7–M8-R. Design: `docs/ui_ux_design.md` ("As redesigned"); flows: `docs/code_flow.md`; validation: `.claude/logs/validation-log.md`.
+- **Validation:** 87 backend tests pass; ruff clean; `tsc`, ESLint and `next build` pass; scripted browser checks at 1440, 1280, 1024, 820 and 390 px.
+- **Relevant decisions:** D-052; pending P-024 (checkpoints), P-028 (name).
+- **Open issues:** KI-043 (M9 blocker), KI-044 to KI-049.
+- **Next step:** visual and product review; M9 only on explicit instruction. Restart the API to use the new prompt versions.
+- **M7–M8-R2 (D-053):** dark sports-media visual revision on top of M7–M8-R; screenshots in `review/m7-m8-r2/`.
+- **Status:** M7–M8-R and R2 implemented and validated; pending review. Not committed.

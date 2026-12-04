@@ -24,7 +24,7 @@ const COMPS: { id: CompetitionId; label: string }[] = [{ id: "ipl", label: "IPL"
 function MatchRow({ m, note, current, onPick }: { m: MatchSummary; note?: string; current?: boolean; onPick: (id: string) => void }) {
   return (
     <button disabled={!m.replay_available} onClick={() => onPick(m.match_id)}
-      className={`group flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition-colors ${current ? "border-accent/50 bg-accent/5" : "border-line bg-panel hover:border-white/20"} disabled:opacity-50`}>
+      className={`group flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition-colors ${current ? "border-accent/50 bg-accent/5" : "border-line bg-panel hover:border-fg/25"} disabled:opacity-50`}>
       <span className="flex flex-col gap-1"><TeamBadge id={m.team1.team_id} name={m.team1.name} /><TeamBadge id={m.team2.team_id} name={m.team2.name} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{m.team1.name} v {m.team2.name}</span>

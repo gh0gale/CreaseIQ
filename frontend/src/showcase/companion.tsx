@@ -1,29 +1,32 @@
 "use client";
 
-// The fan-facing companion (M7–M8): what a fan would use, shown inside the evaluator workspace and full screen on
-// mobile. One component serves the single view, Same Match Different Fans and Traditional vs Intelligent, so every
-// demonstration runs the same F1–F6 functionality. Navigation follows how fans use it: For You, Matches, Watchlist,
-// Profile; notifications from the bell; catch-up appears in For You on return.
+// The fan-facing app (M7–M8, redesigned M7–M8-R): exactly what a fan would use, rendered inside the phone frame (or
+// full width on a phone-sized screen). One component serves the single view, Same Match Different Fans and Traditional
+// vs Intelligent, so every demonstration runs the same F1–F6 functionality. Navigation follows sports apps: Home (For
+// You), Matches, Following, Profile; the bell opens the notification centre; new alerts arrive as an in-app banner.
 // The persona's feed is requested here (useFeed) so notifications keep arriving whichever tab is open; AI explanations
-// are requested only by the visible For You tab, and never while the persona is away.
+// are requested only by the visible Home tab, and never while the persona is away. Detail views open as in-app
+// screens over this shell (ScreenContext), so the app never escapes its frame.
 
 import { useState } from "react";
-import { Compass, ListOrdered, Moon, Radio, User, Eye } from "lucide-react";
+import { CalendarDays, Compass, House, Moon, Star, UserRound } from "lucide-react";
+import type { Notification } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
-import { Empty, ErrorNote, Wordmark } from "@/shared/ui";
+import { Empty, ErrorNote, ScreenContext, Sheet, Wordmark } from "@/shared/ui";
 import { ForYou, useFeed } from "@/features/f5_feed/for-you";
-import { NotificationBell } from "@/features/f2_events/notifications";
+import { NotificationBanner, NotificationBell, NotificationCentre } from "@/features/f2_events/notifications";
 import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import Watchlist from "@/features/f1_tracking/watchlist";
 import Profile from "@/features/f1_tracking/profile";
 import { Scorecard } from "@/features/f3_match/match-overview";
 import { Browse, Featured, Recommended } from "./catalogue";
+import { FanAvatar } from "./fans";
 import { useWorkspace } from "./store";
 
-type Tab = "foryou" | "matches" | "watchlist" | "profile";
-const TABS: { id: Tab; label: string; icon: typeof Radio }[] = [
-  { id: "foryou", label: "For You", icon: Radio }, { id: "matches", label: "Matches", icon: ListOrdered },
-  { id: "watchlist", label: "Watchlist", icon: Eye }, { id: "profile", label: "Profile", icon: User },
+type Tab = "home" | "matches" | "following" | "profile";
+const TABS: { id: Tab; label: string; icon: typeof House }[] = [
+  { id: "home", label: "Home", icon: House }, { id: "matches", label: "Matches", icon: CalendarDays },
+  { id: "following", label: "Following", icon: Star }, { id: "profile", label: "Profile", icon: UserRound },
 ];
 
 function Matches({ personaId }: { personaId: string }) {
@@ -35,70 +38,70 @@ function Matches({ personaId }: { personaId: string }) {
   const s = replay?.match_id === matchId ? replay : null;
   return (
     <div className="space-y-5">
-      <section className="space-y-2" aria-label="Current match scorecard">
+      <section className="space-y-2 rounded-2xl bg-panel p-3" aria-label="Current match scorecard">
         <p className="label">Scorecard</p>
         {s ? <Scorecard s={s} /> : <Empty>Loading the scorecard…</Empty>}
       </section>
-      {prefs && <section className="space-y-2"><p className="label">Recommended for you</p><Recommended prefs={prefs} onPick={pick} current={matchId} /></section>}
-      <section className="space-y-2"><p className="label">Featured replays</p><Featured onPick={pick} current={matchId} /></section>
+      {prefs && <section className="space-y-2"><p className="label px-1">Recommended for you</p><Recommended prefs={prefs} onPick={pick} current={matchId} /></section>}
+      <section className="space-y-2"><p className="label px-1">Featured replays</p><Featured onPick={pick} current={matchId} /></section>
       <section className="space-y-2">
-        {browse ? <><p className="label">All replays</p><Browse onPick={pick} current={matchId} /></>
+        {browse ? <><p className="label px-1">All replays</p><Browse onPick={pick} current={matchId} /></>
           : <button className="btn w-full" onClick={() => setBrowse(true)}><Compass size={14} aria-hidden />Browse all replays</button>}
       </section>
     </div>
   );
 }
 
-export default function Companion({ personaId, compact = false, framed = true }: { personaId: string; compact?: boolean; framed?: boolean }) {
+export default function Companion({ personaId }: { personaId: string }) {
   const matchId = useWorkspace((s) => s.matchId);
   const position = useWorkspace((s) => s.position);
-  const replay = useWorkspace((s) => s.replay);
   const prefs = usePersonas((s) => s.personas[personaId]);
   const hist = usePersonas((s) => s.history[historyKey(personaId, matchId)]);
-  const [tab, setTab] = useState<Tab>("foryou");
+  const [tab, setTab] = useState<Tab>("home");
+  // The walkthrough can open a tab (appTab.seq increments per request); the fan can still switch freely afterwards.
+  const requested = useWorkspace((s) => s.appTab);
+  const [seenSeq, setSeenSeq] = useState(0);
+  if (requested && requested.seq !== seenSeq) { setSeenSeq(requested.seq); setTab(requested.tab as Tab); }
+  const [centre, setCentre] = useState<{ unread: number; focus: string | null } | null>(null);
   const { feed, error } = useFeed(personaId, matchId, position);
   const away = hist?.awayFrom !== null && hist?.awayFrom !== undefined && !hist.returning;
-  const latest = hist?.unread ? hist.tray[0] : null;
-  if (!prefs) return <Empty>This profile no longer exists. Choose another persona.</Empty>;
-  const teams = replay?.match_id === matchId ? replay.teams : [];
+  if (!prefs) return <Empty>This profile no longer exists. Choose another fan.</Empty>;
+  const openAlert = (n: Notification) => { setCentre({ unread: hist?.unread ?? 0, focus: n.id }); usePersonas.getState().markRead(personaId, matchId); };
   return (
-    <section aria-label={`${prefs.label}'s companion`}
-      className={`flex h-full min-h-0 flex-col overflow-hidden bg-bg ${framed ? "border-white/10 lg:rounded-[1.75rem] lg:border lg:shadow-2xl lg:shadow-black/40" : ""}`}>
-      <header className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-        <span className="hidden lg:block"><Wordmark size="sm" /></span>
-        <span className="min-w-0 flex-1 truncate text-right text-[11px] text-muted">
-          <span className="font-medium text-fg">{prefs.label}</span>{teams.length ? ` · ${teams.map((t) => t.name).join(" v ")}` : ""}
-        </span>
-        <NotificationBell personaId={personaId} matchId={matchId} />
-      </header>
-      <p className="flex items-center justify-between bg-white/[0.02] px-4 py-1 text-[10px] text-muted">
-        <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />Match Replay{replay?.match_id === matchId ? ` · ${replay.competition_id.toUpperCase()}` : ""}</span>
-        <span>Recorded match, replayed ball by ball</span>
-      </p>
-      {latest && !away && tab === "foryou" && (
-        <p className="arrive border-b border-line bg-accent/[0.06] px-4 py-1.5 text-xs" role="status"><span className="font-medium text-accent">New alert</span> · {latest.title}</p>
-      )}
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 sm:px-4">
-        {error && <ErrorNote message={error} />}
-        {away ? (
-          <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <Moon className="text-muted" size={28} aria-hidden />
-            <p className="text-sm font-medium">{prefs.label} has stepped away</p>
-            <p className="max-w-xs text-xs text-muted">The match keeps going. Alerts are collected quietly, and coming back opens a personal catch-up.</p>
-          </div>
-        ) : tab === "foryou" ? <ForYou personaId={personaId} matchId={matchId} position={position} feed={feed} compact={compact} />
-          : tab === "matches" ? <Matches personaId={personaId} />
-          : tab === "watchlist" ? <Watchlist personaId={personaId} matchId={matchId} position={position} feed={feed} />
-          : <Profile personaId={personaId} />}
-      </div>
-      <nav className="grid grid-cols-4 border-t border-line" aria-label={`${BRAND.name} navigation`}>
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 text-[10px] ${tab === t.id ? "text-accent" : "text-muted hover:text-fg"}`}>
-            <t.icon size={17} aria-hidden />{t.label}
-          </button>
-        ))}
-      </nav>
-    </section>
+    <ScreenContext.Provider value>
+      <section aria-label={`${prefs.label}'s ${BRAND.name} app`} className="relative flex h-full min-h-0 flex-col overflow-hidden bg-bg text-fg">
+        <header className="flex items-center gap-2 border-b border-line bg-panel px-3 py-1.5">
+          <Wordmark size="sm" />
+          <span className="flex-1" />
+          <NotificationBell personaId={personaId} matchId={matchId} onOpen={(unread) => setCentre({ unread, focus: null })} />
+          <button onClick={() => setTab("profile")} aria-label={`${prefs.label}'s profile`}><FanAvatar id={personaId} label={prefs.label} size="sm" /></button>
+        </header>
+        <NotificationBanner personaId={personaId} matchId={matchId} onOpen={openAlert} />
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 py-2.5">
+          {error && <ErrorNote message={error} />}
+          {away ? (
+            <div className="flex flex-col items-center gap-2 py-20 text-center">
+              <Moon className="text-muted" size={28} aria-hidden />
+              <p className="text-sm font-semibold">{prefs.label} has put the phone down</p>
+              <p className="max-w-[16rem] text-xs text-muted">The match carries on. Alerts are collected quietly; coming back opens a personal catch-up.</p>
+            </div>
+          ) : tab === "home" ? <ForYou personaId={personaId} matchId={matchId} position={position} feed={feed} />
+            : tab === "matches" ? <Matches personaId={personaId} />
+            : tab === "following" ? <Watchlist personaId={personaId} matchId={matchId} position={position} feed={feed} />
+            : <Profile personaId={personaId} />}
+        </div>
+        <nav className="grid grid-cols-4 border-t border-line bg-panel pb-1" aria-label={`${BRAND.name} navigation`}>
+          {TABS.map((t) => (
+            <button key={t.id} data-tour={`tab-${t.id}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}
+              className={`flex min-h-12 flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${tab === t.id ? "text-accent" : "text-muted hover:text-fg"}`}>
+              <t.icon size={18} aria-hidden strokeWidth={tab === t.id ? 2.4 : 1.8} />{t.label}
+            </button>
+          ))}
+        </nav>
+        <Sheet open={centre !== null} onClose={() => setCentre(null)} title="Notifications">
+          {centre && <NotificationCentre personaId={personaId} matchId={matchId} unreadAtOpen={centre.unread} focusId={centre.focus} />}
+        </Sheet>
+      </section>
+    </ScreenContext.Provider>
   );
 }

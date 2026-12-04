@@ -1,17 +1,23 @@
 "use client";
 
-// F2 notification centre (M5 tray, product view M7–M8). Notifications come from the persona's own history
-// (personas.ts), already deduplicated by event id, dropped on backward seek, and consolidated after forward jumps.
+// F2 notification presentation (M5 tray, M7–M8 centre, M7–M8-R banner). Notifications come from the persona's own
+// history (personas.ts): deduplicated by event id, dropped on backward seek, consolidated by the backend after forward
+// jumps. Nothing here creates or rewrites a notification; the banner only presents what the backend selected.
 // Entry points:
-//   NotificationBell    unread count for one persona; opens the centre and marks it read
-//   NotificationCentre  newest first; new items marked; short titles with the full text on demand; why it was sent;
-//                       alert mode editable in place (Silent keeps the feed, only interruptions stop)
+//   pushBanner          called by the feed hook with the notifications that just arrived for one persona
+//   NotificationBanner  in-app banner at the top of the phone screen: app identity, title, brief detail; dismissible,
+//                       auto-hides, groups arrivals during fast playback ("+2 more"); tap opens the centre on that alert.
+//                       Not shown while the fan is away or in Silent mode. An in-app simulation, not OS push delivery.
+//   NotificationBell    unread count; opens the centre
+//   NotificationCentre  newest first; new items marked; full text on demand; why it was sent; alert mode editable
 
-import { useState } from "react";
-import { Bell, BellOff, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bell, BellOff, ChevronDown, X } from "lucide-react";
+import { create } from "zustand";
 import type { AlertMode, Notification } from "@/lib/api";
+import { BRAND } from "@/shared/brand";
 import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
-import { Empty, Segmented, Sheet } from "@/shared/ui";
+import { Empty, Segmented } from "@/shared/ui";
 
 export const ALERT_MODES: { value: AlertMode; label: string; hint: string }[] = [
   { value: "minimal", label: "Minimal", hint: "Only critical moments" },
@@ -19,18 +25,97 @@ export const ALERT_MODES: { value: AlertMode; label: string; hint: string }[] = 
   { value: "detailed", label: "Detailed", hint: "Every relevant development" },
   { value: "silent", label: "Silent", hint: "No interruptions; the feed still updates" },
 ];
-const TONE: Record<string, string> = { critical: "border-l-danger", important: "border-l-warn", notable: "border-l-accent", routine: "border-l-line" };
+const TONE: Record<string, string> = { critical: "border-l-danger", important: "border-l-accent", notable: "border-l-info", routine: "border-l-line" };
+const BANNER_MS = 6500;
 
-function Item({ n, isNew }: { n: Notification; isNew: boolean }) {
-  const [open, setOpen] = useState(false);
+type Banner = { n: Notification; extra: number; seq: number };
+const useBanners = create<{ banners: Record<string, Banner>; seq: number }>()(() => ({ banners: {}, seq: 0 }));
+
+/** Newest arrival replaces the visible banner; earlier arrivals in the same burst are counted, not stacked. */
+export function pushBanner(personaId: string, matchId: string, fresh: Notification[]) {
+  if (!fresh.length) return;
+  const k = historyKey(personaId, matchId);
+  useBanners.setState((s) => {
+    const cur = s.banners[k];
+    const extra = (cur ? cur.extra + 1 : 0) + fresh.length - 1;
+    return { seq: s.seq + 1, banners: { ...s.banners, [k]: { n: fresh[0], extra, seq: s.seq + 1 } } };
+  });
+}
+
+/** Drops a banner (dismissed, expired, or, with `beyond`, only if it is about a moment after that position). */
+export function clearBanner(personaId: string, matchId: string, beyond?: number) {
+  const k = historyKey(personaId, matchId);
+  useBanners.setState((s) => {
+    const b = s.banners[k];
+    if (!b || (beyond !== undefined && b.n.position <= beyond)) return {};
+    const banners = { ...s.banners };
+    delete banners[k];
+    return { banners };
+  });
+}
+
+function meta(n: Notification): string {
+  const first = n.items[0]?.score;
+  const last = n.items.at(-1)?.score;
+  if (n.consolidated && n.items.length > 1 && last) return `${first ?? "start"} to ${last}`;
+  return first ? `at ${first}` : "";
+}
+
+export function NotificationBanner({ personaId, matchId, onOpen }: { personaId: string; matchId: string; onOpen: (n: Notification) => void }) {
+  const b = useBanners((s) => s.banners[historyKey(personaId, matchId)]);
+  const hidden = usePersonas((s) => {
+    const h = s.history[historyKey(personaId, matchId)];
+    return s.personas[personaId]?.alerts === "silent" || (h?.awayFrom !== null && h?.awayFrom !== undefined && !h.returning);
+  });
+  const seq = b?.seq;
+  useEffect(() => {
+    if (seq === undefined) return;
+    const t = setTimeout(() => clearBanner(personaId, matchId), BANNER_MS);
+    return () => clearTimeout(t);
+  }, [seq, personaId, matchId]);
+  if (!b || hidden) return null;
+  const detail = b.n.items.length > 1 ? b.n.items.at(-1)?.text : b.n.items[0]?.text !== b.n.title ? b.n.items[0]?.text : null;
   return (
-    <li className={`rounded-lg border border-line border-l-2 bg-panel p-2.5 ${TONE[n.significance] ?? TONE.routine}`}>
+    <div className="pointer-events-none absolute inset-x-2 top-1 z-40" role="status" aria-live="polite">
+      <div key={b.seq} className="drop-in pointer-events-auto flex items-start gap-2 rounded-2xl border border-white/10 bg-raised/95 p-2.5 shadow-xl shadow-black/50 backdrop-blur">
+        <button className="flex min-w-0 flex-1 items-start gap-2 text-left" onClick={() => { onOpen(b.n); clearBanner(personaId, matchId); }}>
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pitch"><BrandGlyph /></span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center justify-between gap-2 text-[10px] text-muted">
+              <span className="font-semibold uppercase tracking-wide">{BRAND.name}</span>
+              <span>{b.extra > 0 ? `+${b.extra} more` : "now"}</span>
+            </span>
+            <span className="block text-[13px] font-semibold leading-snug">{b.n.title}</span>
+            <span className="block truncate text-[11px] text-muted">{detail ?? meta(b.n)}</span>
+          </span>
+        </button>
+        <button className="-m-1 p-1 text-muted hover:text-fg" onClick={() => clearBanner(personaId, matchId)} aria-label="Dismiss notification"><X size={14} /></button>
+      </div>
+    </div>
+  );
+}
+
+function BrandGlyph() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden>
+      <rect x="3" y="4" width="2.6" height="13" rx="1.1" fill="#fff" />
+      <rect x="8.7" y="4" width="2.6" height="13" rx="1.1" fill="#fff" />
+      <rect x="14.4" y="4" width="2.6" height="13" rx="1.1" fill="var(--color-accent-2)" />
+      <rect x="2.5" y="1.8" width="15" height="1.7" rx="0.85" fill="var(--color-accent-2)" />
+    </svg>
+  );
+}
+
+function Item({ n, isNew, focused }: { n: Notification; isNew: boolean; focused: boolean }) {
+  const [open, setOpen] = useState(focused);
+  return (
+    <li className={`rounded-lg border border-line border-l-[3px] bg-panel p-2.5 ${TONE[n.significance] ?? TONE.routine} ${focused ? "ring-2 ring-accent/30" : ""}`}>
       <button className="flex w-full items-start justify-between gap-2 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>
-          <span className="block text-sm font-medium">{n.title}{isNew && <span className="ml-1.5 rounded bg-accent/15 px-1 text-[9px] font-semibold uppercase text-accent">New</span>}</span>
-          <span className="text-[10px] text-muted">{n.consolidated && n.items.length > 1 && n.items.at(-1)?.score ? `${n.items[0].score ?? "start"} to ${n.items.at(-1)?.score} · ` : n.items[0]?.score ? `at ${n.items[0].score} · ` : ""}{n.significance}{n.consolidated ? ` · ${n.items.length + n.more} updates` : ""}</span>
+          <span className="block text-sm font-medium">{n.title}{isNew && <span className="ml-1.5 rounded bg-accent/10 px-1 text-[9px] font-semibold uppercase text-accent">New</span>}</span>
+          <span className="text-[11px] text-muted">{[meta(n), n.significance, n.consolidated ? `${n.items.length + n.more} updates` : ""].filter(Boolean).join(" · ")}</span>
         </span>
-        <ChevronDown size={14} className={`mt-1 shrink-0 ${open ? "rotate-180" : ""}`} aria-hidden />
+        <ChevronDown size={14} className={`mt-1 shrink-0 text-muted ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
         <div className="arrive mt-2 space-y-1.5 text-xs">
@@ -43,7 +128,9 @@ function Item({ n, isNew }: { n: Notification; isNew: boolean }) {
   );
 }
 
-export function NotificationCentre({ personaId, matchId, unreadAtOpen }: { personaId: string; matchId: string; unreadAtOpen: number }) {
+export function NotificationCentre({ personaId, matchId, unreadAtOpen, focusId }: {
+  personaId: string; matchId: string; unreadAtOpen: number; focusId?: string | null;
+}) {
   const prefs = usePersonas((s) => s.personas[personaId]);
   const tray = usePersonas((s) => s.history[historyKey(personaId, matchId)]?.tray ?? []);
   if (!prefs) return null;
@@ -51,32 +138,27 @@ export function NotificationCentre({ personaId, matchId, unreadAtOpen }: { perso
     <div className="space-y-3">
       <div className="space-y-1">
         <p className="label">Alert mode</p>
-        <Segmented label="Alert mode" value={prefs.alerts} options={ALERT_MODES}
+        <Segmented label="Alert mode" size="sm" value={prefs.alerts} options={ALERT_MODES}
           onChange={(alerts) => usePersonas.getState().save({ ...prefs, alerts })} />
-        <p className="text-[11px] text-muted">{ALERT_MODES.find((m) => m.value === prefs.alerts)?.hint}. Changes apply to future moments only.</p>
+        <p className="text-[11px] text-muted">{ALERT_MODES.find((m) => m.value === prefs.alerts)?.hint}. Applies to future moments only.</p>
       </div>
       {tray.length === 0
         ? <Empty>{prefs.alerts === "silent" ? "Silent mode: no interruptions. Your feed keeps updating." : "No alerts yet in this match."}</Empty>
-        : <ul className="space-y-2">{tray.map((n, i) => <Item key={n.id} n={n} isNew={i < unreadAtOpen} />)}</ul>}
+        : <ul className="space-y-2">{tray.map((n, i) => <Item key={n.id} n={n} isNew={i < unreadAtOpen} focused={n.id === focusId} />)}</ul>}
     </div>
   );
 }
 
-export function NotificationBell({ personaId, matchId }: { personaId: string; matchId: string }) {
+export function NotificationBell({ personaId, matchId, onOpen }: { personaId: string; matchId: string; onOpen: (unread: number) => void }) {
   const unread = usePersonas((s) => s.history[historyKey(personaId, matchId)]?.unread ?? 0);
   const silent = usePersonas((s) => s.personas[personaId]?.alerts === "silent");
-  const [open, setOpen] = useState<number | null>(null);
-  const show = () => { setOpen(unread); usePersonas.getState().markRead(personaId, matchId); };
   const Icon = silent ? BellOff : Bell;
   return (
-    <>
-      <button className="btn btn-sm btn-ghost relative" onClick={show} aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
-        <Icon size={17} aria-hidden />
-        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-bg">{unread}</span>}
-      </button>
-      <Sheet open={open !== null} onClose={() => setOpen(null)} title="Notifications">
-        {open !== null && <NotificationCentre personaId={personaId} matchId={matchId} unreadAtOpen={open} />}
-      </Sheet>
-    </>
+    <button data-tour="bell" className="relative flex h-9 w-9 items-center justify-center rounded-full hover:bg-sunk"
+      onClick={() => { onOpen(unread); usePersonas.getState().markRead(personaId, matchId); }}
+      aria-label={`Notifications${unread ? `, ${unread} unread` : ""}${silent ? ", silent mode" : ""}`}>
+      <Icon size={18} aria-hidden />
+      {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-white">{unread}</span>}
+    </button>
   );
 }

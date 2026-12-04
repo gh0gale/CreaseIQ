@@ -27,7 +27,7 @@ from shared.ai import grounding
 from shared.ai.provider import AIProvider, GenerationRequest
 from shared.cricket.conventions import run_rate
 
-PROMPT_VERSION = "f6.summary.5"
+PROMPT_VERSION = "f6.summary.6"
 PROGRESS_BALLS = {"t20": 12, "odi": 30}          # completed legal balls that justify a catch-up on their own
 EVENT_LIMIT = {"short": 6, "contextual": 12, "expanded": 16, "result": 16, "overview": 12, "post_match": 14}
 EVIDENCE_BY_DEPTH = {"simple": 1, "balanced": 2, "advanced": 3}
@@ -150,6 +150,8 @@ Rules:
   mounting pressure, dominant, struggling, collapse, intent) unless the facts use that word.
 - Describe dismissals, catches and milestones exactly as the event text states them; do not reassign who bowled,
   caught or batted. Do not mention replay positions or internal ids in the text.
+- "You" is always the fan reading, never a player or team. Players and teams stay in the third person ("Bumrah,
+  whom you follow, took 2 wickets", never "you took 2 wickets").
 - evidence_ids may list supplied evidence ids, candidate ids or event ids you relied on.
 Sections: what happened; what mattered to this fan; how the situation changed; what matters now (for a post-match
 report: the personal takeaway). Follow the depth rule. Hard length limits (characters): headline 110,
