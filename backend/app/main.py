@@ -1,5 +1,5 @@
-"""FastAPI application: health, dataset provenance, outcome-free catalogue (M1), stateless replay (M2) and the
-historical analytical engine (M3).
+"""FastAPI application: health, dataset provenance, outcome-free catalogue (M1), stateless replay (M2), the
+historical analytical engine (M3) and contextual match and player intelligence (M4).
 
 Endpoints are sync `def`: DuckDB is a blocking in-process engine, so FastAPI runs them in its threadpool.
 """
@@ -22,6 +22,7 @@ from app.schemas import (
     Health,
     HistoricalContext,
     HistoryQuery,
+    IntelligenceResponse,
     MatchDetail,
     MatchSummary,
     MetricInfo,
@@ -40,6 +41,7 @@ from history import matching, policy
 from history.metrics import METRICS, InvalidParams
 from history.scope import COMPETITION_FORMAT, InvalidScope, Scope
 from history.service import EvidenceNotFound, HistoryService
+from intel.service import IntelligenceService
 
 MAX_PAGE_SIZE = 100
 
@@ -86,6 +88,7 @@ def create_app(db: Database | None = None) -> FastAPI:
         app.state.db.open()
         app.state.replay = ReplayService(app.state.db)
         app.state.history = HistoryService(app.state.db)
+        app.state.intel = IntelligenceService(app.state.history)
         yield
         app.state.db.close()
 
@@ -194,13 +197,23 @@ def create_app(db: Database | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=str(e)) from None
         return request.app.state.history.evidence(metric, scope, params)
 
+    EvidenceId = Annotated[str, Path(pattern=r"^ev_[0-9a-f]{24}$")]
+    EXPIRED = "evidence not in cache (evicted or restarted); POST its `recovery` body to /api/history/query to recompute it"
+
+    @app.get("/api/history/evidence/{evidence_id}", response_model=Evidence)
+    def history_evidence(request: Request, evidence_id: EvidenceId):
+        try:
+            return request.app.state.history.cached(evidence_id)
+        except EvidenceNotFound:
+            raise HTTPException(status_code=404, detail=EXPIRED) from None
+
     @app.get("/api/history/evidence/{evidence_id}/sources", response_model=SourcesPage)
     def history_sources(request: Request, evidence_id: Annotated[str, Path(pattern=r"^ev_[0-9a-f]{24}$")],
                         page: PageNo = 1, page_size: Annotated[int, Query(ge=1, le=policy.MAX_SOURCE_PAGE)] = 20):
         try:
             return request.app.state.history.sources(evidence_id, page, page_size)
         except EvidenceNotFound:
-            raise HTTPException(status_code=404, detail="evidence not found (expired from cache); re-run the query") from None
+            raise HTTPException(status_code=404, detail=EXPIRED) from None
 
     @app.get("/api/replay/{match_id}/context", response_model=HistoricalContext)
     def replay_context(tl: TL, position: Position = 0):
@@ -211,6 +224,28 @@ def create_app(db: Database | None = None) -> FastAPI:
                         analysis: Annotated[list[str] | None, Query(max_length=12)] = None):
         pos = checked(tl, position)
         return {"position": pos, **request.app.state.history.analyse(tl, pos, set(analysis) if analysis else None)}
+
+    # ---- M4: contextual match and player intelligence ------------------------------------------------------------
+    def intel(request: Request, tl: Timeline, position: int) -> dict:
+        return request.app.state.intel.generate(tl, checked(tl, position))
+
+    @app.get("/api/replay/{match_id}/intelligence", response_model=IntelligenceResponse)
+    def replay_intelligence(request: Request, tl: TL, position: Position = 0):
+        """All active intelligence candidates at a backend-validated replay position."""
+        return intel(request, tl, position)
+
+    @app.get("/api/replay/{match_id}/intelligence/match", response_model=IntelligenceResponse)
+    def replay_match_intelligence(request: Request, tl: TL, position: Position = 0):
+        return IntelligenceService.select(intel(request, tl, position), "match")
+
+    @app.get("/api/replay/{match_id}/intelligence/players", response_model=IntelligenceResponse)
+    def replay_player_intelligence(request: Request, tl: TL, position: Position = 0,
+                                   player_id: Annotated[str | None, Query(pattern=r"^[0-9a-f]{8}$")] = None):
+        return IntelligenceService.select(intel(request, tl, position), "players", player_id)
+
+    @app.get("/api/replay/{match_id}/intelligence/matchups", response_model=IntelligenceResponse)
+    def replay_matchup_intelligence(request: Request, tl: TL, position: Position = 0):
+        return IntelligenceService.select(intel(request, tl, position), "matchups")
 
     return app
 

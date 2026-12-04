@@ -164,6 +164,29 @@ Implemented in `backend/history/metrics.py`. Each metric is one observation quer
 
 Outcome metrics keep one observation per match: the earliest delivery (by delivery sequence) whose state is in the band. Ties are reported and excluded from the Wilson denominator. Distributions report percentiles p10, p25, p50, p75 and p90 (`quantile_disc`), which describe spread and are not confidence intervals.
 
+## M4 metric changes (D-045, D-046)
+
+Corrections to the M3 registry (the policy version is now `m4.1`, so every evidence id changed):
+
+- **Distinct matches** for metrics counted in balls (or another counted field) include only matches with at least one counted observation. For `batting.phase`, a match where the player was only the non-striker in that phase no longer adds to the distinct-match count or the tier. Source-match pages follow the same rule.
+- **`chase.state` v2:** optional `rate_band_pct` (historical required rate within ±X% of the current one) and `phase`. Outcome values: `successes`, `ties`, `failures`, `decisive_results`, `success_pct` (successes ÷ decisive results, the Wilson denominator) and `success_pct_of_all` (successes ÷ all eligible completed matches, ties included). No-result and DLS matches are excluded and counted per reason in `exclusions.excluded_by_reason`. The matched minimum and maximum of runs required, balls remaining and wickets in hand are returned as `matched_ranges`.
+- **`final_over.defence` v2:** optional `bowler_role` with a player: `first_qualifying` (bowled the first delivery of the final over with this requirement), `started` (bowled the first recorded delivery of the over), `completed` (bowled the last recorded delivery; the over may end early when the target is reached) or `entire` (bowled every delivery). The value is always the defending team's outcome, never the bowler's personal success rate.
+- **Wilson intervals** state `outcome` (for example "defending side won") and `denominator` (decisive results with counts; ties excluded).
+- **`team.checkpoint` v2:** reports `innings_in_scope`, `reached_checkpoint`, `ended_before_checkpoint` and, with optional `wickets` ± `wickets_band`, `comparable_innings`. The distribution covers only innings that reached the over (survivorship disclosed).
+- **`team.remaining_runs` v2** adds `all_out` (innings later bowled out, included). **`team.innings_total` v2** adds optional `score` and the share at or below it.
+- **`batting.phase`** adds optional `innings` (2 = chasing). **`bowling.over`** adds bowler dot-ball % and boundaries per over.
+
+New metrics:
+
+| Metric id | Unit (reliability count) | Values | Pooling |
+|---|---|---|---|
+| `player.batting_usage` | innings (role_usage: 5 / 20 / 50) | share of innings opening (positions 1–2), top 3, 4–6, 7–11; entry phase shares | IPL+T20I allowed |
+| `player.bowling_usage` | bowling innings (role_usage) | share bowling over 1; share using each phase; multi-phase share; overs per innings | IPL+T20I allowed |
+| `batting.first_balls` | delivery (balls faced) | batting values over the first N balls faced of each innings; share of innings dismissed within them (dismissals on faced balls only) | IPL+T20I allowed |
+| `phase.benchmark` | delivery (legal balls) | all batters' strike rate, all bowlers' economy and team run rate in a phase (optionally one innings) | never pooled |
+
+**Benchmark-relative contribution (secondary, M4):** batting = runs − Σ(balls faced in phase × benchmark strike rate ÷ 100); bowling = Σ(legal balls in phase × benchmark economy ÷ 6) − runs conceded. The benchmark is `phase.benchmark` for the same competition, era or opposition class and innings; it is not an impact score and is never summed across formats.
+
 ## Implementation notes
 
 - Each metric is implemented as a pure function (`engine/conventions.py`) with targeted tests (`tests/test_engine.py`), and in bulk SQL (`pipeline/derive.sql`). The consistency check found no disagreement across all 7,530 matches.

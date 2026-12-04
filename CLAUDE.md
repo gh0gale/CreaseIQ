@@ -36,7 +36,7 @@ Claude may raise concerns and suggest alternatives, but does not change approved
 
 ## Current state
 
-P1–P6, M1 and M2 approved (D-009 to D-043). **M3 Historical analytical engine implemented, awaiting review**; M4 not started. Code: `backend/` (FastAPI, data pipeline, `engine/` replay and metrics, `history/` historical evidence), `frontend/` (Next.js). Data in git-ignored `data/`; pinned sources in `backend/dataset.lock.json`. Setup and commands: [README.md](README.md). Run Python tools as `python -m ...` (KI-020). Check [.claude/context/status.md](.claude/context/status.md) before any work.
+P1–P6 and M1–M3 approved (D-009 to D-045). **M4 contextual match and player intelligence implemented, awaiting review**; M5 not started. Code: `backend/` (FastAPI, data pipeline, `engine/` replay and metrics, `history/` historical evidence, `intel/` match and player intelligence), `frontend/` (Next.js). Data in git-ignored `data/`; pinned sources in `backend/dataset.lock.json`. Setup and commands: [README.md](README.md). Run Python tools as `python -m ...` (KI-020). Check [.claude/context/status.md](.claude/context/status.md) before any work.
 
 ## How we work
 

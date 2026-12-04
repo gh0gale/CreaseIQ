@@ -168,3 +168,59 @@ The proxy is two Full Members versus all other matches. Membership is taken **at
 - Afghanistan has no team of that name in this snapshot.
 
 The era filter applies only to IPL rows, and the opposition class only to T20I rows.
+
+## M4 implementation (concrete, provisional)
+
+Values live in `backend/history/policy.py` (POLICY_VERSION `m4.1`) and `backend/intel/policy.py` (INTEL_POLICY_VERSION `m4.1`). None is statistically calibrated (D-046, KI-031).
+
+### Chase matching (replaces the M3 chase ladder)
+
+| Order | Candidate | T20 | ODI |
+|---|---|---|---|
+| 1–2 | Exact balls remaining; era or opposition class, then whole competition | runs ±3, wickets ±1 | runs ±6, wickets ±1 |
+| 3–4 | Broadened band; same scopes | runs ±5, balls ±6, required rate within ±15%, same phase | runs ±10, balls ±12, required rate within ±15%, same phase |
+
+There is no venue level for chases. The rate band means that 40 from 24 balls is not matched with 50 from 12. The selected evidence discloses its matched ranges.
+
+### Triggers and lifecycle
+
+- Groups (one per stable identity, for example `inn2:matchup:<batter>:<bowler>` or `inn1:checkpoint`) are detected from the revealed state after every event. A historical comparison is computed only when a group appears or its context key changes; routine deliveries update live facts only.
+- Context keys: checkpoint and outlook — last completed over; chase — (completed over, wickets); final over — legal balls; matchup and phase candidates — phase; resources — (wickets, bowlers at quota); batter current performance — balls-faced step and 50 / 100 milestones.
+- Status: **active** (first revision), **updated** (later revision), **superseded** (earlier revisions), **historical** (condition ended), **completed** (its innings or the match closed).
+- Matchups need a confirmed staged encounter in the innings, and stay active while the batter is at the crease and the bowler is bowling.
+
+### Windows and thresholds (per format)
+
+| Setting | T20 | ODI |
+|---|---|---|
+| Progression window | 3 overs | 5 overs |
+| Rapid scoring / restriction | window rate ±3.0 per over vs the preceding overs | ±2.0 |
+| Wicket cluster | 3 wickets in the window | 3 |
+| Partnership milestones | 50, then every 25 | 50, then every 50 |
+| Required-rate change | ±1.5 per over across the window | ±1.0 |
+| Entry intelligence active | until 6 balls faced | until 10 |
+| Current-performance comparison | from 10 balls faced, refreshed every 10 | from 20, every 20 |
+| First-N-ball windows | 10, 20 | 20, 40 |
+| Chase pressure (bowler) | ≤24 balls left or required rate ≥10 | ≤60 balls or ≥7.5 |
+
+### Chase classification
+
+Shown only when the selected comparable-chase evidence is Standard or Stronger and its Wilson interval is at most 30 points wide; otherwise "uncertain". Bands on the share of decisive results: ≥75% relatively comfortable, ≥50% competitive, ≥25% demanding, below that extremely demanding. These describe past frequencies and are not win probabilities.
+
+### Roles
+
+Derived from `player.batting_usage` / `player.bowling_usage` (ladder: era or opposition class → competition → IPL+T20I for T20), requiring at least Limited evidence. Several roles may apply; none is forced.
+
+| Role | Rule |
+|---|---|
+| Opener / top order / middle order / lower order | ≥50% of innings at positions 1–2 / 1–3 / 4–6 / 7–11 |
+| Frequent death-overs entry | ≥30% of innings entered in the death phase |
+| New-ball | bowled in over 1 in ≥30% of bowling innings |
+| Early / middle / death bowler | bowled in that phase in ≥50% of bowling innings |
+| Multi-phase | bowled in two or more phases in ≥50% of bowling innings |
+
+### Other definitions
+
+- **Spell:** consecutive overs by one bowler with one over between them (o, o+2, …); any longer gap starts a new spell. Derived from recorded overs; it says nothing about the captain's intentions.
+- **Pressure bowling:** a bowler's own evidence (over-level in this phase in second innings, then all-innings phase record) is kept separate from the team outcome for comparable final overs, which is labelled as a team result.
+- **Reliability gates:** Stronger and Standard support ordinary comparisons; Limited text carries "Limited sample: descriptive only"; Insufficient evidence contributes counts only; Invalid evidence is never selected.

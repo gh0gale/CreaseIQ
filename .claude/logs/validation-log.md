@@ -73,3 +73,13 @@ Record only commands actually run and results actually observed.
 - **Representative results (replay cutoffs):** see the M3 report §9. Matches P2 where definitions agree: Kohli v Bumrah 95 balls, 140 runs, 5 dismissals (P2 primary-match note); Kohli v Jadeja 148 balls; Kohli v Zampa 245 ODI balls; Buttler v Hardik 104 balls (P2's 62 + 45 counted all deliveries; M3 counts balls faced, 60 + 44); Bumrah 0 final overs defending 12–18.
 - **Performance (warm OS cache):** single evidence 11–50 ms; position analysis cold median 351 ms, p90 415 ms, max 474 ms; cached 4–7 ms; 519 cache entries ≈ 1.2 MB serialised; process memory 95 MB after startup, 251 MB after workload (peak 301 MB).
 - **Not run:** browser automation, load testing.
+
+---
+
+## 2026-12-03 — M4 validation
+
+- **Tests:** `python -m pytest -q` 46 passed (M4: seek vs sequential identical candidates and lifecycle; seek back drops later groups, no trigger after the cursor, evidence dates before the cutoff; Kohli–Bumrah matchup detected, 95 balls, stable id across routine deliveries, cached repeat; insufficient evidence carries no values; ODI evidence ODI-only; pooled evidence only for individual metrics; classification needs Standard evidence and a narrow interval; role rules; chase ladder exact then rate band, matched ranges; final-over roles and denominators; checkpoint survivorship counts; phase-batting distinct matches equal matches with balls faced; API filters, 422, evidence recovery after cache clear returns the same id). `ruff check .` clean.
+- **Frontend:** `npx tsc --noEmit`, `npm run lint`, `npm run build` pass.
+- **Generalisation:** full sequential playback of every position of 8 matches (4 featured; IPL 980901 2016, T20I 1538454 Oman v Malaysia, ODI 1144483 2019, T20I 287865 2007) without errors; 22–24 candidate categories per match. One defect found and fixed: `team.checkpoint` distribution when no innings reached the over.
+- **Performance:** routine positions median 12.5 ms (p90 34); significant positions median 177 ms (p90 340, max 0.9 s), median 5 evidence queries (max 53); cached response < 0.01 ms; responses median 57–62 KB; memory 383 MB (peak 454) after 5,154 generated positions.
+- **Not run:** browser interaction (no browser automation tool available this session), load testing, Playwright.

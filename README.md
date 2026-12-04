@@ -60,6 +60,12 @@ backend-derived context, each analysis with its candidates (most specific first)
 per-competition contributions, uncertainty, distribution, scope, broadening, exclusions, limitations and paginated source
 matches. An analysis with no sufficient candidate is shown as insufficient, with its values withheld.
 
+The **Contextual intelligence (development)** panel above it updates automatically as the replay moves (no button). It
+groups active candidates into Match, Matchups and Players; each shows its quality (factual, limited, standard, stronger),
+lifecycle status, trigger, deterministic headline, and on demand the explanation, live facts, roles, evidence
+references (scope, sample, values, interval, matched ranges, source matches) and limitations. Earlier intelligence
+(superseded, historical, completed) is listed at the bottom. The text is deterministic, not AI-generated.
+
 If the UI runs on another port, add it to `CORS_ORIGINS` (comma-separated) before starting the API.
 
 Use `python -m …` rather than the `.venv` launcher executables. Some Windows Application Control policies block those executables.
@@ -91,7 +97,10 @@ cd frontend && npx tsc --noEmit && npm run lint && npm run build
 | `GET /api/replay/{match_id}/analysis?position=N[&analysis=key…]` | Adaptive historical analyses for position N. Each returns its candidates from most to least specific, the evidence for each, and the selected candidate (or `insufficient`) |
 | `GET /api/history/metrics` | Metric registry: parameters, unit, reliability thresholds, pooling rule and data-quality exclusions |
 | `POST /api/history/query` | One metric for one scope, anchored to a replay match: `{metric_id, params, anchor_match_id, competitions?, era?, opposition_class?, at_anchor_venue?}`. The cutoff is always the anchor's start date; the client cannot set it. 422 for invalid parameters or forbidden pooling |
-| `GET /api/history/evidence/{id}/sources?page=&page_size=` | Paginated source matches behind an evidence record, most recent first (maximum 50 per page). 404 once the record has left the cache |
+| `GET /api/history/evidence/{id}` | A cached evidence record. 404 once evicted: POST its `recovery` body to `/api/history/query` to recompute it (same id) |
+| `GET /api/history/evidence/{id}/sources?page=&page_size=` | Paginated source matches behind an evidence record, most recent first (maximum 50 per page). 404 once the record has left the cache (recover as above) |
+| `GET /api/replay/{match_id}/intelligence?position=N` | Active match and player intelligence candidates at position N, with selected evidence references and recent lifecycle entries |
+| `GET /api/replay/{match_id}/intelligence/match` · `/players[?player_id=]` · `/matchups` | The same response filtered to match, player (optionally one player) or matchup candidates |
 
 Replays are stateless on the server: the browser holds `(match_id, position)` and each request recomputes the state
 deterministically, so separate browsers and personas never share replay state.

@@ -4,7 +4,7 @@ default, not an empirically validated statistical guarantee. POLICY_VERSION is p
 import datetime as dt
 from dataclasses import dataclass
 
-POLICY_VERSION = "m3.1"
+POLICY_VERSION = "m4.1"
 
 # ---- reliability (I4) -------------------------------------------------------------------------------------------
 # (limited, standard, stronger) observation thresholds per evidence family, and the unit they count.
@@ -16,6 +16,7 @@ THRESHOLDS: dict[str, tuple[tuple[int, int, int], str]] = {
     "batting_entry": ((5, 20, 50), "innings"),
     "match_outcome": ((10, 30, 100), "matches"),
     "scoring_benchmark": ((10, 30, 100), "innings"),
+    "role_usage": ((5, 20, 50), "innings"),  # M4: role derivation (provisional, same scale as batting entry)
 }
 # Additional provisional default: minimum distinct matches behind delivery- and over-level samples, per tier.
 # A sample concentrated in few matches is downgraded to the highest tier its distinct-match count supports.
@@ -55,15 +56,19 @@ DELIVERY_EXCLUDE: tuple[str, ...] = ()  # player delivery observations stay vali
 @dataclass(frozen=True)
 class Bands:
     final_over_runs: int          # +/- runs required at the start of the final over
-    chase_runs: int               # +/- runs required for general chase states
-    chase_balls: int              # +/- balls remaining for general chase states
+    chase_exact_runs: int         # +/- runs required when balls remaining match exactly (first chase candidates)
+    chase_runs: int               # +/- runs required for broadened chase states
+    chase_balls: int              # +/- balls remaining for broadened chase states
+    chase_rate_pct: int           # broadened states must also have a required rate within +/- this % of the current one
     wickets: int                  # +/- wickets in hand
     checkpoint_wickets: int       # +/- wickets at a scoring checkpoint (remaining-run distributions)
 
 
 BANDS = {
-    "t20": Bands(final_over_runs=3, chase_runs=5, chase_balls=6, wickets=1, checkpoint_wickets=1),
-    "odi": Bands(final_over_runs=3, chase_runs=10, chase_balls=12, wickets=1, checkpoint_wickets=1),
+    "t20": Bands(final_over_runs=3, chase_exact_runs=3, chase_runs=5, chase_balls=6, chase_rate_pct=15, wickets=1,
+                 checkpoint_wickets=1),
+    "odi": Bands(final_over_runs=3, chase_exact_runs=6, chase_runs=10, chase_balls=12, chase_rate_pct=15, wickets=1,
+                 checkpoint_wickets=1),
 }
 
 MAX_SOURCE_PAGE = 50

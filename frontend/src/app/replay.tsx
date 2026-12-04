@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import EvidenceExplorer from "./evidence-explorer";
+import IntelligencePanel from "./intelligence-panel";
 import { api, type InningsView, type ReplayMeta, type ReplayState, type ReplayUnit } from "@/lib/api";
 
 const SPEEDS = [
@@ -255,6 +256,7 @@ export default function ReplayPanel({ matchId, onClose }: { matchId: string; onC
           )}
 
           {cur && <Cards inn={cur} />}
+          <IntelligencePanel matchId={matchId} position={s.position} />
           <EvidenceExplorer matchId={matchId} position={s.position} />
 
           {cur && (cur.fall_of_wickets.length > 0 || cur.phases.length > 0) && (

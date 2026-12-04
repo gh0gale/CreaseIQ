@@ -444,6 +444,8 @@ class Uncertainty(BaseModel):
     lower_pct: float | None = None
     upper_pct: float | None = None
     excluded_ties: int | None = None
+    outcome: str | None = None          # the exact binary outcome counted (Wilson)
+    denominator: str | None = None      # the exact denominator definition and counts
 
 
 class EvidenceBlock(BaseModel):
@@ -459,6 +461,7 @@ class EvidenceBlock(BaseModel):
     uncertainty: Uncertainty | None
     numerator: int | None = None
     denominator: int | None = None
+    matched_ranges: dict[str, list[int | None]] | None = None
 
 
 class Evidence(BaseModel):
@@ -485,6 +488,7 @@ class Evidence(BaseModel):
     exclusions: dict
     limitations: list[str]
     invalid_reason: str | None = None
+    recovery: dict | None = None        # typed POST /api/history/query body that recomputes this evidence (same id)
 
 
 class Candidate(BaseModel):
@@ -552,3 +556,84 @@ class SourcesPage(BaseModel):
     page_size: int
     total: int
     items: list[SourceMatch]
+
+
+# ---- M4: contextual match and player intelligence ------------------------------------------------------------------
+class IntelEvidenceRef(BaseModel):
+    evidence_id: str
+    metric_id: str
+    analysis: str
+    role: str                            # primary | supporting | benchmark | broader | context
+    status: Literal["selected", "insufficient"]
+    selected_label: str | None
+    candidates_considered: int
+    tier: Tier
+    subject: str
+    scope: str
+    competitions: list[CompetitionId]
+    relaxed: list[str]
+    observations: int
+    observation_unit: str | None
+    distinct_matches: int
+    date_range: list[dt.date] | None
+    by_competition: dict[str, dict]
+    values: dict[str, float | int | None] | None
+    distribution: dict[str, float | int | None] | None
+    uncertainty: Uncertainty | None
+    matched_ranges: dict[str, list[int | None]] | None
+    binary_label: str | None
+    limitations: list[str]
+    recovery: dict | None
+
+
+class IntelFact(BaseModel):
+    label: str
+    value: str | int | float | None
+    kind: Literal["live", "historical", "derived"]
+
+
+class IntelCandidate(BaseModel):
+    id: str
+    match_id: str
+    position: int
+    cutoff: dt.date
+    category: str
+    subject: dict
+    trigger: dict
+    facts: list[IntelFact]
+    headline: str
+    explanation: str
+    evidence: list[IntelEvidenceRef]
+    quality: Literal["factual", "insufficient", "limited", "standard", "stronger"]
+    scope: str | None
+    limitations: list[str]
+    related: dict[str, list[str]]
+    relevance: dict
+    significance: dict
+    lifecycle: dict
+    dedupe_key: str
+    validity: dict
+    deterministic_text: bool
+
+
+class LifecycleEntry(BaseModel):
+    group_key: str
+    category: str
+    status: Literal["superseded", "historical", "completed"]
+    revision: int
+    from_position: int
+    to_position: int
+
+
+class IntelligenceResponse(BaseModel):
+    match_id: str
+    position: int
+    event_id: str
+    cutoff: dt.date
+    intel_policy_version: str
+    dataset_version: str
+    context: HistoricalContext
+    candidates: list[IntelCandidate]
+    lifecycle: list[LifecycleEntry]
+    stats: dict
+    cached: bool

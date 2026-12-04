@@ -74,6 +74,33 @@ The engine lives in `backend/history/`. It runs DuckDB queries over the derived 
 | Process memory after 22 analyses (519 cached entries) | 251 MB (peak 301 MB), of which 95 MB is after startup |
 | New storage | none (the build is unchanged in size at 181.6 MB) |
 
+## Contextual match and player intelligence (M4, concrete)
+
+The intelligence layer lives in `backend/intel/` and reads history only through `HistoryService.compare()` /
+`evidence()` (no SQL of its own).
+
+| Module | Role |
+|---|---|
+| `policy.py` | Per-format windows and thresholds, chase classification bands, role rules (INTEL_POLICY_VERSION) |
+| `trace.py` | One reducer pass to the requested position. After each event, `observe` lists the groups the revealed state supports with a coarse context key; groups appear, get revisions when the key changes, and end. Pure function of (timeline, position), so seek and sequential play agree and seeking back drops later groups |
+| `evidence.py` | Selected-evidence references for candidates (values withheld unless usable) |
+| `build.py`, `players.py` | Candidate builders: I5 match intelligence and I6 player intelligence, with deterministic text |
+| `service.py` | Builds active candidates, lifecycle list and stats; bounded (match, position) response cache (256) |
+
+Evidence ids are keyed by analytical context, not position, so routine deliveries reuse cached evidence. Candidate ids
+hash (match, group, revision, context key, policy version, dataset version), which deduplicates repeated requests.
+
+**Measured (local, full sequential playback of 8 matches, 5,154 positions, one process):**
+
+| Measure | Value |
+|---|---|
+| Routine positions (no new evidence query, 78%) | median 12.5 ms, p90 34 ms |
+| Significant positions (≥1 query) | median 177 ms, p90 340 ms, max 0.9 s; median 5 queries, max 53 (first position of an innings) |
+| Same position again (response cache) | < 0.01 ms; with only the evidence cache warm 12 ms |
+| Full T20 match playback (≈500 positions) | 21–35 s of server time in total; ODI ≈ 1,100–1,200 positions in 47–56 s |
+| Response size | median 57–62 KB, max 84 KB |
+| Process memory after the 8 playbacks | 383 MB (peak 454 MB) |
+
 ## Technology (versions locked)
 
 | Layer | Choice | Locked version | Lock file |

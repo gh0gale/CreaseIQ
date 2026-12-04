@@ -112,6 +112,22 @@ export async function api<T>(path: string, params: Params = {}, signal?: AbortSi
   return body as T;
 }
 
+/** POST a JSON body (used only to recompute evicted evidence from its typed recovery query). */
+export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(new URL(path, API_URL), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
+    });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ApiError(0, `Backend unreachable at ${API_URL}`);
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, typeof data?.detail === "string" ? data.detail : `HTTP ${res.status}`);
+  return data as T;
+}
+
 // ---- Replay (M2). Mirrors ReplayMeta / ReplayState in backend/app/schemas.py. ----------------------------------
 export type ReplayUnit = "event" | "delivery" | "over" | "innings";
 export type PlayerRef = { player_id: string; name: string };
@@ -196,9 +212,16 @@ export type EvidenceBlock = {
   date_range: [string, string] | null; totals: Record<string, number>; tier: Tier;
   values: Record<string, number | null> | null;
   distribution: { percentiles: Record<string, number>; min: number; max: number; mean: number | null; note: string } | null;
-  uncertainty: { method: string; note: string; lower_pct?: number | null; upper_pct?: number | null; excluded_ties?: number | null } | null;
+  uncertainty: Uncertainty | null;
   numerator?: number | null; denominator?: number | null;
+  matched_ranges?: Record<string, [number | null, number | null]> | null;
 };
+
+export type Uncertainty = {
+  method: string; note: string; lower_pct?: number | null; upper_pct?: number | null; excluded_ties?: number | null;
+  outcome?: string | null; denominator?: string | null;
+};
+export type RecoveryQuery = Record<string, unknown>;
 
 export type Evidence = {
   id: string; metric_id: string; metric_version: number; metric_label: string; policy_version: string;
@@ -207,7 +230,7 @@ export type Evidence = {
   relaxed: string[]; tier: Tier; combined: EvidenceBlock | null; by_competition: Record<string, EvidenceBlock>;
   histogram: { category: string | number; count: number; pct: number | null }[] | null; binary_label: string | null;
   exclusions: { replay_match?: string; rule?: string; data_quality_reasons?: string[]; matches_excluded_for_data_quality?: number };
-  limitations: string[]; invalid_reason?: string | null;
+  limitations: string[]; invalid_reason?: string | null; recovery?: RecoveryQuery | null;
 };
 
 export type Analysis = {
@@ -223,4 +246,36 @@ export type AnalysisResponse = {
 export type SourcesPage = {
   evidence_id: string; page: number; page_size: number; total: number;
   items: { match_id: string; competition_id: CompetitionId; start_date: string; venue: string | null; team1: string; team2: string; observations: number }[];
+};
+
+// ---- Intelligence (M4). Mirrors IntelligenceResponse in backend/app/schemas.py. -----------------------------------
+export type IntelEvidenceRef = {
+  evidence_id: string; metric_id: string; analysis: string; role: string; status: "selected" | "insufficient";
+  selected_label: string | null; candidates_considered: number; tier: Tier; subject: string; scope: string;
+  competitions: CompetitionId[]; relaxed: string[]; observations: number; observation_unit: string | null;
+  distinct_matches: number; date_range: [string, string] | null; by_competition: Record<string, { tier: Tier; observations: number; distinct_matches: number }>;
+  values: Record<string, number | null> | null; distribution: Record<string, number | null> | null;
+  uncertainty: Uncertainty | null; matched_ranges: Record<string, [number | null, number | null]> | null;
+  binary_label: string | null; limitations: string[]; recovery: RecoveryQuery | null;
+};
+
+export type IntelCandidate = {
+  id: string; match_id: string; position: number; cutoff: string; category: string;
+  subject: { kind: string; label: string; player_ids: string[]; team_ids: string[]; roles?: { role: string; basis: string }[] };
+  trigger: { type: string; position: number; event_id: string; first_position: number };
+  facts: { label: string; value: string | number | null; kind: string }[];
+  headline: string; explanation: string; evidence: IntelEvidenceRef[];
+  quality: "factual" | "insufficient" | "limited" | "standard" | "stronger"; scope: string | null; limitations: string[];
+  related: { player_ids: string[]; team_ids: string[] }; relevance: Record<string, unknown>;
+  significance: { signals: string[]; level: "low" | "medium" | "high" };
+  lifecycle: { status: "active" | "updated"; group_key: string; revision: number; context_key: unknown[] };
+  dedupe_key: string; validity: { innings: number | null; conditions: string[] }; deterministic_text: boolean;
+};
+
+export type IntelligenceResponse = {
+  match_id: string; position: number; event_id: string; cutoff: string; intel_policy_version: string;
+  dataset_version: string; context: Record<string, string | number | boolean | null>;
+  candidates: IntelCandidate[];
+  lifecycle: { group_key: string; category: string; status: "superseded" | "historical" | "completed"; revision: number; from_position: number; to_position: number }[];
+  stats: { candidates: number; evidence_queries: number; generation_ms: number }; cached: boolean;
 };

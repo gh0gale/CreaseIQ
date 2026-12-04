@@ -5,7 +5,7 @@
 // Developer tool, not the final UI. Every number comes from the backend; nothing is computed or rounded here.
 
 import { useState } from "react";
-import { api, type Analysis, type AnalysisResponse, type Evidence, type EvidenceBlock, type SourcesPage, type Tier } from "@/lib/api";
+import { api, apiPost, ApiError, type Analysis, type AnalysisResponse, type Evidence, type EvidenceBlock, type RecoveryQuery, type SourcesPage, type Tier } from "@/lib/api";
 
 const TIER_STYLE: Record<Tier, string> = {
   stronger: "bg-emerald-500/20 text-emerald-300",
@@ -18,7 +18,7 @@ const TIER_STYLE: Record<Tier, string> = {
 const label = (k: string) => k.replaceAll("_", " ");
 const show = (v: unknown) => (v === null || v === undefined ? "—" : String(v));
 
-function TierBadge({ tier }: { tier: Tier }) {
+export function TierBadge({ tier }: { tier: Tier }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs ${TIER_STYLE[tier]}`}>{tier}</span>;
 }
 
@@ -42,6 +42,10 @@ function Block({ b }: { b: EvidenceBlock }) {
         <p className="tabular-nums">95% interval {unc.lower_pct}%–{unc.upper_pct}% <span className="text-muted">({unc.method}; {unc.note})</span></p>
       )}
       {unc && unc.lower_pct == null && <p className="text-muted">{unc.note}</p>}
+      {unc?.denominator && <p className="text-muted">Outcome: {unc.outcome}; denominator: {unc.denominator}</p>}
+      {b.matched_ranges && (
+        <p className="tabular-nums text-muted">Matched ranges: {Object.entries(b.matched_ranges).map(([k, [lo, hi]]) => `${label(k)} ${show(lo)}–${show(hi)}`).join(" · ")}</p>
+      )}
       {b.distribution && (
         <p className="tabular-nums">
           {Object.entries(b.distribution.percentiles).map(([k, v]) => `${k} ${v}`).join(" · ")} · min {b.distribution.min} · max {b.distribution.max}
@@ -52,14 +56,26 @@ function Block({ b }: { b: EvidenceBlock }) {
   );
 }
 
-function Sources({ ev }: { ev: Evidence }) {
+/** GET an evidence-scoped resource; if the evidence was evicted (404), recompute it from its typed recovery query
+ *  (same deterministic id) and retry once. */
+export async function withRecovery<T>(get: () => Promise<T>, recovery?: RecoveryQuery | null): Promise<T> {
+  try {
+    return await get();
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 404 || !recovery) throw e;
+    await apiPost<Evidence>("/api/history/query", recovery);
+    return get();
+  }
+}
+
+export function Sources({ ev }: { ev: { id: string; recovery?: RecoveryQuery | null } }) {
   const [page, setPage] = useState<SourcesPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = (n: number) =>
-    api<SourcesPage>(`/api/history/evidence/${ev.id}/sources`, { page: n, page_size: 10 })
+    withRecovery(() => api<SourcesPage>(`/api/history/evidence/${ev.id}/sources`, { page: n, page_size: 10 }), ev.recovery)
       .then((p) => { setPage(p); setError(null); })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load sources"));
-  if (!page) return <button className="btn text-xs" onClick={() => load(1)}>Show source matches</button>;
+  if (!page) return <span>{error && <span className="mr-2 text-red-400">{error}</span>}<button className="btn text-xs" onClick={() => load(1)}>Show source matches</button></span>;
   const pages = Math.max(1, Math.ceil(page.total / page.page_size));
   return (
     <div className="space-y-1">

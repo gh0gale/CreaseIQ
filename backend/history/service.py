@@ -45,6 +45,19 @@ class HistoryService:
                 self._cache.popitem(last=False)
         return record
 
+    def cached(self, evidence_id: str) -> dict:
+        with self._lock:
+            entry = self._cache.get(evidence_id)
+        if entry is None:
+            raise EvidenceNotFound(evidence_id)
+        return entry[0]
+
+    def compare(self, metric_id: str, candidates: list) -> tuple[int | None, list[dict]]:
+        """Evaluate an ordered candidate ladder; return (selected index or None, evidence per candidate)."""
+        metric = METRICS[metric_id]
+        evs = [self.evidence(metric, c.scope, c.params) for c in candidates]
+        return matching.select([e["tier"] for e in evs]), evs
+
     def sources(self, evidence_id: str, page: int, size: int) -> dict:
         with self._lock:
             entry = self._cache.get(evidence_id)
@@ -73,9 +86,7 @@ class HistoryService:
         for key, (title, metric_id, candidates) in matching.analyses(ctx).items():
             if only and key not in only:
                 continue
-            metric = METRICS[metric_id]
-            evs = [self.evidence(metric, c.scope, c.params) for c in candidates]
-            chosen = matching.select([e["tier"] for e in evs])
+            chosen, evs = self.compare(metric_id, candidates)
             out.append({
                 "key": key, "title": title, "metric_id": metric_id, "selected": chosen,
                 "status": "insufficient" if chosen is None else "selected",

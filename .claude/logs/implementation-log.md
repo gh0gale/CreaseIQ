@@ -106,3 +106,16 @@ Append one entry per meaningful task. Newest last.
 - **Tests:** `tests/test_history.py` (10 tests), `tests/test_engine.py` dot and allowlist test.
 - **Docs:** metric catalogue (team dot, allowlists, registry), intelligence policies (M3 concrete section), system architecture (history layer, measurements), README (API, explorer), decisions, known issues (KI-015, KI-022 updated; KI-027 to KI-030), status, CLAUDE.md.
 - **Status:** Implemented and validated; pending review. Not committed.
+
+---
+
+## 2026-12-03 — M4 Contextual match and situational player intelligence (I5 + I6)
+
+- **Approval recorded:** M3 approved (D-045).
+- **M3 corrections (`backend/history/`):** `metrics.py` (choice params, `ranges`; `chase.state` v2 with rate band and phase; `final_over.defence` v2 with bowler roles; `team.checkpoint` v2 survivorship counts; `team.remaining_runs` all-out; `team.innings_total` score; `batting.phase` innings; `bowling.over` dots and boundaries; new `player.batting_usage`, `player.bowling_usage`, `batting.first_balls`, `phase.benchmark`); `evaluate.py` (denominator-eligible distinct matches, matched ranges, outcome and denominator on Wilson intervals, per-reason exclusions, `recovery` query, null-distribution guard); `matching.py` (`context_from_state`, public `ladder`, `chase_ladder`); `policy.py` (m4.1, chase bands, role_usage thresholds); `service.py` (`compare`, `cached`).
+- **Intelligence layer (`backend/intel/`):** `policy.py`, `trace.py`, `evidence.py`, `build.py`, `players.py`, `service.py`. Details in `docs/system_architecture.md` and `docs/intelligence_policies.md`.
+- **API:** `/api/replay/{id}/intelligence` (+ `/match`, `/players`, `/matchups`), `GET /api/history/evidence/{id}`; typed schemas in `app/schemas.py`.
+- **Frontend:** `src/app/intelligence-panel.tsx` (debounced, abortable, stale-response check); `evidence-explorer.tsx` exports `Sources`/`TierBadge`, recovers evicted evidence, shows denominators and matched ranges; `api.ts` intelligence types and `apiPost`.
+- **Tests:** `tests/test_intel.py` (11 tests); `test_history.py` sources call now validates params.
+- **Docs:** metric catalogue (M4 changes), intelligence policies (M4 concrete section), system architecture (intel layer and measurements), README (panel, API), decisions D-045/D-046, known issues KI-028 to KI-034.
+- **Status:** Implemented and validated; pending review. Not committed.

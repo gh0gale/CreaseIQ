@@ -60,7 +60,8 @@ def test_cutoff_excludes_same_day_future_and_replay_match(db):
     assert ids and not ids & same_day
     full = hm_ids(db, Scope("t20", ("ipl",), None, IPL))
     assert IPL not in full
-    src = sources(db, METRICS["team.innings_total"], Scope("t20", ("ipl",), day, IPL), {"innings": 1}, 1, 5)
+    m = METRICS["team.innings_total"]
+    src = sources(db, m, Scope("t20", ("ipl",), day, IPL), m.validate({"innings": 1}), 1, 5)
     assert all(s["start_date"] < day for s in src["items"])
 
 

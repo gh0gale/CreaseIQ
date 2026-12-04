@@ -52,6 +52,11 @@ class HistoricalContext:
 
 def build_context(tl, position: int) -> HistoricalContext:
     """Context at a replay position, from backend state only (the browser cannot supply cutoff or match facts)."""
+    return context_from_state(tl, replay(tl.data, list(tl.events), position))
+
+
+def context_from_state(tl, st) -> HistoricalContext:
+    """Context from an already reduced MatchState (the intelligence trace reuses one reducer pass)."""
     m = tl.data.match
     start = m["start_date"]
     base = dict(match_id=m["match_id"], format=m["format"], competition=m["competition_id"], cutoff=start,
@@ -59,7 +64,6 @@ def build_context(tl, position: int) -> HistoricalContext:
                 opposition_class=None if m["competition_id"] != "t20i" else
                 ("fm_v_fm" if is_full_member_match(m["team1_id"], m["team2_id"], start) else "other"),
                 last_over=m["scheduled_overs"])
-    st = replay(tl.data, list(tl.events), position)
     i = st.cur
     if i is None:
         return HistoricalContext(**base)
@@ -113,6 +117,25 @@ def _ladder(ctx, metric_id: str, params: dict, venue: bool) -> list[Candidate]:
             for label, scope, relaxed in _scopes(ctx, m.exclude, venue, m.pooling == "t20_individual")]
 
 
+ladder = _ladder  # public name used by the intelligence layer
+
+
+def chase_ladder(ctx, runs_required: int, balls_remaining: int, wickets: int, phase: str | None) -> list[Candidate]:
+    """Exact remaining balls first (narrow runs band), then the broadened band, which must also keep the required rate
+    within chase_rate_pct of the current one and the same analytical phase (40 from 24 is not 50 from 12).
+    No venue level: venue plus exact balls is too sparse to be useful."""
+    b = policy.BANDS[ctx.format]
+    base = {"runs_required": runs_required, "balls_remaining": balls_remaining,
+            "wickets_in_hand": max(1, 10 - wickets), "wickets_band": b.wickets}
+    exact = [c for c in _ladder(ctx, "chase.state", {**base, "runs_band": b.chase_exact_runs, "balls_band": 0},
+                                venue=False)]
+    broad = [Candidate(c.label + ", broadened band", c.scope, c.params, (*c.relaxed, "balls remaining band"))
+             for c in _ladder(ctx, "chase.state", {**base, "runs_band": b.chase_runs, "balls_band": b.chase_balls,
+                                                   "rate_band_pct": b.chase_rate_pct, "phase": phase}, venue=False)]
+    exact = [Candidate(c.label + ", exact balls remaining", c.scope, c.params, c.relaxed) for c in exact]
+    return exact + broad
+
+
 def analyses(ctx: HistoricalContext) -> dict[str, tuple[str, str, list[Candidate]]]:
     """analysis key -> (title, metric id, ordered candidates). Only analyses the current state supports."""
     if ctx.innings is None or ctx.closed:
@@ -149,10 +172,8 @@ def analyses(ctx: HistoricalContext) -> dict[str, tuple[str, str, list[Candidate
                                                                       "wickets": ctx.checkpoint_wickets,
                                                                       "wickets_band": bands.checkpoint_wickets}, venue=True))
     if ctx.innings == 2 and ctx.runs_required and ctx.balls_remaining:
-        out["chase"] = ("Comparable chase states", "chase.state", _ladder(ctx, "chase.state", {
-            "runs_required": ctx.runs_required, "balls_remaining": ctx.balls_remaining,
-            "wickets_in_hand": max(1, 10 - ctx.wickets), "runs_band": bands.chase_runs, "balls_band": bands.chase_balls,
-            "wickets_band": bands.wickets}, venue=True))
+        out["chase"] = ("Comparable chase states", "chase.state",
+                        chase_ladder(ctx, ctx.runs_required, ctx.balls_remaining, ctx.wickets, ctx.phase))
         if ctx.over == ctx.last_over and ctx.balls_remaining <= 6 and ctx.runs_required <= 60:
             fo = {"runs_required": ctx.runs_required, "balls_remaining": ctx.balls_remaining,
                   "runs_band": bands.final_over_runs, "last_over": ctx.last_over}
@@ -160,7 +181,8 @@ def analyses(ctx: HistoricalContext) -> dict[str, tuple[str, str, list[Candidate
                                  _ladder(ctx, "final_over.defence", fo, venue=True))
             if ctx.bowler_id:
                 out["final_over_bowler"] = ("Final over: this bowler defending", "final_over.defence",
-                                            _ladder(ctx, "final_over.defence", {**fo, "player": ctx.bowler_id},
+                                            _ladder(ctx, "final_over.defence", {**fo, "player": ctx.bowler_id,
+                                                                                  "bowler_role": "first_qualifying"},
                                                     venue=False))
     return out
 

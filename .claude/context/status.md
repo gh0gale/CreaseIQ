@@ -12,8 +12,9 @@ Last updated: 2026-12-03
 | P3–P6 — Intelligence design, UI/UX direction, architecture, roadmap | Approved (D-030 to D-040) |
 | M1 — Application and data foundation | Complete (approved, D-041) |
 | M2 — Match state, metrics and replay engine | Complete (approved, D-043) |
-| M3 — Historical analytical engine (I3 + I4) | Implemented and validated 2026-12-03; awaiting ChatGPT/user review |
-| M4–M9 | Not started |
+| M3 — Historical analytical engine (I3 + I4) | Complete (approved, D-045) |
+| M4 — Contextual match and player intelligence (I5 + I6) | Implemented and validated 2026-12-03; awaiting ChatGPT/user review |
+| M5–M9 | Not started |
 
 ## Implemented features (M1)
 
@@ -37,15 +38,23 @@ Last updated: 2026-12-03
 - API: `/api/history/metrics`, `POST /api/history/query`, `/api/history/evidence/{id}/sources`, `/api/replay/{id}/context`, `/api/replay/{id}/analysis`.
 - Dev evidence explorer inside the replay panel (`frontend/src/app/evidence-explorer.tsx`).
 
+## Implemented features (M4)
+
+- M3 corrections (D-045): exact-ball chase ladder plus rate/phase band with matched ranges; denominator-eligible distinct matches; final-over bowler roles; outcome denominators; checkpoint survivorship counts; evidence recovery query; POLICY_VERSION m4.1.
+- New metrics: `player.batting_usage`, `player.bowling_usage`, `batting.first_balls`, `phase.benchmark`; extended `batting.phase` (innings), `bowling.over` (dots, boundaries), `team.innings_total` (score).
+- `backend/intel/`: trigger trace and lifecycle, candidate framework, match intelligence (preview, target, checkpoint, first-innings outlook, chase, final over, phase, progression, resources, innings/match completion), player intelligence (roles, batting entry/phase/current with contribution, bowling opening over/spell/phase/pressure, automatic matchups).
+- API: `/api/replay/{id}/intelligence` (+ `/match`, `/players`, `/matchups`), `GET /api/history/evidence/{id}`.
+- Frontend: automatically updating intelligence panel (`frontend/src/app/intelligence-panel.tsx`); explorer shows denominators, matched ranges and recovers evicted evidence.
+
 ## In progress
 
 None.
 
 ## Current handoff
 
-- **State:** Local Git repository (no remote). M1 committed by the user; M2 and M3 changes uncommitted. Build `data/builds/cricsheet-2026-12-03.s3` (schema 3); the s1 and s2 builds are obsolete and can be deleted by the user.
-- **Last completed task:** M3 — Historical analytical engine.
-- **Relevant decisions:** D-043, D-044; pending P-024, P-027 (AI provider), P-013 (hosting), P-023, P-020, optional P-015/P-021/P-022.
-- **Open issues:** KI-006, KI-008, KI-010 to KI-013, KI-015 (partial), KI-016, KI-017, KI-020 to KI-030.
-- **Manual validation:** README "Run locally": start a replay, open "Historical evidence explorer (development)", Analyse position.
-- **Next step:** M4 — insight generation (I5/I6) on the M3 evidence layer, on explicit instruction only.
+- **State:** Local Git repository (no remote). M1–M3 committed by the user (HEAD 67d04ae); M4 changes uncommitted. Build `data/builds/cricsheet-2026-12-03.s3` (schema 3, unchanged in M4); the s1 and s2 builds are obsolete and can be deleted by the user.
+- **Last completed task:** M4 — Contextual match and situational player intelligence.
+- **Relevant decisions:** D-045, D-046; pending P-024, P-027 (AI provider), P-013 (hosting), P-023, P-020, optional P-015/P-021/P-022.
+- **Open issues:** KI-006, KI-008, KI-010 to KI-013, KI-015 (partial), KI-016, KI-017, KI-020 to KI-034.
+- **Manual validation:** README "Run locally": start a replay; the "Contextual intelligence" panel updates as the replay moves.
+- **Next step:** M5 — preferences, personalisation and notifications (I7) consuming M4 candidates, on explicit instruction only.

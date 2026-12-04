@@ -54,10 +54,14 @@ def evidence_id(dataset_version: str, metric: Metric, scope: Scope, params: dict
 
 def _aggregate(db, metric: Metric, scope: Scope, params: dict) -> dict[str | None, dict]:
     """Rows keyed by competition_id; key None = combined. GROUPING SETS keeps distinct matches exact for both."""
-    sums = ", ".join(f"coalesce(sum({f}), 0)::BIGINT AS {f}" for f in metric.sums)
+    cols = [f"coalesce(sum({f}), 0)::BIGINT AS {f}" for f in metric.sums]
+    cols += [f"min({f}) AS {f}__min, max({f}) AS {f}__max" for f in metric.ranges]
+    # Distinct matches count only matches with observations in the denominator (e.g. balls faced, not non-striker rows).
+    eligible = f" FILTER (WHERE {metric.count_field} > 0)" if metric.count_field else ""
     sql, bound = statement(metric, scope, params, f"""
-        SELECT competition_id, grouping(competition_id) AS g, count(*) AS n_rows, count(DISTINCT match_id) AS matches,
-               min(start_date) AS first_date, max(start_date) AS last_date{', ' + sums if sums else ''}
+        SELECT competition_id, grouping(competition_id) AS g, count(*) AS n_rows,
+               count(DISTINCT match_id){eligible} AS matches,
+               min(start_date){eligible} AS first_date, max(start_date){eligible} AS last_date{''.join(', ' + c for c in cols)}
         FROM obs GROUP BY GROUPING SETS ((competition_id), ())""")
     out = {}
     for r in db.query(sql, bound):
@@ -73,6 +77,9 @@ def _distribution(db, metric: Metric, scope: Scope, params: dict) -> dict[str | 
         FROM obs GROUP BY GROUPING SETS ((competition_id), ())""")
     out = {}
     for r in db.query(sql, bound):
+        if r["q"] is None:      # every observation has a null value (e.g. no innings reached a checkpoint)
+            out[None if r["g"] else r["competition_id"]] = None
+            continue
         out[None if r["g"] else r["competition_id"]] = {
             "percentiles": {f"p{int(p * 100)}": v for p, v in zip(PERCENTILES, r["q"], strict=True)},
             "min": r["min"], "max": r["max"], "mean": round(r["mean"], 2) if r["mean"] is not None else None,
@@ -90,14 +97,27 @@ def _histogram(db, metric: Metric, scope: Scope, params: dict) -> list[dict]:
             for r in rows]
 
 
-def _excluded_by_quality(db, scope: Scope) -> int:
+def _excluded_by_quality(db, scope: Scope) -> tuple[int, dict[str, int]]:
+    """(matches excluded, matches per reason). A match can carry several reasons, so the counts may overlap."""
     if not scope.exclude_reasons:
-        return 0
+        return 0, {}
     base = Scope(**{**scope.__dict__, "exclude_reasons": ()})
     hm, hp = matches_cte(base)
-    sql = f"WITH {hm} SELECT count(*) AS n FROM hm JOIN matches m USING (match_id) " \
-          "WHERE list_has_any(m.replay_ineligibility_reasons, $q_reasons)"
-    return db.query(sql, bind(sql, {**hp, "q_reasons": list(scope.exclude_reasons)}))[0]["n"]
+    sql = f"""WITH {hm} SELECT r, grouping(r) AS g, count(DISTINCT hm.match_id) AS n
+              FROM hm JOIN matches m USING (match_id), unnest(m.replay_ineligibility_reasons) AS t(r)
+              WHERE list_contains($q_reasons, r) GROUP BY GROUPING SETS ((r), ())"""
+    rows = db.query(sql, bind(sql, {**hp, "q_reasons": list(scope.exclude_reasons)}))
+    total = next((x["n"] for x in rows if x["g"]), 0)
+    return total, {x["r"]: x["n"] for x in rows if not x["g"]}
+
+
+def recovery_query(metric: Metric, scope: Scope, params: dict) -> dict | None:
+    """The typed POST /api/history/query body that recomputes this evidence (same id) after cache eviction."""
+    if scope.cutoff is None or not scope.exclude_match_id:
+        return None
+    return {"metric_id": metric.id, "params": {k: v for k, v in params.items() if v is not None},
+            "anchor_match_id": scope.exclude_match_id, "competitions": list(scope.competitions), "era": scope.era,
+            "opposition_class": scope.opposition_class, "at_anchor_venue": scope.venue_id is not None}
 
 
 def _block(metric: Metric, row: dict | None, params: dict, dist: dict | None) -> dict:
@@ -114,13 +134,17 @@ def _block(metric: Metric, row: dict | None, params: dict, dist: dict | None) ->
         return block
     block["values"] = metric.values(row, params)
     block["distribution"] = dist
+    if metric.ranges:
+        block["matched_ranges"] = {f: [row[f"{f}__min"], row[f"{f}__max"]] for f in metric.ranges}
     if metric.binary:
         s, t, f = (row[x] for x in metric.binary)
         ci = wilson(s, s + f)
         block["numerator"], block["denominator"] = s, s + f
         block["uncertainty"] = None if ci is None else {
             "method": "Wilson score interval, 95%", "lower_pct": round(100 * ci[0], 1), "upper_pct": round(100 * ci[1], 1),
-            "excluded_ties": t, "note": "Uncertainty of a past frequency; not a probability for the current match."}
+            "excluded_ties": t, "outcome": metric.binary_label,
+            "denominator": f"decisive results: {s} {metric.binary_label} + {f} not = {s + f} ({t} ties excluded)",
+            "note": "Uncertainty of a past frequency; not a probability for the current match."}
     elif metric.unit in ("delivery", "over"):
         block["uncertainty"] = {"method": "none", "note": "No interval: observations are clustered within matches; "
                                                          "the tier reflects sample size and distinct matches."}
@@ -136,7 +160,8 @@ def evaluate(db, dataset_version: str, metric: Metric, scope: Scope, params: dic
           "dataset_version": dataset_version, "subject": metric.subject(params), "params": params,
           "unit": metric.unit, "cutoff": scope.cutoff.isoformat() if scope.cutoff else None,
           "competitions": list(scope.competitions), "filters": scope.key(), "scope_text": scope.describe(),
-          "relaxed": [], "limitations": list(metric.limitations), "binary_label": metric.binary_label or None}
+          "relaxed": [], "limitations": list(metric.limitations), "binary_label": metric.binary_label or None,
+          "recovery": recovery_query(metric, scope, params)}
     if len(scope.competitions) > 1 and metric.pooling != "t20_individual":
         ev.update(tier="invalid", combined=None, by_competition={}, histogram=None, exclusions={},
                   invalid_reason="This metric depends on team, venue or match context and is never pooled across "
@@ -150,11 +175,12 @@ def evaluate(db, dataset_version: str, metric: Metric, scope: Scope, params: dic
     ev["tier"] = combined["tier"]
     ev["histogram"] = _histogram(db, metric, scope, params) if metric.hist_field and combined["tier"] != "insufficient" \
         else None
+    excluded, by_reason = _excluded_by_quality(db, scope)
     ev["exclusions"] = {
         "replay_match": scope.exclude_match_id,
         "rule": "Only matches that ended strictly before the cutoff date (same-day matches excluded).",
         "data_quality_reasons": list(scope.exclude_reasons),
-        "matches_excluded_for_data_quality": _excluded_by_quality(db, scope)}
+        "matches_excluded_for_data_quality": excluded, "excluded_by_reason": by_reason}
     if len(scope.competitions) > 1:
         ev["limitations"].append("IPL and T20I observations are combined; per-competition contributions are shown.")
     if combined["tier"] == "limited":
@@ -167,8 +193,9 @@ def evaluate(db, dataset_version: str, metric: Metric, scope: Scope, params: dic
 def sources(db, metric: Metric, scope: Scope, params: dict, page: int, size: int) -> dict:
     """Paginated source matches behind an evidence record (most recent first)."""
     size = max(1, min(size, policy.MAX_SOURCE_PAGE))
-    sql, bound = statement(metric, scope, params, """
-        , src AS (SELECT match_id, count(*) AS observations FROM obs GROUP BY match_id)
+    count = f"sum({metric.count_field})" if metric.count_field else "count(*)"
+    sql, bound = statement(metric, scope, params, f"""
+        , src AS (SELECT match_id, {count} AS observations FROM obs GROUP BY match_id HAVING {count} > 0)
         SELECT hm.match_id, hm.competition_id, hm.start_date, v.name AS venue, t1.name AS team1, t2.name AS team2,
                src.observations, count(*) OVER () AS total
         FROM src JOIN hm USING (match_id) LEFT JOIN venues v ON v.venue_id = hm.venue_id
