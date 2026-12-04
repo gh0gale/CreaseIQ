@@ -130,3 +130,16 @@ Append one entry per meaningful task. Newest last.
 - **Frontend moves:** `src/app/evidence-explorer.tsx` → `src/shared/`; `src/app/intelligence-panel.tsx` → `src/features/intelligence/`; imports via `@/`.
 - **Docs and rules:** new `docs/code_flow.md`, new `.claude/rules/code-organization.md`; paths updated in README, CLAUDE.md, system architecture, metric catalogue, intelligence policies, status, known issues (KI-035 added); D-047.
 - **Status:** Done and verified; pending review. Not committed.
+
+---
+
+## 2026-12-04 — M5 Preferences, personalisation and notifications (I7)
+
+- **Approval recorded:** M4-R approved (D-048).
+- **Backend (new):** `features/f1_tracking/tracking.py` (Preferences, PRESETS, UserContext, `resolve`, `player_status`, `recommend`, `player_names`); `features/f2_events/events.py` (EventLog, event detection, `situations`, `decide`, `notifications`); `features/f5_feed/feed.py` (`snapshot`, `score`, grouping, layout, `build_feed`, `catch_up`).
+- **Backend (changed):** `features/flow.py` adds `personalise` and `persona_events` (M4 `IntelligenceService` unchanged); `app/main.py` adds 4 thin routes and `app.state.events`; `app/schemas.py` adds the M5 request and response contracts.
+- **Frontend:** `zustand` added (approved in the architecture); `shared/use-latest.ts`; `features/f1_tracking/{personas.ts,preferences-editor.tsx}`; `features/f2_events/notifications.tsx`; `features/f5_feed/feed-panel.tsx`; `app/replay.tsx` hosts the feed; `features/intelligence/intelligence-panel.tsx` uses `useLatest` instead of debounce plus abort; `lib/api.ts` M5 types.
+- **Fixes found by the browser check:** coming back did not request a catch-up (history state added to the request key); the takeaway was shown twice when the explanation was also shown.
+- **Tests:** `tests/test_personalisation.py` (11 tests).
+- **Docs:** `docs/code_flow.md` (M5 flow, tree, API, frontend), `docs/intelligence_policies.md` (M5 values), `docs/system_architecture.md` (M5 section), README (feed and routes), D-048, KI-030 update, KI-036 to KI-039.
+- **Status:** Implemented and validated; pending review. Not committed.

@@ -76,6 +76,40 @@ Status: approved, 3 December 2026 (D-032 to D-037). Every numeric value in this 
 
 The exact thresholds for each mode are set in M5.
 
+### M5 concrete values (provisional, `FEED_POLICY_VERSION` m5.1)
+
+Code: `backend/features/f5_feed/feed.py` (ranking, layout, catch-up) and `backend/features/f2_events/events.py` (events, alerts). All values are uncalibrated engineering defaults.
+
+**Ranking dimensions:**
+- **U (user relevance)** = 0.7 × involvement + 0.3 × interest. Involvement: direct 1, indirect 0.5, general 0.2. Interest: 1 if the candidate category matches a selected interest, 0 otherwise, 0.5 when no interests are selected.
+- **M (significance)** = the M4 candidate significance level: high 1, medium 0.6, low 0.3.
+- **C (freshness)** = 1 / (1 + age / 12), with age in replay positions since the trigger.
+- **E (evidence)**: stronger 1, standard 0.8, limited 0.5, factual 0.5, insufficient 0.2.
+- **N (novelty)**: 1 if triggered after the persona's last viewed position, otherwise 0.3.
+
+**Levels and layout:** critical = high significance and (direct involvement or a match-level candidate); highly relevant S ≥ 0.6; supporting S ≥ 0.4; otherwise background. Critical items lead, then S. One primary card, up to 3 supporting cards, up to 8 background items. Candidates with insufficient evidence take a prominent slot only when their significance is high. Grouping: one situation group per innings (checkpoint, outlook, phase, resources, chase, final over), one group per player (non-matchup), matchups by lifecycle group.
+
+**Depth:** facts, limitations and evidence references are identical at every depth. Simple shows a one-sentence takeaway; Balanced adds the explanation; Advanced adds values and uncertainty to the evidence references.
+
+**Match significance (F2, same for every persona):** routine, notable, important, critical. Examples: wicket important; batting 50 important, 100/150/200 critical; bowling 3–4 wickets important, 5+ critical; final over and result critical; big over (T20 ≥ 18 runs, ODI ≥ 15) notable, huge over (T20 ≥ 24, ODI ≥ 20) important; approaching milestone within 5 runs.
+
+**User relevance (F1):** direct (tracked player, or followed team for team-level events), indirect (followed team for player-level events, or the team of a tracked player), general (any important or critical event, match start, innings start), low.
+
+**Alert modes:**
+
+| Mode | Notifies |
+|---|---|
+| Minimal | The result; critical events of indirect or direct relevance; important or critical milestones of tracked subjects |
+| Balanced | Minimal, plus every critical event and every direct event except quota completion |
+| Detailed | Balanced, plus every indirect or direct event, every important event, and phase changes and situations of general relevance |
+| Silent | Nothing; the feed still updates |
+
+An explicit per-event alert overrides the mode, except in Silent.
+
+**Delivery:** notifications cover events revealed in (since, position]. Events at one delivery form one notification. More than 3 notifications in one interval (fast playback, seek forward) become one consolidated notification listing every important or critical item (up to 12) and at most 5 items in total otherwise, with a count of the rest. A first request, or a seek backwards, sends no backlog.
+
+**Catch-up:** offered when at least 24 positions were missed since the last viewed position; lists up to 12 events by innings, score changes, and the interval figures of tracked players next to their totals.
+
 ## Grounded AI (I8)
 
 - **Generation is triggered by a material change:** a wicket, a phase change, the end of an over with a significant state change, the arrival of a new insight in the primary slot, or a catch-up request.

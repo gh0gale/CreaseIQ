@@ -1,4 +1,5 @@
-"""Intelligence flow (M4): the entry point that connects replay, triggers and the F3 / F4 builders.
+"""Intelligence flow: the entry points that connect replay, triggers, the F3 / F4 builders (M4) and the personalised
+F1 -> F2 -> F5 path (M5, `personalise`).
 
     IntelligenceService.generate(timeline, position)
       1. cache lookup by (match, position)
@@ -17,10 +18,14 @@ import time
 from collections import OrderedDict
 
 from features.candidates import Env
+from features.f1_tracking.tracking import Preferences, resolve
+from features.f2_events.events import EventLog, decide, notifications, situations
 from features.f3_match import match as f3
 from features.f4_player import batting, bowling, matchup, roles
+from features.f5_feed.feed import build_feed, snapshot
 from features.policy import CACHE_RESPONSES, INTEL_POLICY_VERSION, LIFECYCLE_HISTORY_LIMIT
 from features.triggers import trace
+from shared.cricket.state import replay
 
 # trigger-group category -> builder (F3 match.*, F4 player.*)
 BUILDERS = {
@@ -92,3 +97,42 @@ class IntelligenceService:
                  and (player_id is None or player_id in c["related"]["player_ids"])]
         return {**resp, "candidates": cands, "lifecycle": [x for x in resp["lifecycle"]
                                                            if x["category"].startswith(prefixes)]}
+
+
+# ---- M5: personalised flow (F1 -> F2 -> F5) ---------------------------------------------------------------------
+def personalise(intel: IntelligenceService, log: EventLog, tl, position: int, prefs: Preferences,
+                since: int | None, last_seen: int | None) -> dict:
+    """One persona at one cursor. Candidates are shared and cached (persona-independent); only selection, ranking,
+    notification decisions and the catch-up are personal. The backend keeps no persona state.
+
+      1. shared candidates   IntelligenceService.generate (cached per match and position)
+      2. F1                  resolve the persona against the state at the cursor (F2 log holds the state)
+      3. F2                  decide every revealed event for this persona; notifications for (since, position]
+      4. F5                  rank, group and lay out the feed; catch-up for (last_seen, position]
+    """
+    t0 = time.perf_counter()
+    resp = intel.generate(tl, position)
+    with log.at(tl, position) as (st, events):
+        ctx = resolve(prefs, tl, st)
+        now = snapshot(st, tl, ctx.tracked)
+    then = None
+    if last_seen is not None and 0 <= last_seen < position:
+        then = snapshot(replay(tl.data, list(tl.events), last_seen), tl, ctx.tracked)
+    window = -1 if since is None else min(since, position)
+    decided = [decide(e, ctx) for e in [*events, *situations(resp["candidates"], window, position)]]
+    decided.sort(key=lambda e: (e["position"], e["id"]))
+    notes = None if since is None else notifications(decided, min(since, position), position)
+    out = build_feed(resp, ctx, now, then, decided, notes, position, last_seen)
+    out["stats"]["generation_ms"] = round(1000 * (time.perf_counter() - t0), 1)
+    out["stats"]["shared_candidates_cached"] = resp["cached"]
+    return out
+
+
+def persona_events(log: EventLog, tl, position: int, prefs: Preferences, since: int | None) -> dict:
+    """F2 alone: the persona's decisions for the events revealed in (since, position] and their notifications."""
+    lo = -1 if since is None else min(since, position)
+    with log.at(tl, position) as (st, events):
+        ctx = resolve(prefs, tl, st)
+    decided = [decide(e, ctx) for e in events if e["position"] > lo]
+    return {"match_id": tl.data.match["match_id"], "position": position, "persona_id": ctx.persona_id,
+            "since": lo, "events": decided, "notifications": notifications(decided, lo, position)}

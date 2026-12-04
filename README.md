@@ -13,7 +13,7 @@ foundation**. See [docs/implementation_roadmap.md](docs/implementation_roadmap.m
 ## Repository layout
 
 ```
-backend/    FastAPI routes (app/), data foundation (f0_data/), shared cricket/history/db (shared/), F3/F4 intelligence (features/), tests, dataset.lock.json
+backend/    FastAPI routes (app/), data foundation (f0_data/), shared cricket/history/db (shared/), F1/F2/F3/F4/F5 features (features/), tests, dataset.lock.json
 frontend/   Next.js + TypeScript + Tailwind development UI
 docs/       Product requirements and P2–P6 design documents
 research/   P2 exploratory scripts (data git-ignored)
@@ -113,3 +113,14 @@ Ball-by-ball data and the player and venue register come from [Cricsheet](https:
 [Open Data Commons Attribution License (ODC-By) 1.0](https://opendatacommons.org/licenses/by/1-0/). Each match archive's
 `LICENSE.txt` and `README.txt` are preserved unmodified in the raw snapshot. All totals cover the available ball-by-ball
 data only. They are not official career or competition records.
+
+## Personalised feed (M5)
+
+The replay panel includes a personalised feed. Preset personas (Aarav, Rajesh, Neha, Neutral) are preference inputs to the same engine as custom personas; preferences and each persona's notification history live in the browser session only. Use **Compare** to see two personas on the same facts, **Settings** to edit follows, watchlist, interests, depth and alerts, and **Step away** / **Come back** to see the catch-up.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/personas/presets` | Preset persona preferences with display names |
+| `POST /api/personas/recommendations` | Replay-ready matches featuring the followed players or teams |
+| `POST /api/replay/{id}/feed` | Ranked, grouped feed for one persona at a position (body: preferences, position, since, last_seen) |
+| `POST /api/replay/{id}/events` | That persona's event decisions and notifications for (since, position] |

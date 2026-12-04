@@ -11,7 +11,7 @@ The system is a **modular monolith**: one backend API, one frontend, and separat
 
 ```
 Browser (Next.js app)
-  │  persona and replay session state live in the browser (Zustand from M5)
+  │  persona and replay session state live in the browser (Zustand, sessionStorage; implemented M5)
   │  HTTPS, JSON, typed contracts
   ▼
 FastAPI backend (Python)
@@ -142,3 +142,9 @@ These are not installed yet. Each will be added in the milestone that first need
   - a clean build takes about 28 s;
   - API queries take 2–35 ms locally.
 - **Deployment options:** ship the prebuilt read-only DuckDB file with the backend image, or rebuild it from Parquet at deploy time. Either way, no runtime writes are needed.
+
+## M5 personalisation (implemented)
+
+- **Backend:** `features/f1_tracking/tracking.py`, `features/f2_events/events.py`, `features/f5_feed/feed.py`, orchestrated by `features.flow.personalise`. Candidate generation stays shared and cached (`IntelligenceService`); personalisation runs per request and keeps no persona state. New routes: `POST /api/replay/{id}/feed`, `POST /api/replay/{id}/events`, `GET /api/personas/presets`, `POST /api/personas/recommendations`. Details: `docs/code_flow.md`.
+- **Bounded memory:** intelligence responses 256 (LRU), event logs 32 matches (LRU, per-match lock), evidence 2,048, timelines 64; browser tray 30 notifications and 400 delivered ids per persona and match.
+- **Measured (local, one process):** full sequential playback of IPL 1473458 (512 positions) and ODI 1466426 (1,198 positions) for two personas each: feed median 5–6 ms, p95 166–422 ms, max 1.3 s (cold generation at significant positions); responses median 14–16 KB, max 21 KB; process memory 97 MB at start, 393 MB after both matches.

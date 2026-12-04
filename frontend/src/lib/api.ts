@@ -112,7 +112,7 @@ export async function api<T>(path: string, params: Params = {}, signal?: AbortSi
   return body as T;
 }
 
-/** POST a JSON body (used only to recompute evicted evidence from its typed recovery query). */
+/** POST a JSON body (evidence recovery queries, personalised feed and event requests). */
 export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   let res: Response;
   try {
@@ -279,3 +279,68 @@ export type IntelligenceResponse = {
   lifecycle: { group_key: string; category: string; status: "superseded" | "historical" | "completed"; revision: number; from_position: number; to_position: number }[];
   stats: { candidates: number; evidence_queries: number; generation_ms: number }; cached: boolean;
 };
+
+// ---- Personalisation (M5). Mirrors FeedResponse, PersonaEventsResponse and Preferences in backend/app/schemas.py. ----
+export const INTERESTS = ["batting", "bowling", "matchups", "pressure", "team_performance", "historical_records", "player_performance"] as const;
+export const EVENT_TYPES = ["match_start", "innings_start", "innings_end", "result", "phase_change", "final_over", "batter_arrival",
+  "opening_over", "bowler_introduction", "bowler_return", "wicket", "batting_milestone", "approaching_milestone",
+  "bowling_milestone", "partnership", "big_over", "wicket_over", "quota_complete", "substitution", "situation"] as const;
+export type Interest = (typeof INTERESTS)[number];
+export type EventType = (typeof EVENT_TYPES)[number];
+export type Depth = "simple" | "balanced" | "advanced";
+export type AlertMode = "minimal" | "balanced" | "detailed" | "silent";
+
+export type Preferences = {
+  persona_id: string; label: string; players: string[]; teams: string[]; watchlist: string[];
+  interests: Interest[]; depth: Depth; alerts: AlertMode; event_alerts: Partial<Record<EventType, boolean>>;
+};
+export type PresetPersona = { preferences: Preferences; names: Record<string, string> };
+
+export type Significance = "routine" | "notable" | "important" | "critical";
+export type MatchEvent = {
+  id: string; position: number; event_id: string; innings: number | null; type: string; significance: Significance;
+  relevance: "low" | "general" | "indirect" | "direct" | null; text: string; score: string | null;
+  reasons: string[] | null; notify: boolean | null;
+};
+export type Notification = {
+  id: string; consolidated: boolean; position: number; significance: Significance; title: string; why: string;
+  items: (Omit<MatchEvent, "innings" | "reasons" | "notify">)[]; more: number;
+};
+export type FeedEvidenceRef = {
+  evidence_id: string; metric_id: string; analysis: string; role: string; status: "selected" | "insufficient"; tier: Tier;
+  selected_label: string | null; scope: string; observations: number; observation_unit: string | null;
+  distinct_matches: number; recovery: RecoveryQuery | null; values?: Record<string, number | null> | null;
+  uncertainty?: Uncertainty | null;
+};
+export type FeedCard = {
+  id: string; category: string; level: "critical" | "highly_relevant" | "supporting" | "background"; depth: Depth;
+  headline: string; takeaway: string | null; explanation: string | null;
+  facts: { label: string; value: string | number | null; kind: string }[];
+  quality: IntelCandidate["quality"]; scope: string | null; limitations: string[]; evidence: FeedEvidenceRef[];
+  subject: string; trigger: { type: string; position: number; event_id: string };
+  lifecycle: { status: string; revision: number }; dedupe_key: string;
+  score: Record<"U" | "M" | "C" | "E" | "N" | "S", number>; reasons: string[]; deterministic_text: boolean;
+  related: { id: string; category: string; headline: string }[];
+};
+export type CatchUp = {
+  from_position: number; to_position: number; missed_events: number; events_by_innings: Record<string, MatchEvent[]>;
+  score_changes: { innings: number; batting_team: string; from: string | null; to: string; closed: boolean }[];
+  players: { player_id: string; name: string; innings: number; kind: "batting" | "bowling"; interval: Record<string, number>; total: Record<string, number | boolean> }[];
+  required_then: number | null; required_now: number | null; note: string;
+};
+export type FeedResponse = {
+  match_id: string; position: number; event_id: string; cutoff: string; persona_id: string; feed_policy_version: string;
+  intel_policy_version: string; depth: Depth; alerts: AlertMode;
+  overview: {
+    status: string; result: string | null;
+    innings: { number: number; batting_team: string; runs: number; wickets: number; overs: string; target: number | null; closed: boolean }[];
+    live: { phase: string | null; run_rate: number | null; runs_required: number | null; balls_remaining: number | null; required_rate: number | null; batters: string[]; bowler: string | null } | null;
+  };
+  tracked: { player_id: string; name: string; source: "follow" | "watchlist"; team_id: string; status: string; figures: Record<string, number | boolean | string>[] }[];
+  teams: string[]; unmatched: { players: string[]; teams: string[] }; watchlist_expired: boolean;
+  primary: FeedCard | null; supporting: FeedCard[];
+  background: { id: string; category: string; headline: string; level: string; score: number; related: number }[];
+  hidden: number; events: MatchEvent[]; notifications: Notification[] | null; catch_up: CatchUp | null;
+  weights: Record<string, number>; stats: { candidates: number; groups: number; events: number; generation_ms: number; shared_candidates_cached: boolean };
+};
+export type Recommendations = { items: (MatchSummary & { reason: string })[]; unmatched: { players: string[]; teams: string[] }; note: string };

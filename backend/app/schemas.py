@@ -2,7 +2,9 @@
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from features.f1_tracking.tracking import Preferences
 
 CompetitionId = Literal["ipl", "t20i", "odi"]
 Format = Literal["t20", "odi"]
@@ -637,3 +639,190 @@ class IntelligenceResponse(BaseModel):
     lifecycle: list[LifecycleEntry]
     stats: dict
     cached: bool
+
+
+# ---- M5: preferences, events, personalised feed --------------------------------------------------------------------
+class FeedRequest(BaseModel):
+    """`since`: last position this persona was notified for (None: start notifying from now). `last_seen`: last
+    position this persona viewed (None: no catch-up and no novelty history)."""
+    model_config = ConfigDict(extra="forbid")
+    preferences: Preferences
+    position: int = Field(ge=0, le=5_000)
+    since: int | None = Field(None, ge=-1, le=5_000)
+    last_seen: int | None = Field(None, ge=0, le=5_000)
+
+
+class EventsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    preferences: Preferences
+    position: int = Field(ge=0, le=5_000)
+    since: int | None = Field(None, ge=-1, le=5_000)
+
+
+Significance = Literal["routine", "notable", "important", "critical"]
+UserRelevance = Literal["low", "general", "indirect", "direct"]
+
+
+class MatchEvent(BaseModel):
+    id: str
+    position: int
+    event_id: str
+    innings: int | None
+    type: str
+    significance: Significance
+    relevance: UserRelevance | None = None
+    text: str
+    score: str | None
+    reasons: list[str] | None = None
+    notify: bool | None = None
+
+
+class DecidedEvent(MatchEvent):
+    player_ids: list[str]
+    team_ids: list[str]
+    notify_reason: str
+    feed: bool
+    record: bool
+    candidate_id: str | None = None
+
+
+class NotificationItem(BaseModel):
+    id: str
+    position: int
+    event_id: str
+    type: str
+    significance: Significance
+    relevance: UserRelevance
+    text: str
+    score: str | None
+
+
+class Notification(BaseModel):
+    id: str
+    consolidated: bool
+    position: int
+    significance: Significance
+    title: str
+    why: str
+    items: list[NotificationItem]
+    more: int
+
+
+class FeedEvidenceRef(BaseModel):
+    evidence_id: str
+    metric_id: str
+    analysis: str
+    role: str
+    status: Literal["selected", "insufficient"]
+    tier: Tier
+    selected_label: str | None
+    scope: str
+    observations: int
+    observation_unit: str | None
+    distinct_matches: int
+    recovery: dict | None
+    values: dict[str, float | int | None] | None = None
+    uncertainty: Uncertainty | None = None
+
+
+class FeedCard(BaseModel):
+    id: str
+    category: str
+    level: Literal["critical", "highly_relevant", "supporting", "background"]
+    depth: Literal["simple", "balanced", "advanced"]
+    headline: str
+    takeaway: str | None
+    explanation: str | None
+    facts: list[IntelFact]
+    quality: Literal["factual", "insufficient", "limited", "standard", "stronger"]
+    scope: str | None
+    limitations: list[str]
+    evidence: list[FeedEvidenceRef]
+    subject: str
+    trigger: dict
+    lifecycle: dict
+    dedupe_key: str
+    score: dict[str, float]
+    reasons: list[str]
+    deterministic_text: bool
+    related: list[dict[str, str]]
+
+
+class BackgroundItem(BaseModel):
+    id: str
+    category: str
+    headline: str
+    level: str
+    score: float
+    related: int
+
+
+class TrackedPlayer(BaseModel):
+    player_id: str
+    name: str
+    source: Literal["follow", "watchlist"]
+    team_id: str
+    status: str
+    figures: list[dict]
+
+
+class CatchUp(BaseModel):
+    from_position: int
+    to_position: int
+    missed_events: int
+    events_by_innings: dict[str, list[MatchEvent]]
+    score_changes: list[dict]
+    players: list[dict]
+    required_then: int | None
+    required_now: int | None
+    note: str
+
+
+class FeedResponse(BaseModel):
+    match_id: str
+    position: int
+    event_id: str
+    cutoff: dt.date
+    persona_id: str
+    feed_policy_version: str
+    intel_policy_version: str
+    depth: str
+    alerts: str
+    overview: dict
+    tracked: list[TrackedPlayer]
+    teams: list[str]
+    unmatched: dict[str, list[str]]
+    watchlist_expired: bool
+    primary: FeedCard | None
+    supporting: list[FeedCard]
+    background: list[BackgroundItem]
+    hidden: int
+    events: list[MatchEvent]
+    notifications: list[Notification] | None
+    catch_up: CatchUp | None
+    weights: dict[str, float]
+    stats: dict
+
+
+class PersonaEventsResponse(BaseModel):
+    match_id: str
+    position: int
+    persona_id: str
+    since: int
+    events: list[DecidedEvent]
+    notifications: list[Notification]
+
+
+class PresetPersona(BaseModel):
+    preferences: Preferences
+    names: dict[str, str]
+
+
+class Recommendation(MatchSummary):
+    reason: str
+
+
+class Recommendations(BaseModel):
+    items: list[Recommendation]
+    unmatched: dict[str, list[str]]
+    note: str

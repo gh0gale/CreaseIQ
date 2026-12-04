@@ -1,5 +1,5 @@
 """FastAPI application: health, dataset provenance, outcome-free catalogue (M1), stateless replay (M2), the
-historical analytical engine (M3) and contextual match and player intelligence (M4).
+historical analytical engine (M3), contextual match and player intelligence (M4) and personalisation (M5).
 
 Endpoints are sync `def`: DuckDB is a blocking in-process engine, so FastAPI runs them in its threadpool.
 """
@@ -16,7 +16,10 @@ from app.schemas import (
     AnalysisResponse,
     CompetitionId,
     DatasetInfo,
+    EventsRequest,
     Evidence,
+    FeedRequest,
+    FeedResponse,
     Health,
     HistoricalContext,
     HistoryQuery,
@@ -25,15 +28,20 @@ from app.schemas import (
     MatchSummary,
     MetricInfo,
     Page,
+    PersonaEventsResponse,
     PlayerResult,
+    PresetPersona,
     Readiness,
+    Recommendations,
     ReplayMeta,
     ReplayState,
     ReplayUnit,
     SourcesPage,
     TeamResult,
 )
-from features.flow import IntelligenceService
+from features.f1_tracking.tracking import PRESETS, Preferences, player_names, recommend
+from features.f2_events.events import EventLog
+from features.flow import IntelligenceService, persona_events, personalise
 from shared import catalogue
 from shared.cricket.config import FORMATS
 from shared.cricket.replay import UNITS, ReplayService, ReplayUnavailable, Timeline
@@ -89,6 +97,7 @@ def create_app(db: Database | None = None) -> FastAPI:
         app.state.replay = ReplayService(app.state.db)
         app.state.history = HistoryService(app.state.db)
         app.state.intel = IntelligenceService(app.state.history)
+        app.state.events = EventLog()
         yield
         app.state.db.close()
 
@@ -246,6 +255,28 @@ def create_app(db: Database | None = None) -> FastAPI:
     @app.get("/api/replay/{match_id}/intelligence/matchups", response_model=IntelligenceResponse)
     def replay_matchup_intelligence(request: Request, tl: TL, position: Position = 0):
         return IntelligenceService.select(intel(request, tl, position), "matchups")
+
+    # ---- M5: preferences (F1), events and notifications (F2), personalised feed (F5) ------------------------------
+    @app.get("/api/personas/presets", response_model=list[PresetPersona])
+    def persona_presets(db: DB):
+        """Preset personas: preference inputs for the same engine as custom personas, with display names."""
+        return [{"preferences": p, "names": player_names(db, [*p.players, *p.watchlist])} for p in PRESETS.values()]
+
+    @app.post("/api/personas/recommendations", response_model=Recommendations)
+    def persona_recommendations(db: DB, prefs: Preferences):
+        return recommend(db, prefs)
+
+    @app.post("/api/replay/{match_id}/feed", response_model=FeedResponse)
+    def replay_feed(request: Request, tl: TL, body: FeedRequest):
+        """One persona's ranked, grouped feed, notifications for (since, position] and catch-up for
+        (last_seen, position]. Stateless: the browser keeps each persona's history."""
+        s = request.app.state
+        return personalise(s.intel, s.events, tl, checked(tl, body.position), body.preferences, body.since,
+                           body.last_seen)
+
+    @app.post("/api/replay/{match_id}/events", response_model=PersonaEventsResponse)
+    def replay_events(request: Request, tl: TL, body: EventsRequest):
+        return persona_events(request.app.state.events, tl, checked(tl, body.position), body.preferences, body.since)
 
     return app
 

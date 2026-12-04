@@ -36,7 +36,7 @@ Claude may raise concerns and suggest alternatives, but does not change approved
 
 ## Current state
 
-P1–P6 and M1–M4 approved (D-009 to D-046). **M4-R feature-oriented restructuring done, awaiting review** (D-047); M5 not started. Code: `backend/` (`app/` thin routes, `f0_data/` data build, `shared/` cricket rules, replay, history and db, `features/` F3 match and F4 player intelligence), `frontend/` (Next.js; `app/`, `features/`, `shared/`, `lib/`). Code map and flows: [docs/code_flow.md](docs/code_flow.md). Data in git-ignored `data/`; pinned sources in `backend/dataset.lock.json`. Setup and commands: [README.md](README.md). Run Python tools as `python -m ...` (KI-020). Check [.claude/context/status.md](.claude/context/status.md) before any work.
+P1–P6, M1–M4 and M4-R approved (D-009 to D-048). **M5 personalisation implemented, awaiting review** (D-048); M6 not started. Code: `backend/` (`app/` thin routes, `f0_data/` data build, `shared/` cricket rules, replay, history and db, `features/` F1 tracking, F2 events, F3 match and F4 player intelligence, F5 feed), `frontend/` (Next.js; `app/`, `features/`, `shared/`, `lib/`). Code map and flows: [docs/code_flow.md](docs/code_flow.md). Data in git-ignored `data/`; pinned sources in `backend/dataset.lock.json`. Setup and commands: [README.md](README.md). Run Python tools as `python -m ...` (KI-020). Check [.claude/context/status.md](.claude/context/status.md) before any work.
 
 ## How we work
 

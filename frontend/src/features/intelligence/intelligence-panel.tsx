@@ -1,14 +1,14 @@
 "use client";
 
-// M4 development intelligence panel. Follows the replay position automatically: each new position triggers one
-// debounced request; an older in-flight request is aborted, and a response is shown only if it matches the current
-// match and position. The factual replay keeps playing while analysis loads. Every number comes from the backend.
+// M4 development intelligence panel ("Behind the intelligence"). Follows the replay position automatically with the
+// shared non-starving latest-wins hook; a response for an older position is labelled as such. The factual replay
+// keeps playing while analysis loads. Every number comes from the backend.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type IntelCandidate, type IntelEvidenceRef, type IntelligenceResponse } from "@/lib/api";
 import { Sources, TierBadge } from "@/shared/evidence-explorer";
+import { useLatest } from "@/shared/use-latest";
 
-const DEBOUNCE_MS = 200;
 const QUALITY_STYLE: Record<IntelCandidate["quality"], string> = {
   stronger: "bg-emerald-500/20 text-emerald-300",
   standard: "bg-sky-500/20 text-sky-300",
@@ -82,31 +82,12 @@ function Card({ c }: { c: IntelCandidate }) {
 }
 
 export default function IntelligencePanel({ matchId, position }: { matchId: string; position: number }) {
-  const [data, setData] = useState<IntelligenceResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => {
-      setLoading(true);
-      api<IntelligenceResponse>(`/api/replay/${encodeURIComponent(matchId)}/intelligence`, { position }, ctrl.signal)
-        .then((r) => {
-          // The effect's cleanup aborts superseded requests; the check below also rejects any response that does not
-          // match the requested match and position.
-          if (r.match_id === matchId && r.position === position) {
-            setData(r);
-            setError(null);
-          }
-        })
-        .catch((e: unknown) => {
-          if ((e as Error).name !== "AbortError") setError(e instanceof Error ? e.message : "Intelligence failed");
-        })
-        .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
-    }, DEBOUNCE_MS);
-    return () => { clearTimeout(t); ctrl.abort(); };
-  }, [matchId, position]);
-
+  // Non-starving latest-wins loading (M5): fast playback updates at backend pace instead of waiting for a pause.
+  const latest = useLatest<IntelligenceResponse>(`${matchId}:${position}`, (key) => {
+    const [mid, pos] = key.split(":");
+    return api<IntelligenceResponse>(`/api/replay/${encodeURIComponent(mid)}/intelligence`, { position: Number(pos) });
+  });
+  const { data, error, busy: loading } = latest;
   const current = data && data.match_id === matchId ? data : null;
   const stale = current !== null && current.position !== position;
   return (

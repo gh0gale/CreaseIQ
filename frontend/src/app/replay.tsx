@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import EvidenceExplorer from "@/shared/evidence-explorer";
 import IntelligencePanel from "@/features/intelligence/intelligence-panel";
+import FeedPanel from "@/features/f5_feed/feed-panel";
 import { api, type InningsView, type ReplayMeta, type ReplayState, type ReplayUnit } from "@/lib/api";
 
 const SPEEDS = [
@@ -256,6 +257,7 @@ export default function ReplayPanel({ matchId, onClose }: { matchId: string; onC
           )}
 
           {cur && <Cards inn={cur} />}
+          <FeedPanel matchId={matchId} position={s.position} />
           <IntelligencePanel matchId={matchId} position={s.position} />
           <EvidenceExplorer matchId={matchId} position={s.position} />
 
