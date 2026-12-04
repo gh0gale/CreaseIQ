@@ -168,3 +168,5 @@ These are logical components inside one modular monolith; see [system_architectu
   - One bounded retry, then a deterministic factual fallback.
   - A stale response is rejected after the replay cursor or the persona changes.
 - **Provider.** The provider sits behind its own adapter, so it can be swapped. There is no model training, no unnecessary vector database and no multi-agent orchestration.
+
+**M6 implementation.** `backend/shared/ai/` holds the provider (`provider.py`) and the grounding checks (`grounding.py`). F5 explanations (`features/f5_feed/explanation.py`), F6 summaries (`features/f6_summaries/summaries.py`) and F1 natural-language preferences (`features/f1_tracking/tracking.py`) each build their own bounded package and validation and fall back to deterministic text. Validation is deterministic and conservative; it cannot prove that every sentence is semantically correct (see KI-041). Concrete values: `docs/intelligence_policies.md` (M6).

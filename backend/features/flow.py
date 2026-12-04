@@ -1,5 +1,5 @@
-"""Intelligence flow: the entry points that connect replay, triggers, the F3 / F4 builders (M4) and the personalised
-F1 -> F2 -> F5 path (M5, `personalise`).
+"""Intelligence flow: the entry points that connect replay, triggers, the F3 / F4 builders (M4), the personalised
+F1 -> F2 -> F5 path (M5, `personalise`) and the M6 AI enrichments (`explain_cards`, `summarise`).
 
     IntelligenceService.generate(timeline, position)
       1. cache lookup by (match, position)
@@ -19,12 +19,16 @@ from collections import OrderedDict
 
 from features.candidates import Env
 from features.f1_tracking.tracking import Preferences, resolve
-from features.f2_events.events import EventLog, decide, notifications, situations
+from features.f2_events.events import EventLog, decide_all, notifications
 from features.f3_match import match as f3
 from features.f4_player import batting, bowling, matchup, roles
+from features.f5_feed.explanation import PROMPT_VERSION as EXPLAIN_PROMPT
+from features.f5_feed.explanation import explain
 from features.f5_feed.feed import build_feed, snapshot
+from features.f6_summaries import summaries as f6
 from features.policy import CACHE_RESPONSES, INTEL_POLICY_VERSION, LIFECYCLE_HISTORY_LIMIT
 from features.triggers import trace
+from shared.ai.provider import AIProvider
 from shared.cricket.state import replay
 
 # trigger-group category -> builder (F3 match.*, F4 player.*)
@@ -99,30 +103,38 @@ class IntelligenceService:
                                                            if x["category"].startswith(prefixes)]}
 
 
-# ---- M5: personalised flow (F1 -> F2 -> F5) ---------------------------------------------------------------------
+# ---- M5/M6: personalised flow (F1 -> F2 -> F5, F6) ---------------------------------------------------------------
+def _persona(log: EventLog, tl, position: int, prefs: Preferences, last_seen: int | None = None):
+    """F1 context, F2 events and the snapshots for one persona at the cursor (state read under the match lock)."""
+    with log.at(tl, position) as (st, events):
+        ctx = resolve(prefs, tl, st)
+        now = snapshot(st, tl, ctx.tracked)
+    names = set(tl.data.names.values())                # every match player: unsupported mentions are rejected
+    then = None
+    if last_seen is not None and 0 <= last_seen < position:
+        then = snapshot(replay(tl.data, list(tl.events), last_seen), tl, ctx.tracked)
+    return ctx, now, then, decide_all(events, ctx, tl.data.match["format"]), names
+
+
 def personalise(intel: IntelligenceService, log: EventLog, tl, position: int, prefs: Preferences,
                 since: int | None, last_seen: int | None) -> dict:
     """One persona at one cursor. Candidates are shared and cached (persona-independent); only selection, ranking,
     notification decisions and the catch-up are personal. The backend keeps no persona state.
 
       1. shared candidates   IntelligenceService.generate (cached per match and position)
-      2. F1                  resolve the persona against the state at the cursor (F2 log holds the state)
-      3. F2                  decide every revealed event for this persona; notifications for (since, position]
-      4. F5                  rank, group and lay out the feed; catch-up for (last_seen, position]
+      2. F1 + F2             persona context; every revealed event decided for this persona (incl. situations)
+      3. F2                  notifications for (since, position]
+      4. F6                  deterministic catch-up for (last_seen, position], or the match so far on a first visit
+      5. F5                  rank, group and lay out the feed (AI explanations are a separate request)
     """
     t0 = time.perf_counter()
     resp = intel.generate(tl, position)
-    with log.at(tl, position) as (st, events):
-        ctx = resolve(prefs, tl, st)
-        now = snapshot(st, tl, ctx.tracked)
-    then = None
-    if last_seen is not None and 0 <= last_seen < position:
-        then = snapshot(replay(tl.data, list(tl.events), last_seen), tl, ctx.tracked)
-    window = -1 if since is None else min(since, position)
-    decided = [decide(e, ctx) for e in [*events, *situations(resp["candidates"], window, position)]]
-    decided.sort(key=lambda e: (e["position"], e["id"]))
+    first_visit = since is None and last_seen is None
+    ctx, now, then, decided, _ = _persona(log, tl, position, prefs, 0 if first_visit else last_seen)
     notes = None if since is None else notifications(decided, min(since, position), position)
-    out = build_feed(resp, ctx, now, then, decided, notes, position, last_seen)
+    summary = (f6.match_so_far(ctx, then, now, decided, position) if first_visit and then is not None
+               else f6.catch_up(ctx, then, now, decided, last_seen, position))
+    out = build_feed(resp, ctx, now, decided, notes, summary, position, last_seen)
     out["stats"]["generation_ms"] = round(1000 * (time.perf_counter() - t0), 1)
     out["stats"]["shared_candidates_cached"] = resp["cached"]
     return out
@@ -131,8 +143,38 @@ def personalise(intel: IntelligenceService, log: EventLog, tl, position: int, pr
 def persona_events(log: EventLog, tl, position: int, prefs: Preferences, since: int | None) -> dict:
     """F2 alone: the persona's decisions for the events revealed in (since, position] and their notifications."""
     lo = -1 if since is None else min(since, position)
-    with log.at(tl, position) as (st, events):
-        ctx = resolve(prefs, tl, st)
-    decided = [decide(e, ctx) for e in events if e["position"] > lo]
+    ctx, _now, _then, decided, _ = _persona(log, tl, position, prefs)
     return {"match_id": tl.data.match["match_id"], "position": position, "persona_id": ctx.persona_id,
-            "since": lo, "events": decided, "notifications": notifications(decided, lo, position)}
+            "since": lo, "events": [e for e in decided if e["position"] > lo],
+            "notifications": notifications(decided, lo, position)}
+
+
+def explain_cards(ai: AIProvider, intel: IntelligenceService, log: EventLog, tl, position: int, prefs: Preferences,
+                  card_ids: list[str]) -> dict:
+    """F5 AI explanations for the persona's selected cards (separate from the feed, so the feed never waits)."""
+    ctx, _now, _then, _decided, names = _persona(log, tl, position, prefs)
+    items = explain(ai, intel, intel.hist, tl, ctx, card_ids, position, names)
+    return {"match_id": tl.data.match["match_id"], "position": position, "persona_id": ctx.persona_id,
+            "depth": ctx.depth, "prompt_version": EXPLAIN_PROMPT, "items": items}
+
+
+def summarise(ai: AIProvider, intel: IntelligenceService, log: EventLog, tl, position: int, prefs: Preferences,
+              kind: str, last_seen: int | None, narrate: bool) -> dict:
+    """F6 summary of one kind (catch_up, match_so_far, post_match): deterministic facts plus optional AI narration."""
+    base = 0 if kind == "match_so_far" else last_seen if kind == "catch_up" else None
+    ctx, now, then, decided, names = _persona(log, tl, position, prefs, base)
+    if kind == "post_match":
+        summary = f6.post_match(ctx, now, decided)
+    elif kind == "match_so_far":
+        summary = f6.match_so_far(ctx, then, now, decided, position) if then else None
+    else:
+        summary = f6.catch_up(ctx, then, now, decided, last_seen, position)
+    reason = None if summary else {"post_match": "The post-match report is available once the result is revealed.",
+                                   "match_so_far": "The match has not started yet.",
+                                   "catch_up": "Nothing significant was missed in this interval."}[kind]
+    story = None
+    if summary and narrate:
+        story = f6.narrate(ai, summary, intel.generate(tl, position)["candidates"], intel.hist, ctx, names,
+                           tl.data.match["match_id"])
+    return {"match_id": tl.data.match["match_id"], "position": position, "persona_id": ctx.persona_id, "kind": kind,
+            "depth": ctx.depth, "summary": summary, "narration": story, "reason": reason}

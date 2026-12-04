@@ -17,6 +17,8 @@ from features import policy as ip
 from features.triggers import Group, Trace
 from shared.cricket.config import balls_to_overs_display
 from shared.history import matching
+from shared.history.metrics import METRICS
+from shared.history.service import EvidenceNotFound
 
 
 @dataclass
@@ -190,6 +192,35 @@ def value(ref: dict | None, key: str):
 
 def pct(ref: dict | None, key: str):
     return None if not usable(ref) or not ref["distribution"] else ref["distribution"].get(key)
+
+
+def ai_evidence(e: dict, hist) -> dict:
+    """One evidence reference prepared for an AI evidence package (F5 explanations, F6 summaries): eligibility per
+    metric, exact values, sample, scope, uncertainty and the numerator/denominator from the evidence record."""
+    if not usable(e):                                 # per-metric eligibility: withheld evidence carries no values
+        return {"evidence_id": e["evidence_id"], "status": "withheld", "reason": "sample below the reliability minimum",
+                "analysis": e["analysis"]}
+    m = METRICS.get(e["metric_id"])
+    out = {"evidence_id": e["evidence_id"], "metric": m.label if m else e["metric_id"],
+           "observation_unit": e["observation_unit"], "analysis": e["analysis"], "role": e["role"],
+           "selected_comparison": e["selected_label"], "scope": e["scope"], "competitions": e["competitions"],
+           "broadened_filters": e["relaxed"], "observations": e["observations"],
+           "distinct_matches": e["distinct_matches"],
+           "date_range": [str(d) for d in e["date_range"]] if e["date_range"] else None, "tier": e["tier"],
+           "values": _round(e["values"]), "percentiles": _round(e["distribution"]), "uncertainty": e["uncertainty"],
+           "matched_ranges": e["matched_ranges"]}
+    try:
+        block = (hist.cached(e["evidence_id"]).get("combined") or {})
+        out["totals"] = block.get("totals")
+        if block.get("denominator") is not None:
+            out["numerator"], out["denominator"] = block.get("numerator"), block.get("denominator")
+    except EvidenceNotFound:
+        pass                                          # evicted: the summary values above remain authoritative
+    return out
+
+
+def _round(d):
+    return None if d is None else {k: (round(v, 3) if isinstance(v, float) else v) for k, v in d.items()}
 
 
 # ---- phase benchmarks (F4 contribution: batting and bowling) ------------------------------------------

@@ -110,12 +110,60 @@ An explicit per-event alert overrides the mode, except in Silent.
 
 **Catch-up:** offered when at least 24 positions were missed since the last viewed position; lists up to 12 events by innings, score changes, and the interval figures of tracked players next to their totals.
 
+### M6 changes (provisional, `FEED_POLICY_VERSION` m6.1; approved direction D-049)
+
+**Ranking C (contextual applicability).** C = 0.7 × applicability + 0.3 × freshness, where freshness is the M5 value 1 / (1 + age / 12). Applicability: match-level candidates 1 in the current innings, otherwise 0.4; matchups 1 when both players are active now, 0.6 when one is, otherwise 0.3; player candidates 1 when the player is involved now, 0.5 in the same innings, otherwise 0.3. N stays a separate novelty term. The evidence gate (insufficient evidence kept out of prominent slots unless significance is high) still runs before ranking.
+
+**Situations (KI-037).** Detected in the F2 event pass for chase pressure, wicket clusters, rapid scoring, scoring restriction and bowling pressure. Each has a stable id (`situation_id`) and a lifecycle:
+- **new:** first time it holds in a reportable form (a chase becomes reportable only once the required rate is demanding: T20 ≥ 9.0, ODI ≥ 7.0 runs per over);
+- **changed:** its material band changes (required-rate bands of 2.0 runs per over in T20 and 1.0 in ODI) after a cooldown of 12 legal balls (T20) or 30 (ODI), or at once when its significance escalates (T20 ≥ 12.0, ODI ≥ 8.5 is important);
+- **ended:** recorded for catch-up, never notified; bowling pressure pauses between overs and has no end record;
+- a situation that ended can start a new episode only after the cooldown.
+An unchanged situation produces nothing. Detection is prefix-deterministic, so situations inside a skipped interval are kept and appear in the catch-up.
+
+**Alert modes (M6 rules, replacing the M5 table).** `sig` is significance (routine 0 to critical 3); `rel` is relevance (general 1, indirect 2, direct 3).
+
+| Mode | Notifies |
+|---|---|
+| Minimal | The result; critical events of indirect or direct relevance; important or critical milestones and wickets of tracked players |
+| Balanced | Minimal, plus every critical event, important events of indirect or direct relevance, important situations, and tracked players' events except quota completion and approaching milestones |
+| Detailed | Balanced, plus every important event, notable events of indirect or direct relevance, and every tracked player's event |
+| Silent | Nothing; the feed still updates |
+
+**Cooldown.** Within one innings, a routine or notable alert that is not about a tracked player is held back when the persona received another routine or notable alert within the cooldown (12 legal balls T20, 30 ODI). Important and critical events are never held back. Held-back events stay in the feed and the catch-up. The decision is computed over the whole revealed event list, so every request gives the same answer.
+
+**Notification wording.** Each event has a short title (at most 70 characters); the full text expands on demand.
+
+**Measured volume (full sequential replay, notifications and items, before then after):**
+
+| Persona | IPL 1473458 | IPL 1473489 | T20I 1512772 | ODI 1466426 |
+|---|---|---|---|---|
+| Aarav (Detailed) | 81/103 → 45/51 | 73/91 → 35/39 | 73/91 → 40/42 | 49/56 → 31/34 |
+| Aarav (Balanced) | 20/23 → 33/35 | 12/13 → 22/23 | 14/18 → 31/32 | 9/9 → 22/23 |
+| Aarav (Minimal) | 9/12 → 9/9 | 8/9 → 4/4 | 8/9 → 4/4 | 3/3 → 6/6 |
+| Neha | 8/11 → 11/12 | 14/15 → 24/25 | 9/10 → 11/11 | 6/6 → 21/22 |
+| Rajesh | 8/11 → 5/5 | 1/1 → 1/1 | 1/1 → 1/1 | 1/1 → 1/1 |
+| Neutral | 8/11 → 11/12 | 7/8 → 5/5 | 9/10 → 11/11 | 2/2 → 3/3 |
+
+Detailed fell by about half. Balanced and Neha rose because tracked players' events and important situations now notify in Balanced; this is deliberate but uncalibrated and open for review.
+
+**Catch-up (F6).** Sizes: `result` (the match completed during the absence), `expanded` (an innings changed), `contextual` (at least 12 legal balls in T20 or 30 in ODI), `short` (fewer balls but a significant event: important or critical, direct relevance, or a tracked player), otherwise no catch-up. Events kept: up to 5, 8, 12 or 12 by size. The first visit after the start gives a match-so-far overview; the post-match report is available only after the completion event. Interval figures are shown separately from match totals, and innings separately.
+
 ## Grounded AI (I8)
 
 - **Generation is triggered by a material change:** a wicket, a phase change, the end of an over with a significant state change, the arrival of a new insight in the primary slot, or a catch-up request.
 - **Retries:** one bounded retry, then a deterministic factual fallback.
 - **Cache identity:** `{dataset_version, metric_version, context_version, cutoff, evidence_hash, preference_version, prompt_version}`.
 - **Stale responses are discarded.** A response that comes back after the replay cursor or the persona has changed is thrown away.
+
+### M6 implementation (provisional)
+
+- **Provider:** Gemini `generateContent` with JSON-schema output, default model `gemini-3.5-flash-lite`, temperature 0.3, minimal thinking, 1,024 output tokens, 12 s timeout, 1 retry (maximum 2), 2 concurrent calls, 512 cached outputs. All values come from environment variables (`backend/.env.example`). The key stays on the backend.
+- **Triggers:** an explanation is requested only for the cards the persona sees, and is keyed by the card revision (dedupe key), depth and preferences, not by the delivery; it is built from the candidate as at its revision trigger position, so it stays valid for the whole revision. Summaries are requested on return from an absence, on the first visit and after the result.
+- **Eligibility:** cards without usable evidence (factual or insufficient) never reach the model.
+- **Cache identity (AI cache, separate from analytics):** task, prompt version, provider, model, match, cutoff, dedupe key, policy version, evidence ids, tiers and values, complementary card ids, depth and fan focus.
+- **Validation:** schema and lengths, evidence ids, numbers against the package (with rounding and percentage forms), names against all match players, no pitch, weather, prediction, probability or causal claims, no later outcomes before the result, cautious wording for limited evidence. One regeneration with the errors as feedback, then the deterministic fallback.
+- **Sources shown:** `ai`, `ai_cached`, `fallback` (with a reason), `mock` and `mock_cached` (tests only, never shown as genuine).
 
 ## M3 implementation (concrete, provisional)
 

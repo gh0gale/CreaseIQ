@@ -15,8 +15,10 @@ Last updated: 2026-12-04
 | M3 — Historical analytical engine (I3 + I4) | Complete (approved, D-045) |
 | M4 — Contextual match and player intelligence (I5 + I6) | Complete (approved, D-047) |
 | M4-R — Feature-oriented restructuring | Complete (approved, D-048) |
-| M5 — Preferences, personalisation and notifications (I7) | Implemented and validated 2026-12-04; pending review (D-048) |
-| M6–M9 | Not started |
+| M5 — Preferences, personalisation and notifications (I7) | Complete (approved, D-049) |
+| M6 — Grounded AI, personalised explanations and summaries (I8) | Implemented and validated 2026-12-04 without an AI key (mocked provider); pending review (D-049) |
+| M7–M8 (combined) — Fan-facing interface and evaluator showcase | Not started |
+| M9 | Not started |
 
 ## Implemented features (M1)
 
@@ -56,17 +58,26 @@ Last updated: 2026-12-04
 - API: `POST /api/replay/{id}/feed`, `POST /api/replay/{id}/events`, `GET /api/personas/presets`, `POST /api/personas/recommendations`.
 - Frontend: persona store (sessionStorage), preferences editor, feed panel with two-persona compare and step away / come back, notification tray; non-starving request hook for the feed and intelligence panels.
 
+## Implemented features (M6)
+
+- Shared AI layer `backend/shared/ai/`: provider with environment configuration, Gemini REST transport, cache, de-duplication, concurrency, timeouts, bounded retries, one regeneration, status and labelled sources; deterministic grounding checks.
+- F5 AI explanations (`features/f5_feed/explanation.py`) for visible cards, built at the revision trigger, with deterministic fallback; ranking C = applicability + freshness.
+- F6 (`features/f6_summaries/summaries.py`): catch-up (format-aware sizes), match so far, post-match report, optional narration.
+- F1: natural-language preference proposals, canonical team names, participation states, match-only watchlist (`/participants`).
+- F2 (KI-037): situation lifecycle with stable ids, materiality, cooldown; per-type alert cooldown; short titles. Detailed notifications about halved.
+- API: explanations, summary, interpret, participants, AI status. Frontend: AI text with source badges, summary cards, post-match report, natural-language settings, notification titles, AI status.
+
 ## In progress
 
 None.
 
 ## Current handoff
 
-- **State:** Local Git repository (no remote). M1–M4 committed by the user (HEAD 6c12916). M4-R (moves staged with `git mv`) and M5 are uncommitted. Build `data/builds/cricsheet-2026-12-03.s3` (schema 3, unchanged; no rebuild in M5).
-- **Last completed task:** M5 — preferences, personalisation and notifications (I7). Flows: `docs/code_flow.md` ("M5 personalised flow"); policy values: `docs/intelligence_policies.md` ("M5 concrete values").
-- **Validation:** 57 tests pass (46 earlier + 11 M5); ruff clean; frontend `tsc`, lint, build pass; live playback of 2 full matches for 2 personas; scripted headless Chrome check of the feed, compare, 10× playback, step away / catch-up and notifications (no console errors).
-- **Relevant decisions:** D-048; pending P-024, P-027 (AI provider), P-013 (hosting), P-023, P-020, optional P-015/P-021/P-022.
-- **Open issues:** KI-006, KI-008, KI-010 to KI-013, KI-015 (partial), KI-016, KI-017, KI-020 to KI-039 (KI-030 partly resolved).
-- **Commands:** data `python -m f0_data.acquire|build`; consistency `python -m shared.cricket.consistency`; API `python -m uvicorn app.main:app` (unchanged).
-- **Next step:** M6 — grounded AI wording and F6 summaries, on explicit instruction only.
-- **Status:** M5 implemented and validated; pending review. Not committed.
+- **State:** Local Git repository (no remote). M1–M4 committed by the user (HEAD 6c12916). M4-R, M5 and M6 are uncommitted. Build `data/builds/cricsheet-2026-12-03.s3` (schema 3, unchanged; no rebuild).
+- **Last completed task:** M6 — grounded AI, personalised explanations and summaries (I8). Flows: `docs/code_flow.md` ("M6 grounded AI and summaries"); values: `docs/intelligence_policies.md` ("M6 changes", "M6 implementation").
+- **Validation:** 81 tests pass (57 earlier + 24 in `test_ai.py`, mocked transport); ruff clean; frontend `tsc`, lint, build pass; notification volume before/after over 4 full matches; performance script; scripted headless Chrome smoke (no console errors). No genuine provider call (no key).
+- **Relevant decisions:** D-049; pending P-027 (closes after a genuine key check), P-024, P-013, P-023, P-020, optional P-015/P-021/P-022.
+- **Open issues:** KI-006, KI-008, KI-010 to KI-013, KI-015 (partial), KI-016, KI-017, KI-020 to KI-036, KI-038 (partly), KI-040 to KI-042. KI-037 and KI-039 resolved.
+- **Commands:** unchanged; AI settings in `backend/.env.example`; check `GET /api/ai/status`.
+- **Next step:** combined M7–M8 cycle, on explicit instruction only. Before or during it: add a key and run the README genuine check (KI-040).
+- **Status:** M6 implemented and validated with a mocked provider; pending review. Not committed.

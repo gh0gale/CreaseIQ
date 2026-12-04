@@ -2,11 +2,9 @@
 
 How the repository is organised and how a request moves through it. Names below are the actual modules and functions. Update this file after any meaningful implementation change (`.claude/rules/code-organization.md`).
 
-**Implemented:** F0 data foundation (M1); shared match state and replay (M2); shared historical evidence (M3); F3 match intelligence and F4 player intelligence (M4); F1 tracking and preferences, F2 events and notifications, F5 personalised feed ranking, grouping and catch-up (M5).
+**Implemented:** F0 data foundation (M1); shared match state and replay (M2); shared historical evidence (M3); F3 match intelligence and F4 player intelligence (M4); F1 tracking and preferences, F2 events and notifications, F5 personalised feed ranking and grouping (M5); the shared AI provider, grounding validation, F5 AI explanations, F6 catch-up, match-so-far and post-match summaries, F1 natural-language preferences, and the KI-037 situation lifecycle (M6).
 
-**Not yet implemented:**
-- grounded AI wording and F6 summaries (M6);
-- the fan-facing interface (M7), the evaluator showcase (M8) and final validation (M9).
+**Not yet implemented:** the fan-facing interface and the evaluator showcase (combined M7–M8 cycle) and final validation (M9).
 
 No folders exist for the features that are not built yet.
 
@@ -40,10 +38,14 @@ backend/
       evaluate.py         aggregation, tiers, Wilson intervals, distributions, evidence record, sources
       matching.py         historical context from replay state; candidate ladders; selection rule
       service.py          HistoryService: evidence cache, compare(), analyse(), sources()
+    ai/                   provider-independent AI layer (M6)
+      provider.py         AIConfig (environment), AIProvider.generate(): cache, de-duplication, concurrency,
+                          timeouts, bounded retries, schema check, one regeneration; Gemini REST transport
+      grounding.py        check(): numbers, evidence ids, names, forbidden claims, future outcomes, caution wording
   features/               product features built on the shared foundations
     flow.py               IntelligenceService.generate(): entry point for F3 + F4
     triggers.py           trace(): trigger detection and lifecycle from one reducer pass
-    candidates.py         candidate contract: Env, make(), evidence references, phase benchmarks
+    candidates.py         candidate contract: Env, make(), evidence references, phase benchmarks, ai_evidence()
     policy.py             F3/F4 configuration (INTEL_POLICY_VERSION)
     f3_match/
       match.py            F3 match intelligence builders
@@ -53,11 +55,15 @@ backend/
       bowling.py          opening over, spell, phase and pressure bowling intelligence
       matchup.py          automatic batter v bowler matchups
     f1_tracking/
-      tracking.py         F1: Preferences contract, presets, resolve() -> UserContext, player status, recommend()
+      tracking.py         F1: Preferences, presets, resolve() -> UserContext (with participation), player status,
+                          recommend(), participants(), team_names(), interpret() (natural-language proposal)
     f2_events/
-      events.py           F2: EventLog (incremental event detection), decide(), notifications(), situations()
+      events.py           F2: EventLog (event detection plus situation lifecycle), decide_all(), notifications()
     f5_feed/
-      feed.py             F5: score() (I7 ranking S), grouping, layout, depth, build_feed(), catch_up()
+      feed.py             F5: score() (I7 ranking S, C = applicability + freshness), grouping, layout, build_feed()
+      explanation.py      F5: explain(): evidence package, grounded AI explanation, deterministic fallback
+    f6_summaries/
+      summaries.py        F6: catch_up(), match_so_far(), post_match() (deterministic), narrate() (grounded AI)
   tests/                  pytest suites (engine, normalise, API, replay API, history, intelligence)
   dataset.lock.json       pinned Cricsheet archives (committed)
 
@@ -71,14 +77,17 @@ frontend/src/
       intelligence-panel.tsx   F3 + F4 candidates, updating automatically with the replay
     f1_tracking/
       personas.ts         persona store (Zustand, sessionStorage): preferences and per-persona, per-match history
-      preferences-editor.tsx   follows, watchlist, interests, depth, alerts, event alerts, recommendations
+      preferences-editor.tsx   follows, match-only watchlist, natural-language proposal, interests, depth, alerts
     f2_events/
-      notifications.tsx   in-app notification tray for one persona
+      notifications.tsx   in-app notification tray: short titles, expandable text
     f5_feed/
-      feed-panel.tsx      personalised feed, persona compare, step away / catch-up
+      feed-panel.tsx      personalised feed, AI explanations, persona compare, step away, AI status
+    f6_summaries/
+      summaries.tsx       SummaryCard (catch-up, match so far) with AI narration, PostMatchReport
   shared/
     evidence-explorer.tsx M3 evidence explorer, plus the shared TierBadge, Sources and withRecovery
-    use-latest.ts         non-starving latest-wins request hook (feed and intelligence panels)
+    use-latest.ts         non-starving latest-wins request hook (feed, explanations, narration, intelligence)
+    source-badge.tsx      label for AI, cached AI, verified fallback and mock text
   lib/
     api.ts                typed API client and response types
 
@@ -88,7 +97,7 @@ data/                     git-ignored: raw/<snapshot>/ and builds/<build_version
 
 ### Dependency direction
 
-`app` depends on `features`, `shared` and `f0_data`. `features` depends on `shared`. Among the features, only `features/flow.py` imports `f1_tracking`, `f2_events` and `f5_feed`; those three do not import each other or `flow.py` (F2 and F5 receive the F1 `UserContext` as an argument), so there is no cycle. `shared` depends on `f0_data` only for the build-version and lock helpers used by `db.py`. `f0_data` depends on `shared.cricket.conventions` for the dismissal allowlist. There are no cycles.
+`app` depends on `features`, `shared` and `f0_data`. `features` depends on `shared` (including `shared.ai`). Among the features, only `features/flow.py` imports `f1_tracking`, `f2_events`, `f5_feed` and `f6_summaries`; those do not import each other or `flow.py` (they receive the F1 `UserContext` as an argument), except that `f5_feed/explanation.py` uses `f5_feed/feed.group_key` inside its own feature. There is no cycle. `shared.ai` imports nothing from `features`. `shared` depends on `f0_data` only for the build-version and lock helpers used by `db.py`. `f0_data` depends on `shared.cricket.conventions` for the dismissal allowlist. There are no cycles.
 
 In the frontend, `app` depends on `features`, `shared` and `lib`; `features` depends on `shared` and `lib`.
 
@@ -225,19 +234,51 @@ Team outcome evidence is described as a historical frequency, never as a win pro
 2. **Events.** `EventLog.at(tl, position)` (`f2_events/events.py`) holds one incremental reducer per match (LRU, 32 matches, one lock per match). It advances from the last detected position, or rebuilds from 0 after a seek back, and yields the state at the cursor plus every event detected up to it. Detection is prefix-deterministic, so a skipped interval never loses a factual event.
 3. **F1 context.** `resolve(prefs, tl, st)` (`f1_tracking/tracking.py`) validates the follows against the revealed roster only. It returns a frozen `UserContext` with the tracked players and their status, the followed teams, unmatched follows, watchlist expiry and `relevance(player_ids, team_ids, team_level)` (direct, indirect, general or low).
 4. **Snapshots.** `snapshot(st, tl, tracked)` (`f5_feed/feed.py`) for the cursor; a second one at `last_seen` (via `shared.cricket.state.replay`) when a catch-up baseline is earlier than the cursor.
-5. **F2 decisions.** `situations(candidates, since, position)` turns F3 situation candidates triggered in the window into events. `decide(event, ctx)` adds user relevance and the notify decision: Silent never notifies, an explicit event alert overrides the mode, otherwise the Minimal, Balanced or Detailed rule applies. Match significance (routine, notable, important, critical) is the same for every persona.
+5. **F2 decisions.** Situations are detected inside the `EventLog` pass (M6, KI-037), not from F3 candidates: each situation has a stable id and a lifecycle (new, changed, ended) with band materiality and a cooldown in legal balls. `decide_all(events, ctx, fmt)` adds user relevance and the notify decision in position order: Silent never notifies, an explicit event alert overrides the mode, otherwise the Minimal, Balanced or Detailed rule applies, and a per-type cooldown suppresses repeated routine or notable alerts (never important or critical ones, never tracked players). "Ended" records are never notified. Match significance is the same for every persona.
 6. **Notifications.** When `since` is given, `notifications(decided, since, position)` groups notified events in `(since, position]` by delivery; more than 3 groups in one interval become one consolidated notification that always lists every important or critical item.
 7. **F5 feed.** `build_feed(...)`:
    - `score(candidate, ctx, position, last_seen)` computes S = 0.35U + 0.25M + 0.20C + 0.15E + 0.05N with reasons;
-   - candidates are grouped (`_group_key`: one situation group per innings, one group per player, matchups by lifecycle group); the best member leads, the others become `related`;
+   - candidates are grouped (`group_key`: one situation group per innings, one group per player, matchups by lifecycle group); the best member leads, the others become `related`;
    - layout: overview, 1 primary, up to 3 supporting, background (up to 8), hidden count; `_gate` keeps insufficient evidence out of prominent slots unless significance is high; critical items lead;
    - `_card` presents the same facts and limitations at every depth; depth only changes the takeaway, explanation and evidence detail;
-   - `catch_up(...)` covers `(last_seen, position]` when at least 24 positions were missed: events by innings, score changes, tracked players' interval figures against their totals.
+   - the catch-up is passed in from F6 (below); `build_feed` only places it in the response.
 8. **Output:** `app.schemas.FeedResponse` (about 12–22 KB, against about 60 KB for the full M4 intelligence response) with `stats.generation_ms`.
 
 **Other F1 routes:** `GET /api/personas/presets` returns `PRESETS` (Aarav, Rajesh, Neha, Neutral: preference inputs only) with display names; `POST /api/personas/recommendations` calls `recommend(db, prefs)`, which finds replay-ready matches by actual participants (inferred XI minus replacements) and names the follows it cannot match.
 
-**Why these files:** one file per approved module (F1, F2, F5), each holding validation, context, analysis and output construction for that module in processing order. Event detection and notification decisions stay together in `events.py` because notifications are built only from detected events; ranking, grouping, layout and catch-up stay together in `feed.py` because they share the scoring and snapshot data. No helper, manager or utils files were added.
+**Why these files (M5):** one file per approved module (F1, F2, F5), each holding validation, context, analysis and output construction for that module in processing order. Event detection and notification decisions stay together in `events.py` because notifications are built only from detected events; ranking, grouping, layout and catch-up stay together in `feed.py` because they share the scoring and snapshot data. No helper, manager or utils files were added.
+
+## M6 grounded AI and summaries (shared/ai, F5, F6, F1)
+
+**Principle:** AI only selects and words facts that deterministic code produced. It never computes a number, and the frontend renders fact tiles from the analytical output. Every AI path has a deterministic fallback; a provider failure never breaks the feed.
+
+**Shared provider** (`shared/ai/provider.py`). `AIProvider.generate(GenerationRequest)`:
+1. unavailable (disabled or no key): returns status `unavailable` with no network call;
+2. cache lookup by `sha256(task, prompt version, provider, model, cache_key)`: hit gives source `ai_cached` (or `mock_cached`);
+3. in-flight de-duplication: an identical request waits for the first one;
+4. concurrency slot (`AI_MAX_CONCURRENCY`); no slot within `AI_SLOT_WAIT_SECONDS` gives `busy`;
+5. transport call (Gemini `generateContent`, JSON schema output, timeout); retryable errors (timeout, 429, 5xx) retried up to `AI_MAX_RETRIES` with backoff; authentication and bad-request errors are not retried;
+6. schema check, then the caller's `validate` (grounding); on failure, one regeneration with the errors as feedback; a second failure gives `invalid_output`;
+7. a valid result is cached (bounded LRU) with metadata (latency, attempts, tokens, model).
+
+**Grounding** (`shared/ai/grounding.py`): `check()` rejects numbers absent from the package (allowing rounding and percentage forms), unknown evidence ids, match players not in the package, pitch, weather, prediction, probability and causal language, references to later outcomes before the result, and limited evidence without cautious wording.
+
+**F5 explanations** (`features/flow.explain_cards` -> `f5_feed/explanation.explain`), `POST /api/replay/{id}/explanations`:
+1. resolve the requested card ids among the candidates at the position (a stale id gives a `stale` fallback);
+2. eligibility: no usable evidence (factual or insufficient card) or no provider gives the deterministic text, with no model call;
+3. regenerate the candidate as at its revision trigger position, so the explanation is valid for the whole revision and holds no later facts;
+4. `package()`: fan focus, match context at the trigger, card facts, eligible evidence per metric (`candidates.ai_evidence`: values, sample, scope, uncertainty, numerator and denominator; withheld values never included) and up to 2 complementary cards of the same group;
+5. `_generate()`: cache key from match, cutoff, dedupe key, policy version, evidence, complementary ids, depth and fan focus (not the position); validation closure; fallback on any failure.
+
+**F6 summaries** (`features/flow.summarise` and `personalise` -> `f6_summaries/summaries.py`), `POST /api/replay/{id}/summary`:
+- `catch_up(...)` decides the size from the interval: `result` (completed while away), `expanded` (innings change), `contextual` (at least 12 legal balls in T20, 30 in ODI), `short` (a significant event: important or critical, direct relevance, or a tracked player), otherwise none;
+- `match_so_far(...)` on a first visit after the start; `post_match(...)` only once the completion event is reached;
+- `_summary` builds events by innings, score changes with interval figures separate from totals, tracked players' interval against total, required runs and rate then and now;
+- `narrate(...)` asks the provider for a structured narrative over the summary and relevant evidence, validated by `grounding.check`; otherwise the deterministic summary stands alone.
+
+**F1 natural-language preferences** (`tracking.interpret`), `POST /api/personas/interpret`: the model extracts mentions and settings; names must occur in the statement; each is resolved with the catalogue search (unique match, ambiguous options or unresolved); the result is a proposal with a change list. Nothing is saved until the user confirms in the UI. Without a provider, the endpoint says so and manual settings remain.
+
+**Why these files:** the provider and grounding are shared by F1, F5 and F6, so they live in `shared/ai/`. Each feature keeps its own prompt, schema, package and fallback beside its logic (`explanation.py`, `summaries.py`, `tracking.interpret`). Catch-up moved from F5 to F6, its approved module.
 
 ## API layer
 
@@ -254,13 +295,18 @@ Team outcome evidence is described as a historical frequency, never as a win pro
 | `POST /api/replay/{id}/feed` | `features.flow.personalise` |
 | `POST /api/replay/{id}/events` | `features.flow.persona_events` |
 | `GET /api/personas/presets`, `POST /api/personas/recommendations` | `f1_tracking.PRESETS`, `recommend` |
+| `GET /api/replay/{id}/participants` | `f1_tracking.participants` (revealed players only) |
+| `POST /api/replay/{id}/explanations` | `features.flow.explain_cards` |
+| `POST /api/replay/{id}/summary` | `features.flow.summarise` |
+| `POST /api/personas/interpret` | `f1_tracking.interpret` |
+| `GET /api/ai/status` | `AIProvider.status` (no key or secret is returned) |
 
 ## Frontend consumption
 
 1. `app/page.tsx` renders `DevConsole`.
 2. `DevConsole` (`app/dev-console.tsx`) loads `/api/ready`, `/api/dataset` and the catalogue, and opens `ReplayPanel`.
 3. `ReplayPanel` (`app/replay.tsx`) holds the position, calls `/api/replay/{id}/state|step|seek`, and renders the scoreboard. It passes `matchId` and `position` to three panels:
-   - `FeedPanel` (`features/f5_feed/feed-panel.tsx`) seeds presets from `/api/personas/presets` into the persona store (`features/f1_tracking/personas.ts`, sessionStorage). Each persona column builds its body with `requestBody(history, prefs, position)`, posts `/api/replay/{id}/feed`, and passes the response to `applyFeed`, which deduplicates notifications by event id, prunes them after a seek back, bounds the tray (30) and delivered ids (400), and keeps the catch-up. Two columns compare personas on the same facts. "Step away" freezes the viewed baseline; "Come back" requests the catch-up;
+   - `FeedPanel` (`features/f5_feed/feed-panel.tsx`) seeds presets from `/api/personas/presets` into the persona store (`features/f1_tracking/personas.ts`, sessionStorage). Each persona column builds its body with `requestBody(history, prefs, position)`, posts `/api/replay/{id}/feed`, and passes the response to `applyFeed`, which deduplicates notifications by event id, prunes them after a seek back, bounds the tray (30) and delivered ids (400), and keeps the catch-up. Two columns compare personas on the same facts. "Step away" freezes the viewed baseline; "Come back" requests the catch-up. The first visit keeps the match-so-far summary. After each feed, the column posts the visible card ids to `/explanations` (keyed by card revision, depth and preferences, not by position) and shows the AI text with a source badge under the deterministic card. `SummaryCard` (`features/f6_summaries/summaries.tsx`) renders the deterministic summary at once and requests the narration separately; `PostMatchReport` appears once the replay is complete;
    - `IntelligencePanel` (`features/intelligence/intelligence-panel.tsx`) requests `/api/replay/{id}/intelligence`;
    - `EvidenceExplorer` (`shared/evidence-explorer.tsx`) calls `/api/replay/{id}/analysis`.
    The feed and intelligence panels use `useLatest` (`shared/use-latest.ts`): a new position never aborts the request in flight, and when it finishes one request is sent for the newest position. Fast playback therefore updates at the backend's pace instead of starving (the M4 debounce plus abort could cancel every request during 10× playback).

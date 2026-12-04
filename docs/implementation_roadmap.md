@@ -1,6 +1,6 @@
 # Implementation Roadmap — P6
 
-Status: approved on 3 December 2026 (D-040). Each milestone ends with one consolidated validation and a handoff report. The next milestone starts only on explicit instruction.
+Status: approved on 3 December 2026 (D-040); M7 and M8 combined into one cycle after M6 (D-049, 4 December 2026). Each milestone ends with one consolidated validation and a handoff report. The next milestone starts only on explicit instruction.
 
 Frontend integration may run alongside the backend milestones. Full IPL and T20I functionality is preserved, and ODI receives meaningful functionality through its own format-specific intelligence. Secondary features come after essential working functionality.
 
@@ -13,8 +13,7 @@ Frontend integration may run alongside the backend milestones. Full IPL and T20I
 | M4 | Contextual match and player intelligence (I5, I6) | Checkpoint benchmarks, chase difficulty, progression changes; roles, phase, matchup, entry and pressure insights |
 | M5 | Preferences, personalisation and notifications (I7) | Persona state; ranking score S; grouping and deduplication; notification modes; catch-up model |
 | M6 | Grounded AI, personalised feed and summaries (I8) | Evidence packages; provider adapter; validation; caching; fallback; catch-up and summaries |
-| M7 | Complete fan-facing interface | For You, Matches, Watchlist, Profile; evidence drill-down; design direction from ui_ux_design.md |
-| M8 | Evaluator showcase | Guided demo, the three signature demonstrations, Behind the Intelligence panel, replay checkpoints (P-024) |
+| M7–M8 | Fan-facing interface and evaluator showcase (one combined cycle, D-049) | For You, Matches, Watchlist, Profile; evidence drill-down; design direction from ui_ux_design.md; guided demo, the three signature demonstrations, Behind the Intelligence panel, replay checkpoints (P-024) |
 | M9 | Final validation and deployment | Consolidated QA, Playwright flows, deployment, documentation |
 
 **ODI depth (P-023).** ODI gets the shared engine (M2) and separate benchmarks (M3–M4). ODI-specific intelligence follows after IPL and T20I reach parity, as time allows.

@@ -124,7 +124,7 @@ def classify(ref: dict | None) -> tuple[str, str]:
     if u["upper_pct"] - u["lower_pct"] > ip.CLASSIFY_MAX_INTERVAL_WIDTH:
         return "uncertain", f"interval wider than {ip.CLASSIFY_MAX_INTERVAL_WIDTH:.0f} points"
     label = next(lab for lo, lab in ip.CHASE_CLASSES if p >= lo)
-    return label, "historical share of decisive results, uncalibrated bands (features/policy.py)"
+    return label, "historical share of decisive results, uncalibrated descriptive bands"
 
 
 def _outcome_text(ref: dict, side: str) -> str:

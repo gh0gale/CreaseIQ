@@ -299,8 +299,9 @@ export type PresetPersona = { preferences: Preferences; names: Record<string, st
 export type Significance = "routine" | "notable" | "important" | "critical";
 export type MatchEvent = {
   id: string; position: number; event_id: string; innings: number | null; type: string; significance: Significance;
-  relevance: "low" | "general" | "indirect" | "direct" | null; text: string; score: string | null;
-  reasons: string[] | null; notify: boolean | null;
+  relevance: "low" | "general" | "indirect" | "direct" | null; text: string; title: string | null; score: string | null;
+  reasons: string[] | null; notify: boolean | null; notify_reason?: string | null;
+  situation_id?: string | null; lifecycle?: "new" | "changed" | "ended" | null;
 };
 export type Notification = {
   id: string; consolidated: boolean; position: number; significance: Significance; title: string; why: string;
@@ -322,11 +323,16 @@ export type FeedCard = {
   score: Record<"U" | "M" | "C" | "E" | "N" | "S", number>; reasons: string[]; deterministic_text: boolean;
   related: { id: string; category: string; headline: string }[];
 };
+export type SummaryKind = "catch_up" | "match_so_far" | "post_match";
 export type CatchUp = {
-  from_position: number; to_position: number; missed_events: number; events_by_innings: Record<string, MatchEvent[]>;
-  score_changes: { innings: number; batting_team: string; from: string | null; to: string; closed: boolean }[];
+  kind: SummaryKind; size: string;
+  from_position: number; to_position: number; missed_events: number; legal_balls: number;
+  events_by_innings: Record<string, MatchEvent[]>;
+  score_changes: { innings: number; batting_team: string; from: string | null; to: string; closed: boolean;
+    interval_runs: number; interval_wickets: number; interval_legal_balls: number; interval_run_rate: number | null; target: number | null }[];
   players: { player_id: string; name: string; innings: number; kind: "batting" | "bowling"; interval: Record<string, number>; total: Record<string, number | boolean> }[];
-  required_then: number | null; required_now: number | null; note: string;
+  required_then: number | null; required_now: number | null; required_rate_then: number | null; required_rate_now: number | null;
+  situation_now: Record<string, unknown> | null; result: string | null; note: string;
 };
 export type FeedResponse = {
   match_id: string; position: number; event_id: string; cutoff: string; persona_id: string; feed_policy_version: string;
@@ -337,10 +343,44 @@ export type FeedResponse = {
     live: { phase: string | null; run_rate: number | null; runs_required: number | null; balls_remaining: number | null; required_rate: number | null; batters: string[]; bowler: string | null } | null;
   };
   tracked: { player_id: string; name: string; source: "follow" | "watchlist"; team_id: string; status: string; figures: Record<string, number | boolean | string>[] }[];
-  teams: string[]; unmatched: { players: string[]; teams: string[] }; watchlist_expired: boolean;
+  teams: string[]; team_labels: Record<string, string>; unmatched: { players: string[]; teams: string[] };
+  participation: Record<string, Participation>; watchlist_expired: boolean;
   primary: FeedCard | null; supporting: FeedCard[];
   background: { id: string; category: string; headline: string; level: string; score: number; related: number }[];
   hidden: number; events: MatchEvent[]; notifications: Notification[] | null; catch_up: CatchUp | null;
   weights: Record<string, number>; stats: { candidates: number; groups: number; events: number; generation_ms: number; shared_candidates_cached: boolean };
 };
-export type Recommendations = { items: (MatchSummary & { reason: string })[]; unmatched: { players: string[]; teams: string[] }; note: string };
+export type Participation = "awaiting_xi" | "unconfirmed" | "did_not_play" | "not_in_match";
+
+// ---- Grounded AI (M6). Mirrors Explanation, SummaryResponse, InterpretResponse, Participant, AIStatus. ------------
+/** ai: generated now; ai_cached: reused; fallback: verified deterministic text; mock: test transport, never genuine. */
+export type GenerationSource = "ai" | "ai_cached" | "fallback" | "mock" | "mock_cached" | "none";
+export type Explanation = {
+  id: string; dedupe_key: string | null; source: GenerationSource; status: string;
+  headline: string | null; explanation: string | null; observations: { text: string; evidence_ids: string[] }[];
+  evidence_ids: string[]; focus: string | null; limitations: string[];
+  as_of: ({ position: number } & Record<string, unknown>) | null; reason: string | null;
+  meta: Record<string, unknown>; errors: string[];
+};
+export type ExplanationsResponse = { match_id: string; position: number; persona_id: string; depth: Depth; prompt_version: string; items: Explanation[] };
+export type Narration = {
+  kind: string; from_position: number; to_position: number; source: GenerationSource; status: string;
+  narrative: Record<string, string> | null; evidence_ids: string[]; reason: string | null; errors: string[]; meta: Record<string, unknown>;
+};
+export type SummaryResponse = {
+  match_id: string; position: number; persona_id: string; kind: SummaryKind; depth: Depth;
+  summary: CatchUp | null; narration: Narration | null; reason: string | null;
+};
+export type InterpretResponse = {
+  status: string; source: GenerationSource; proposal: Preferences | null; changes: string[];
+  ambiguous: { mention: string; kind: "player" | "team"; action: "add" | "remove"; options: { id: string; name: string }[] }[];
+  unresolved: string[]; notes: string[]; names: Record<string, string>; reason: string | null; meta: Record<string, unknown>;
+};
+export type Participant = { player_id: string; name: string | null; team_id: string; team: string | null; status: string };
+export type AIStatus = {
+  enabled: boolean; provider: string; model: string; configured: boolean; mock: boolean; timeout_seconds: number;
+  max_concurrency: number; cache_size: number; cached: number; calls: number; cache_hits: number; failures: number;
+  input_tokens: number; output_tokens: number;
+};
+
+export type Recommendations ={ items: (MatchSummary & { reason: string })[]; unmatched: { players: string[]; teams: string[] }; note: string };

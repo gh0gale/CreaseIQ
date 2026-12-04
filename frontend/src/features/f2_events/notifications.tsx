@@ -2,6 +2,7 @@
 
 // F2 in-app notification tray for one persona. Notifications come from that persona's own history (personas.ts),
 // already deduplicated by event id; consolidated notifications list every important item plus a "more" count.
+// M6: each item shows its short headline; the full text expands on demand.
 
 import type { Notification } from "@/lib/api";
 
@@ -23,9 +24,15 @@ export default function NotificationTray({ items, onClear }: { items: Notificati
           <li key={n.id} className={`rounded border p-2 ${TONE[n.significance] ?? TONE.routine}`}>
             <p className="font-medium">{n.title} <span className="text-muted">· pos {n.position} · {n.significance}</span></p>
             <ul className="list-disc pl-4">
-              {n.items.map((i) => <li key={i.id}>{i.text}{i.score ? <span className="text-muted"> ({i.score})</span> : null}</li>)}
+              {n.items.map((i) => (
+                <li key={i.id}>
+                  {i.title && i.title !== i.text
+                    ? <details><summary className="cursor-pointer">{i.title}{i.score ? <span className="text-muted"> ({i.score})</span> : null}</summary><p className="text-muted">{i.text}</p></details>
+                    : <>{i.text}{i.score ? <span className="text-muted"> ({i.score})</span> : null}</>}
+                </li>
+              ))}
             </ul>
-            {n.more > 0 && <p className="text-muted">+{n.more} more routine updates</p>}
+            {n.more > 0 && <p className="text-muted">+{n.more} more updates</p>}
             <p className="text-muted">Why: {n.why}</p>
           </li>
         ))}

@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from app.main import create_app
 from features.f1_tracking.tracking import PRESETS, Preferences, resolve
-from features.f2_events.events import EventLog, decide, detect_all, notifications
+from features.f2_events.events import EventLog, decide, decide_all, detect_all, notifications
 from shared.cricket.replay import ReplayService
 from shared.cricket.state import replay
 from shared.db import Database, default_db_path
@@ -94,13 +94,13 @@ def test_skipped_positions_preserved_and_consolidated(rs, client):
     tl = rs.get(IPL)
     with EventLog().at(tl, 300) as (st, events):
         ctx = resolve(PRESETS["aarav"], tl, st)
-    decided = [decide(e, ctx) for e in events]
+    decided = decide_all(events, ctx, "t20")
     expected = {e["id"] for e in decided if e["notify"]}
     important = {e["id"] for e in decided if e["notify"] and e["significance"] in ("important", "critical")}
     assert important <= set(step) and counted == len(expected)    # nothing lost across skipped positions
     j = jump["notifications"][0]
     assert important - {"start:match_start"} <= {i["id"] for i in j["items"]}
-    assert len(j["items"]) + j["more"] >= len(expected) - 1           # the jump also carries F3 situation events
+    assert len(j["items"]) + j["more"] == len(expected) - 1           # the jump starts after position 0
     assert any(e["type"] == "wicket" for e in jump["events"])       # feed timeline keeps significant events
 
 
@@ -108,7 +108,7 @@ def test_seek_back_and_first_request_do_not_flood(client):
     late = feed(client, P["aarav"], 100, since=400)
     assert late["notifications"] == [] and all(e["position"] <= 100 for e in late["events"])
     first = feed(client, P["aarav"], 300)
-    assert first["notifications"] is None and first["catch_up"] is None
+    assert first["notifications"] is None and first["catch_up"]["kind"] == "match_so_far"   # overview, not "missed"
 
 
 def test_feed_layout_ranking_and_depth(client):

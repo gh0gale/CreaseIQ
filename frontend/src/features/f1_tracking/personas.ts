@@ -128,7 +128,8 @@ export const usePersonas = create<Store>()(persist((set) => ({
           lastSeen: away ? h.lastSeen : pos,
           awayFrom: away ? Math.min(h.awayFrom ?? pos, pos) : null,
           returning: false,
-          catchUp: h.returning ? r.catch_up : back ? null : h.catchUp,
+          // First visit keeps the match-so-far overview; a return keeps its catch-up until dismissed.
+          catchUp: h.returning || (h.since === null && h.lastSeen === null) ? r.catch_up : back ? null : h.catchUp,
         },
       },
     };

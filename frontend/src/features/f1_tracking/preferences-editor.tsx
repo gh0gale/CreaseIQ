@@ -3,10 +3,14 @@
 // F1 preferences editor (development UI): follows, temporary watchlist, interests, depth, alert mode and explicit
 // event alerts for one persona, plus replay recommendations by actual participants. Changes apply to the next feed
 // request: current intelligence is re-ranked and only future alerts follow the new settings (no replayed alerts).
+// M6: permanent follows use global player search; the temporary watchlist lists only this match's participants as
+// known at the replay position (never future substitutes). A natural-language statement is interpreted on the
+// backend into a proposal that changes nothing until the user confirms it.
 
 import { useState } from "react";
-import { api, apiPost, EVENT_TYPES, INTERESTS, type AlertMode, type Depth, type Page, type PlayerResult,
-  type Preferences, type Recommendations, type TeamResult } from "@/lib/api";
+import { api, apiPost, EVENT_TYPES, INTERESTS, type AlertMode, type Depth, type InterpretResponse, type Page,
+  type Participant, type PlayerResult, type Preferences, type Recommendations, type TeamResult } from "@/lib/api";
+import { SourceBadge } from "@/shared/source-badge";
 import { usePersonas } from "./personas";
 
 const label = (s: string) => s.replaceAll("_", " ");
@@ -51,7 +55,89 @@ function Chips({ ids, names, onRemove }: { ids: string[]; names: Record<string, 
   );
 }
 
-export default function PreferencesEditor({ personaId }: { personaId: string }) {
+function MatchPlayers({ matchId, position, onPick }: { matchId: string; position: number; onPick: (id: string, name: string) => void }) {
+  const [q, setQ] = useState("");
+  const [list, setList] = useState<Participant[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = () => api<Participant[]>(`/api/replay/${encodeURIComponent(matchId)}/participants`, { position })
+    .then((r) => { setList(r); setError(null); })
+    .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load match players"));
+  const hits = (list ?? []).filter((x) => (x.name ?? x.player_id).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12);
+  return (
+    <div className="space-y-1">
+      <span className="flex gap-1">
+        <input className="input flex-1" value={q} placeholder="Filter this match's players" onChange={(e) => setQ(e.target.value)}
+          onFocus={() => { if (!list) load(); }} aria-label="Filter this match's players" />
+        <button className="btn" onClick={load}>Load</button>
+      </span>
+      {error && <p className="text-red-400">{error}</p>}
+      {list && (
+        <ul className="flex flex-wrap gap-1">
+          {hits.map((h) => (
+            <li key={h.player_id}><button className="rounded bg-white/5 px-1.5 py-0.5" title={`${h.team ?? h.team_id} · ${label(h.status)}`}
+              onClick={() => { onPick(h.player_id, h.name ?? h.player_id); setQ(""); }}>+ {h.name}</button></li>
+          ))}
+          {!hits.length && <li className="text-muted">No match player found</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function NaturalLanguage({ prefs, onApply }: { prefs: Preferences; onApply: (p: Preferences, names: Record<string, string>) => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [r, setR] = useState<InterpretResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const interpret = () => {
+    if (text.trim().length < 3) return;
+    setBusy(true);
+    apiPost<InterpretResponse>("/api/personas/interpret", { text: text.trim(), current: prefs })
+      .then((x) => { setR(x); setError(null); })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Interpretation failed"))
+      .finally(() => setBusy(false));
+  };
+  const pickOption = (mention: string, kind: "player" | "team", action: "add" | "remove", id: string, name: string) => {
+    if (!r?.proposal) return;
+    const key = kind === "player" ? "players" : "teams";
+    const cur = r.proposal[key];
+    const next = action === "add" ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter((x) => x !== id);
+    setR({ ...r, proposal: { ...r.proposal, [key]: next }, names: { ...r.names, [id]: name },
+      ambiguous: r.ambiguous.filter((a) => a.mention !== mention),
+      changes: [...r.changes, `${action === "add" ? "Follow" : "Unfollow"} ${name}`] });
+  };
+  return (
+    <div className="space-y-1 rounded border border-white/10 p-2">
+      <p className="font-medium">Describe what you want to follow</p>
+      <textarea className="input w-full" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
+        placeholder="e.g. I follow Kohli and RCB, keep it simple and only alert me for big moments" aria-label="Describe your preferences" />
+      <button className="btn" onClick={interpret} disabled={busy || text.trim().length < 3}>{busy ? "Interpreting…" : "Interpret"}</button>
+      {error && <p className="text-red-400">{error}</p>}
+      {r && (
+        <div className="space-y-1">
+          <SourceBadge source={r.source} reason={r.reason} />
+          {r.changes.length > 0 ? <ul className="list-disc pl-4">{r.changes.map((c) => <li key={c}>{c}</li>)}</ul> : <p className="text-muted">No changes proposed.</p>}
+          {r.ambiguous.map((a) => (
+            <div key={a.mention}><p className="text-amber-300">Which {a.mention}?</p>
+              <ul className="flex flex-wrap gap-1">{a.options.map((o) => (
+                <li key={o.id}><button className="rounded bg-white/5 px-1.5 py-0.5" onClick={() => pickOption(a.mention, a.kind, a.action, o.id, o.name)}>{o.name}</button></li>))}</ul>
+            </div>
+          ))}
+          {r.unresolved.length > 0 && <p className="text-amber-300">Not found: {r.unresolved.join(", ")}</p>}
+          {r.notes.map((n) => <p key={n} className="text-muted">{n}</p>)}
+          {r.proposal && r.changes.length > 0 && (
+            <span className="flex gap-1">
+              <button className="btn btn-on" onClick={() => { onApply(r.proposal!, r.names); setR(null); setText(""); }}>Confirm changes</button>
+              <button className="btn" onClick={() => setR(null)}>Discard</button>
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function PreferencesEditor({ personaId, matchId, position }: { personaId: string; matchId: string; position: number }) {
   const p = usePersonas((s) => s.personas[personaId]);
   const names = usePersonas((s) => s.names);
   const { save, addNames, remove } = usePersonas.getState();
@@ -77,6 +163,7 @@ export default function PreferencesEditor({ personaId }: { personaId: string }) 
         </select>
         {p.persona_id.startsWith("custom-") && <button className="btn" onClick={() => remove(p.persona_id)}>Delete persona</button>}
       </div>
+      <NaturalLanguage prefs={p} onApply={(next, n) => { addNames(n); save({ ...next, persona_id: p.persona_id, label: p.label }); }} />
       <div className="grid gap-3 md:grid-cols-3">
         <div className="space-y-1">
           <p className="font-medium">Followed players</p>
@@ -93,8 +180,8 @@ export default function PreferencesEditor({ personaId }: { personaId: string }) 
         <div className="space-y-1">
           <p className="font-medium">Temporary watchlist (this match, expires at the result)</p>
           <Chips ids={p.watchlist} names={names} onRemove={(id) => set({ watchlist: p.watchlist.filter((x) => x !== id) })} />
-          <Search<PlayerResult> placeholder="Add match players" path="/api/players" idOf={(x) => x.player_id}
-            onPick={(id, n) => { addNames({ [id]: n }); set({ watchlist: [...p.watchlist, id] }); }} />
+          <MatchPlayers matchId={matchId} position={position}
+            onPick={(id, n) => { addNames({ [id]: n }); if (!p.watchlist.includes(id)) set({ watchlist: [...p.watchlist, id] }); }} />
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

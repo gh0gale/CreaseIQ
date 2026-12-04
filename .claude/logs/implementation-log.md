@@ -143,3 +143,16 @@ Append one entry per meaningful task. Newest last.
 - **Tests:** `tests/test_personalisation.py` (11 tests).
 - **Docs:** `docs/code_flow.md` (M5 flow, tree, API, frontend), `docs/intelligence_policies.md` (M5 values), `docs/system_architecture.md` (M5 section), README (feed and routes), D-048, KI-030 update, KI-036 to KI-039.
 - **Status:** Implemented and validated; pending review. Not committed.
+
+---
+
+## 2026-12-04 — M6 Grounded AI, personalised explanations and summaries (I8)
+
+- **Approval recorded:** M5 approved with KI-036 to KI-039 decisions, ranking clarification, notification and catch-up revisions, AI strategy, combined M7–M8 (D-049).
+- **Backend (new):** `shared/ai/provider.py` (AIConfig, AIProvider, Gemini transport, GenerationRequest/Result), `shared/ai/grounding.py`; `features/f5_feed/explanation.py`; `features/f6_summaries/summaries.py` (catch-up moved here from F5).
+- **Backend (changed):** `features/f2_events/events.py` (situation lifecycle in the event pass, `decide_all` with cooldown, revised alert modes, short titles; old `situations()` removed); `features/f5_feed/feed.py` (C = applicability + freshness, `group_key`, team labels, participation, `catch_up` removed, FEED_POLICY_VERSION m6.1); `features/f1_tracking/tracking.py` (participation, `team_names`, `participants`, `interpret`); `features/candidates.py` (`ai_evidence`); `features/flow.py` (`explain_cards`, `summarise`, first-visit overview); `features/f3_match/match.py` (file name removed from fan text); `app/main.py` (5 routes, `app.state.ai`), `app/schemas.py` (M6 contracts); `backend/.env.example` (AI settings).
+- **Frontend:** `features/f6_summaries/summaries.tsx`, `shared/source-badge.tsx` (new); feed panel (AI explanations, summary cards, post-match, AI status, participation and team labels), preferences editor (natural language, match-only watchlist), notification titles, first-visit summary kept in the persona store, `lib/api.ts` M6 types.
+- **Fixes during validation:** unconfigured explanations skipped the trigger-position package (1.8 s to under 10 ms); `.env` reader ignores trailing comments; participation wording no longer claims squad membership.
+- **Tests:** `tests/test_ai.py` (24 tests, mocked transport); `test_personalisation.py` updated for `decide_all`, the consolidated count and the first-visit summary.
+- **Docs:** code flow, intelligence policies (M6), intelligence system design (I8), system architecture (M6), roadmap (M7–M8), README (AI setup, routes), CLAUDE.md, decisions D-049, known issues KI-035 to KI-042, status.
+- **Status:** Implemented and validated with a mocked provider; pending review. Not committed.

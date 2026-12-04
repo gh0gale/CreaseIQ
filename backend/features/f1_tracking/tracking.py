@@ -10,15 +10,24 @@ Entry points (in processing order):
   resolve(prefs, tl, st) -> UserContext   the persona against one match at the replay cursor
   UserContext.relevance(...)          direct / indirect / general / low relevance of a subject, with reasons
   recommend(db, prefs)                replay-eligible matches by actual participants (inferred XI) and teams
+  participants(tl, st)                players revealed in this match up to the cursor (temporary watchlist search)
+  interpret(provider, db, text, current)  natural-language preference setup (F1.7): proposal only, the user confirms
+
+Two information boundaries are kept apart: evaluator-facing replay selection (`recommend`) may use who eventually
+played, because it chooses a historical match before it starts; everything fan-facing during a replay (tracking,
+participants, statuses) uses only what the replay has revealed. A follow not yet revealed is "unconfirmed", not
+absent; absence is confirmed only when the match is complete.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from shared.catalogue import MATCH_COLUMNS, MATCH_FROM, _match_summary
+from shared.ai.provider import AIProvider, GenerationRequest
+from shared.catalogue import MATCH_COLUMNS, MATCH_FROM, _match_summary, search_players, search_teams
 
 PlayerId = Annotated[str, Field(pattern=r"^[0-9a-f]{8}$")]
 TeamId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{1,59}$")]
@@ -80,6 +89,7 @@ class UserContext:
     tracked: dict[str, dict]          # player_id -> {name, source, team_id, status}; only players revealed in this match
     teams: frozenset[str]             # followed teams that play in this match
     unmatched: dict[str, list[str]]   # follows that do not appear in this match (so far)
+    participation: dict[str, str]     # unmatched follow -> awaiting_xi | unconfirmed | did_not_play | not_in_match
     watchlist_expired: bool
     team_names: dict[str, str]
 
@@ -138,11 +148,13 @@ def resolve(prefs: Preferences, tl, st) -> UserContext:
     m = tl.data.match
     in_match = {m["team1_id"], m["team2_id"]}
     sources = {p: "follow" for p in prefs.players} | {p: "watchlist" for p in prefs.watchlist if p not in prefs.players}
-    tracked, unmatched = {}, []
+    tracked, unmatched, participation = {}, [], {}
     for pid, src in sources.items():
         r = st.roster.get(pid)
         if r is None:
             unmatched.append(pid)
+            participation[pid] = ("awaiting_xi" if st.status == "pre_match" else
+                                  "did_not_play" if st.status == "complete" else "unconfirmed")
             continue
         tracked[pid] = {"name": st.name(pid), "source": src, "team_id": r["team_id"], "status": player_status(st, pid)}
     complete = st.status == "complete"
@@ -151,6 +163,7 @@ def resolve(prefs: Preferences, tl, st) -> UserContext:
         interests=frozenset(prefs.interests), event_alerts=dict(prefs.event_alerts), tracked=tracked,
         teams=frozenset(t for t in prefs.teams if t in in_match),
         unmatched={"players": unmatched, "teams": [t for t in prefs.teams if t not in in_match]},
+        participation=participation | {t: "not_in_match" for t in prefs.teams if t not in in_match},
         watchlist_expired=complete and bool(prefs.watchlist), team_names=dict(m["team_names"]))
 
 
@@ -198,3 +211,114 @@ def player_names(db, ids: list[str]) -> dict[str, str]:
         return {}
     return {r["player_id"]: r["name"] for r in db.query("SELECT player_id, name FROM players WHERE list_contains(?, player_id)",
                                                          [sorted(set(ids))])}
+
+
+def team_names(db, ids: list[str]) -> dict[str, str]:
+    """Canonical team display names from the catalogue (never derived from ids)."""
+    if not ids:
+        return {}
+    return {r["team_id"]: r["name"] for r in db.query("SELECT team_id, name FROM teams WHERE list_contains(?, team_id)",
+                                                       [sorted(set(ids))])}
+
+
+def participants(tl, st) -> list[dict]:
+    """Players revealed in this match at the cursor (inferred XI from the start event, substitutes once they appear).
+    Fan-facing: never lists a future substitute."""
+    m = tl.data.match
+    return [{"player_id": pid, "name": st.name(pid), "team_id": r["team_id"], "team": m["team_names"].get(r["team_id"]),
+             "status": player_status(st, pid)} for pid, r in st.roster.items()]
+
+
+# ---- F1.7 natural-language preference setup -----------------------------------------------------------------------
+NL_PROMPT_VERSION = "f1.preferences.1"
+NL_SYSTEM = """You turn one cricket fan's own statement into preference fields for a cricket companion app.
+Extract only what the statement says. Never infer preferences from demographics, location or assumptions.
+- players / teams: names exactly as the fan wrote them, with action "add" or "remove".
+- interests: only from the allowed list, and only when stated or clearly implied by the words used.
+- interests_action: "replace" only if the fan says to replace or only want these; "add" if adding; "none" if none.
+- depth: simple, balanced or advanced only if the fan states how detailed explanations should be; else "unchanged".
+- alerts: minimal (only the most important), balanced, detailed (lots of alerts) or silent; else "unchanged".
+- unclear: short notes about anything ambiguous (for example, whether to replace existing follows).
+Return JSON matching the schema."""
+INTERESTS = ["batting", "bowling", "matchups", "pressure", "team_performance", "historical_records",
+             "player_performance"]
+NL_OPTIONS = 5
+
+
+def nl_schema() -> dict:
+    s = {"type": "string"}
+    named = {"type": "array", "maxItems": 10, "items": {
+        "type": "object", "additionalProperties": False, "required": ["name", "action"],
+        "properties": {"name": {**s, "maxLength": 60}, "action": {"type": "string", "enum": ["add", "remove"]}}}}
+    return {"type": "object", "additionalProperties": False,
+            "required": ["players", "teams", "interests", "interests_action", "depth", "alerts", "unclear"],
+            "properties": {"players": named, "teams": named,
+                           "interests": {"type": "array", "maxItems": 7, "items": {"type": "string", "enum": INTERESTS}},
+                           "interests_action": {"type": "string", "enum": ["add", "replace", "none"]},
+                           "depth": {"type": "string", "enum": ["simple", "balanced", "advanced", "unchanged"]},
+                           "alerts": {"type": "string", "enum": ["minimal", "balanced", "detailed", "silent", "unchanged"]},
+                           "unclear": {"type": "array", "maxItems": 4, "items": {**s, "maxLength": 160}}}}
+
+
+def interpret(provider: AIProvider, db, text: str, current: Preferences) -> dict:
+    """1. extract structured preferences with the shared provider; 2. resolve names through the catalogue;
+    3. validate against Preferences; 4. return a proposal (never applied here: the user must confirm)."""
+    lowered = text.lower()
+
+    def validate(o: dict) -> list[str]:                # names must come from the statement itself
+        return [f"'{x['name']}' does not appear in the statement" for x in (*o["players"], *o["teams"])
+                if not any(w in lowered for w in x["name"].lower().split() if len(w) > 2)]
+
+    key = json.dumps([text, current.model_dump()], sort_keys=True)
+    r = provider.generate(GenerationRequest("preferences", NL_PROMPT_VERSION, NL_SYSTEM,
+                                            f"Fan statement:\n{json.dumps(text)}", nl_schema(), key, validate))
+    if not r.ok:
+        return {"status": r.status, "source": "none", "proposal": None, "changes": [], "ambiguous": [], "unresolved": [],
+                "notes": [], "reason": "Natural-language setup needs the AI provider; use the manual settings instead."
+                if r.status == "unavailable" else "The statement could not be interpreted; use the manual settings.",
+                "meta": r.meta}
+    o = r.output
+    players, teams = list(current.players), list(current.teams)
+    changes, ambiguous, unresolved, names = [], [], [], {}
+    for kind, items, search, target in (("player", o["players"], search_players, players),
+                                        ("team", o["teams"], search_teams, teams)):
+        for x in items:
+            hits = search(db, x["name"], 1, NL_OPTIONS, None)["items"]
+            idk = "player_id" if kind == "player" else "team_id"
+            exact = [h for h in hits if h["name"].lower() == x["name"].lower()]
+            pick = exact[0] if len(exact) == 1 else hits[0] if len(hits) == 1 else None
+            if pick is None:
+                (ambiguous if hits else unresolved).append(
+                    {"mention": x["name"], "kind": kind, "action": x["action"],
+                     "options": [{"id": h[idk], "name": h["name"]} for h in hits]} if hits else x["name"])
+                continue
+            names[pick[idk]] = pick["name"]
+            if x["action"] == "add" and pick[idk] not in target:
+                target.append(pick[idk])
+                changes.append(f"Follow {pick['name']}")
+            elif x["action"] == "remove" and pick[idk] in target:
+                target.remove(pick[idk])
+                changes.append(f"Stop following {pick['name']}")
+    interests = list(current.interests)
+    if o["interests_action"] == "replace" and o["interests"]:
+        interests = list(dict.fromkeys(o["interests"]))
+        changes.append("Interests set to " + ", ".join(interests).replace("_", " "))
+    elif o["interests"]:
+        new = [i for i in o["interests"] if i not in interests]
+        interests += new
+        if new:
+            changes.append("Add interests: " + ", ".join(new).replace("_", " "))
+    upd = {"players": players, "teams": teams, "interests": interests}
+    for field in ("depth", "alerts"):
+        if o[field] != "unchanged" and o[field] != getattr(current, field):
+            upd[field] = o[field]
+            changes.append(f"{field.capitalize()}: {o[field]}")
+    try:
+        proposal = Preferences.model_validate({**current.model_dump(), **upd})
+    except ValueError:
+        return {"status": "invalid_output", "source": r.source, "proposal": None, "changes": [], "ambiguous": [],
+                "unresolved": [], "notes": [], "reason": "The proposal exceeds the preference limits (for example, "
+                "more than 20 followed players).", "meta": r.meta}
+    return {"status": "ok", "source": r.source, "proposal": proposal.model_dump(), "changes": changes,
+            "ambiguous": ambiguous, "unresolved": unresolved, "notes": o["unclear"], "names": names,
+            "reason": None, "meta": r.meta}

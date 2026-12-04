@@ -124,3 +124,24 @@ The replay panel includes a personalised feed. Preset personas (Aarav, Rajesh, N
 | `POST /api/personas/recommendations` | Replay-ready matches featuring the followed players or teams |
 | `POST /api/replay/{id}/feed` | Ranked, grouped feed for one persona at a position (body: preferences, position, since, last_seen) |
 | `POST /api/replay/{id}/events` | That persona's event decisions and notifications for (since, position] |
+
+## Grounded AI and summaries (M6)
+
+AI is optional. Without a key everything works and each explanation, summary and natural-language request shows the verified deterministic text with the label **Verified facts (no AI)** and a reason. AI text is labelled **AI generated** or **AI generated (cached)**; numbers in fact tiles always come from the analytics, never from AI text.
+
+**Setup (backend only; never put the key in `frontend/.env*`):**
+
+1. Create a Gemini API key in Google AI Studio.
+2. `cp backend/.env.example backend/.env` and set `GEMINI_API_KEY=` in `backend/.env` (git-ignored), or export it in the shell. Other settings (model, timeout, retries, concurrency, cache size, `AI_ENABLED`) are documented in `backend/.env.example`.
+3. Restart the API and check `GET /api/ai/status`: `configured` should be `true` and `mock` `false`. The key is never returned.
+4. Genuine check: open a replay, step to a position with a historical card (for example IPL 1473458 at position 40, Kohli v Bumrah) and confirm the card shows **AI generated**; then step away for two overs and come back to see the narrated catch-up. `calls`, `failures` and token counts in `/api/ai/status` should increase.
+
+In the UI: the feed column shows AI explanations under the deterministic cards; the catch-up and match-so-far cards add a narration; **Post-match report** appears after the result; **Settings** has a natural-language box ("I follow Kohli and RCB, keep it simple") that proposes changes you confirm or discard, and the watchlist lists only players already revealed in this match.
+
+| Route | Purpose |
+|---|---|
+| `POST /api/replay/{id}/explanations` | AI explanations (or labelled fallbacks) for up to 4 visible card ids: `{preferences, position, card_ids}` |
+| `POST /api/replay/{id}/summary` | F6 summary: `{preferences, position, kind: catch_up\|match_so_far\|post_match, last_seen?, narrate}`; deterministic facts plus optional narration; post-match only after the result |
+| `POST /api/personas/interpret` | Natural-language preferences to a proposal (nothing is saved): `{text, current}` |
+| `GET /api/replay/{id}/participants?position=N` | Players revealed in this match at N (temporary watchlist) |
+| `GET /api/ai/status` | Provider, model, configured/mock flags, counters; no secrets |

@@ -1,6 +1,6 @@
 """Typed API contracts. Public match models deliberately carry no outcome fields (leakage protection)."""
 import datetime as dt
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -671,19 +671,22 @@ class MatchEvent(BaseModel):
     type: str
     significance: Significance
     relevance: UserRelevance | None = None
+    title: str
     text: str
     score: str | None
     reasons: list[str] | None = None
     notify: bool | None = None
+    notify_reason: str | None = None
+    situation_id: str | None = None
+    lifecycle: Literal["new", "changed", "ended"] | None = None
 
 
 class DecidedEvent(MatchEvent):
     player_ids: list[str]
     team_ids: list[str]
-    notify_reason: str
+    tracked: bool
     feed: bool
     record: bool
-    candidate_id: str | None = None
 
 
 class NotificationItem(BaseModel):
@@ -693,6 +696,7 @@ class NotificationItem(BaseModel):
     type: str
     significance: Significance
     relevance: UserRelevance
+    title: str
     text: str
     score: str | None
 
@@ -767,14 +771,23 @@ class TrackedPlayer(BaseModel):
 
 
 class CatchUp(BaseModel):
+    """F6 deterministic summary. kind: catch_up (an absence), match_so_far (first visit), post_match (after the result).
+    size: short | contextual | expanded | result | overview | post_match."""
+    kind: Literal["catch_up", "match_so_far", "post_match"]
+    size: str
     from_position: int
     to_position: int
     missed_events: int
+    legal_balls: int
     events_by_innings: dict[str, list[MatchEvent]]
     score_changes: list[dict]
     players: list[dict]
     required_then: int | None
     required_now: int | None
+    required_rate_then: float | None
+    required_rate_now: float | None
+    situation_now: dict | None
+    result: str | None
     note: str
 
 
@@ -791,7 +804,9 @@ class FeedResponse(BaseModel):
     overview: dict
     tracked: list[TrackedPlayer]
     teams: list[str]
+    team_labels: dict[str, str]
     unmatched: dict[str, list[str]]
+    participation: dict[str, Literal["awaiting_xi", "unconfirmed", "did_not_play", "not_in_match"]]
     watchlist_expired: bool
     primary: FeedCard | None
     supporting: list[FeedCard]
@@ -826,3 +841,117 @@ class Recommendations(BaseModel):
     items: list[Recommendation]
     unmatched: dict[str, list[str]]
     note: str
+
+
+# ---- M6: AI explanations, summaries, natural-language preferences ---------------------------------------------------
+GenerationSource = Literal["ai", "ai_cached", "mock", "mock_cached", "fallback", "none"]
+
+
+class ExplainRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    preferences: Preferences
+    position: int = Field(ge=0, le=5_000)
+    card_ids: list[Annotated[str, Field(pattern=r"^ic_[0-9a-f]{20}$")]] = Field(min_length=1, max_length=4)
+
+
+class Explanation(BaseModel):
+    id: str
+    dedupe_key: str | None
+    source: GenerationSource
+    status: str
+    headline: str | None
+    explanation: str | None
+    observations: list[dict]
+    evidence_ids: list[str]
+    focus: str | None
+    limitations: list[str]
+    as_of: dict | None
+    reason: str | None
+    meta: dict
+    errors: list[str]
+
+
+class ExplanationsResponse(BaseModel):
+    match_id: str
+    position: int
+    persona_id: str
+    depth: str
+    prompt_version: str
+    items: list[Explanation]
+
+
+class SummaryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    preferences: Preferences
+    position: int = Field(ge=0, le=5_000)
+    kind: Literal["catch_up", "match_so_far", "post_match"]
+    last_seen: int | None = Field(None, ge=0, le=5_000)
+    narrate: bool = True
+
+
+class Narration(BaseModel):
+    kind: str
+    from_position: int
+    to_position: int
+    source: GenerationSource
+    status: str
+    narrative: dict[str, str] | None
+    evidence_ids: list[str]
+    reason: str | None
+    errors: list[str]
+    meta: dict
+
+
+class SummaryResponse(BaseModel):
+    match_id: str
+    position: int
+    persona_id: str
+    kind: str
+    depth: str
+    summary: CatchUp | None
+    narration: Narration | None
+    reason: str | None
+
+
+class InterpretRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=3, max_length=500)
+    current: Preferences
+
+
+class InterpretResponse(BaseModel):
+    status: str
+    source: GenerationSource
+    proposal: Preferences | None
+    changes: list[str]
+    ambiguous: list[dict]
+    unresolved: list[str]
+    notes: list[str]
+    names: dict[str, str] = Field(default_factory=dict)
+    reason: str | None
+    meta: dict
+
+
+class Participant(BaseModel):
+    player_id: str
+    name: str | None
+    team_id: str
+    team: str | None
+    status: str
+
+
+class AIStatus(BaseModel):
+    enabled: bool
+    provider: str
+    model: str
+    configured: bool
+    mock: bool
+    timeout_seconds: float
+    max_concurrency: int
+    cache_size: int
+    cached: int
+    calls: int
+    cache_hits: int
+    failures: int
+    input_tokens: int
+    output_tokens: int

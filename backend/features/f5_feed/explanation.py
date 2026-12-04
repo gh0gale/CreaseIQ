@@ -1,0 +1,164 @@
+"""F5 — personalised AI explanations for the cards a persona sees (M6.3).
+
+Entry point:
+  explain(provider, intel, hist, tl, ctx, card_ids, position, roster_names) -> list[dict]
+    for each requested card (the client asks for its primary and supporting cards; ids are resolved here):
+      1. eligibility: the card needs usable historical evidence; otherwise the deterministic text stands
+         (factual cards, insufficient evidence: no withheld value ever reaches the model)
+      2. revision facts: the candidate is regenerated as at its revision trigger position, so one explanation is
+         valid for the whole revision and never contains facts from later positions (seek back stays safe)
+      3. bounded evidence package: live facts, eligible evidence per metric (values, sample, scope, uncertainty,
+         numerator/denominator from the evidence record), complementary evidence of grouped cards, fan focus, depth
+      4. shared provider (cache keyed by dataset, policies, prompt, evidence, analytical context, depth and focus)
+      5. grounding validation (shared.ai.grounding) with one regeneration; otherwise deterministic fallback
+The AI output never replaces authoritative numbers: the frontend renders fact tiles from the analytical output.
+"""
+from __future__ import annotations
+
+import json
+
+from features.candidates import ai_evidence, usable
+from features.f5_feed.feed import group_key
+from shared.ai import grounding
+from shared.ai.provider import AIProvider, GenerationRequest
+from shared.history.policy import POLICY_VERSION
+
+PROMPT_VERSION = "f5.explain.1"
+MAX_CARDS = 4
+RELATED_CONTEXT = 2
+EXPLANATION_CHARS = {"simple": 300, "balanced": 520, "advanced": 800}
+DEPTH_RULES = {
+    "simple": "Simple: plain words, no jargon, one clear takeaway; keep the key caution.",
+    "balanced": "Balanced: the relevant statistic, why it matters in this situation, and the sample in brief.",
+    "advanced": "Advanced: metric scope, comparison and sample size, uncertainty and methodological limitations.",
+}
+SYSTEM = """You explain cricket intelligence to one fan during a replayed match. Use ONLY the JSON facts supplied.
+Rules:
+- Every number you write must appear in the supplied facts. Do not compute new numbers.
+- Historical figures describe past matches in the stated scope and sample; never present them as predictions,
+  win probabilities, or certainties. Historical outcome shares are historical frequencies.
+- Never claim causes (a bowler did not cause past wins), tactics, intentions, pitch or weather conditions, or player
+  attributes that are not supplied. Never mention events after the supplied position.
+- Mention only players and teams named in the facts.
+- When evidence is marked limited, say clearly that the sample is limited.
+- Add value beyond restating one number: connect the evidence to the current situation and the fan's focus, and
+  combine complementary evidence when it is supplied. Keep the depth rules.
+Return JSON matching the schema. evidence_ids must be ids from the supplied evidence."""
+
+
+def schema(depth: str) -> dict:
+    s = {"type": "string"}
+    return {"type": "object", "additionalProperties": False,
+            "required": ["headline", "explanation", "observations", "evidence_ids", "focus"],
+            "properties": {
+                "headline": {**s, "maxLength": 110, "description": "Concise, natural headline"},
+                "explanation": {**s, "maxLength": EXPLANATION_CHARS[depth]},
+                "observations": {"type": "array", "maxItems": 3, "items": {
+                    "type": "object", "additionalProperties": False, "required": ["text", "evidence_ids"],
+                    "properties": {"text": {**s, "maxLength": 200},
+                                   "evidence_ids": {"type": "array", "maxItems": 3, "items": s}}}},
+                "evidence_ids": {"type": "array", "maxItems": 6, "items": s},
+                "focus": {**s, "maxLength": 120, "description": "Why this matters for this fan"}}}
+
+
+# ---- entry point -----------------------------------------------------------------------------------------------
+def explain(provider: AIProvider, intel, hist, tl, ctx, card_ids: list[str], position: int,
+            roster_names: set[str]) -> list[dict]:
+    now = {c["id"]: c for c in intel.generate(tl, position)["candidates"]}
+    out = []
+    for cid in list(dict.fromkeys(card_ids))[:MAX_CARDS]:
+        c = now.get(cid)
+        if c is None:                                 # stale request: the card is not active at this position
+            out.append(_fallback({"id": cid, "headline": None}, "the card is not active at this position", "stale"))
+            continue
+        if not any(usable(e) for e in c["evidence"]):
+            why = ("historical evidence is insufficient, so only the factual wording is shown"
+                   if c["quality"] == "insufficient" else "factual card: no historical evidence to interpret")
+            out.append(_fallback(c, why, "not_applicable"))
+            continue
+        if not provider.ready:                        # no model: skip the trigger-position package entirely
+            out.append(_fallback(c, _reason("unavailable"), "unavailable"))
+            continue
+        trig = c["trigger"]["position"]
+        at = {x["dedupe_key"]: x for x in intel.generate(tl, trig)["candidates"]}.get(c["dedupe_key"], c)
+        related = [x for x in now.values() if x["id"] != cid and group_key(x) == group_key(c)
+                   and any(usable(e) for e in x["evidence"])][:RELATED_CONTEXT]
+        pkg = package(at, related, ctx, intel.generate(tl, trig), hist, ctx.depth)
+        out.append(_generate(provider, c, at, pkg, ctx, roster_names, tl, position))
+    return out
+
+
+def package(c: dict, related: list[dict], ctx, resp_at: dict, hist, depth: str) -> dict:
+    """Bounded, typed evidence package for one card (no raw match data, no withheld values)."""
+    rel, reasons = ctx.relevance(c["related"]["player_ids"], c["related"]["team_ids"],
+                                 team_level=c["category"].startswith("match."))
+    k = resp_at["context"]
+    return {
+        "task": "explain_card", "depth": depth, "depth_rules": DEPTH_RULES[depth],
+        "fan": {"interests": sorted(ctx.interests), "relation": rel, "reasons": reasons,
+                "follows": sorted(v["name"] for v in ctx.tracked.values())},
+        "match": {"competition": k.get("competition"), "format": k.get("format"), "cutoff": resp_at["cutoff"],
+                  "position": c["trigger"]["position"], "facts_as_of": c["validity"]["facts_as_of"],
+                  "innings": k.get("innings"), "phase": k.get("phase"), "runs_required": k.get("runs_required"),
+                  "balls_remaining": k.get("balls_remaining"), "wickets_fallen": k.get("wickets")},
+        "card": _card_facts(c, hist),
+        "complementary": [_card_facts(r, hist) for r in related if any(usable(e) for e in r["evidence"])],
+    }
+
+
+def _card_facts(c: dict, hist) -> dict:
+    return {"candidate_id": c["id"], "category": c["category"], "subject": c["subject"]["label"],
+            "deterministic_headline": c["headline"], "deterministic_explanation": c["explanation"],
+            "facts": [{"label": f["label"], "value": f["value"], "kind": f["kind"]} for f in c["facts"]],
+            "limitations": c["limitations"][:6], "evidence": [ai_evidence(e, hist) for e in c["evidence"]]}
+
+
+# ---- generation and validation ---------------------------------------------------------------------------------
+def _generate(provider: AIProvider, current: dict, at: dict, pkg: dict, ctx, roster_names: set[str], tl,
+              position: int) -> dict:
+    allowed_ev = {e["evidence_id"] for card in (pkg["card"], *pkg["complementary"]) for e in card["evidence"]
+                  if e.get("status") != "withheld"}
+    allowed_nums = grounding.numbers_in(pkg)
+    allowed_names = {current["subject"]["label"], *(v["name"] for v in ctx.tracked.values()),
+                     *(card["subject"] for card in pkg["complementary"])}
+    dumped = json.dumps([pkg["card"], pkg["complementary"]])
+    allowed_names |= {n for n in roster_names if n in dumped}
+    limited = any(usable(e) and e["tier"] == "limited" for e in at["evidence"] if e["role"] == "primary")
+
+    def validate(o: dict) -> list[str]:
+        texts = [o["headline"], o["explanation"], o["focus"], *(x["text"] for x in o["observations"])]
+        ids = [*o["evidence_ids"], *(i for x in o["observations"] for i in x["evidence_ids"])]
+        return grounding.check(texts, allowed_nums, evidence_ids=ids, allowed_evidence=allowed_ev,
+                               known_names=roster_names, allowed_names=allowed_names, complete=False, limited=limited)
+
+    key = json.dumps([tl.data.match["match_id"], pkg["match"]["cutoff"], at["dedupe_key"], POLICY_VERSION,
+                      at["evidence"] and [(e["evidence_id"], e["tier"], e["values"]) for e in at["evidence"]],
+                      [r["candidate_id"] for r in pkg["complementary"]], pkg["depth"], pkg["fan"]], default=str)
+    req = GenerationRequest("explanation", PROMPT_VERSION, SYSTEM,
+                            "Facts (JSON):\n" + json.dumps(pkg, default=str), schema(pkg["depth"]), key, validate)
+    r = provider.generate(req)
+    if not r.ok:
+        fb = _fallback(current, _reason(r.status), r.status)
+        return {**fb, "meta": r.meta, "errors": r.errors[:3]}
+    o = r.output
+    return {"id": current["id"], "dedupe_key": current["dedupe_key"], "source": r.source, "status": "ok",
+            "headline": o["headline"], "explanation": o["explanation"], "observations": o["observations"],
+            "evidence_ids": o["evidence_ids"], "focus": o["focus"], "limitations": current["limitations"],
+            "as_of": {"position": at["trigger"]["position"], **at["validity"]["facts_as_of"]},
+            "reason": None, "meta": r.meta, "errors": []}
+
+
+def _fallback(c: dict, reason: str, status: str) -> dict:
+    return {"id": c["id"], "dedupe_key": c.get("dedupe_key"), "source": "fallback", "status": status,
+            "headline": c["headline"], "explanation": c.get("explanation"), "observations": [], "evidence_ids": [],
+            "focus": None, "limitations": c.get("limitations", []), "as_of": None, "reason": reason, "meta": {},
+            "errors": []}
+
+
+def _reason(status: str) -> str:
+    return {"unavailable": "AI is not configured; showing the verified factual explanation",
+            "busy": "AI is busy; showing the verified factual explanation",
+            "timeout": "AI timed out; showing the verified factual explanation",
+            "rate_limited": "AI rate limit reached; showing the verified factual explanation",
+            "invalid_output": "AI output failed grounding checks; showing the verified factual explanation",
+            }.get(status, "AI unavailable; showing the verified factual explanation")

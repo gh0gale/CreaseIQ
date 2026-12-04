@@ -1,5 +1,6 @@
 """FastAPI application: health, dataset provenance, outcome-free catalogue (M1), stateless replay (M2), the
-historical analytical engine (M3), contextual match and player intelligence (M4) and personalisation (M5).
+historical analytical engine (M3), contextual match and player intelligence (M4), personalisation (M5) and grounded AI
+explanations, summaries and natural-language preferences (M6).
 
 Endpoints are sync `def`: DuckDB is a blocking in-process engine, so FastAPI runs them in its threadpool.
 """
@@ -13,21 +14,27 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.schemas import (
+    AIStatus,
     AnalysisResponse,
     CompetitionId,
     DatasetInfo,
     EventsRequest,
     Evidence,
+    ExplainRequest,
+    ExplanationsResponse,
     FeedRequest,
     FeedResponse,
     Health,
     HistoricalContext,
     HistoryQuery,
     IntelligenceResponse,
+    InterpretRequest,
+    InterpretResponse,
     MatchDetail,
     MatchSummary,
     MetricInfo,
     Page,
+    Participant,
     PersonaEventsResponse,
     PlayerResult,
     PresetPersona,
@@ -37,12 +44,23 @@ from app.schemas import (
     ReplayState,
     ReplayUnit,
     SourcesPage,
+    SummaryRequest,
+    SummaryResponse,
     TeamResult,
 )
-from features.f1_tracking.tracking import PRESETS, Preferences, player_names, recommend
+from features.f1_tracking.tracking import (
+    PRESETS,
+    Preferences,
+    interpret,
+    participants,
+    player_names,
+    recommend,
+    team_names,
+)
 from features.f2_events.events import EventLog
-from features.flow import IntelligenceService, persona_events, personalise
+from features.flow import IntelligenceService, explain_cards, persona_events, personalise, summarise
 from shared import catalogue
+from shared.ai.provider import AIProvider
 from shared.cricket.config import FORMATS
 from shared.cricket.replay import UNITS, ReplayService, ReplayUnavailable, Timeline
 from shared.db import Database, default_db_path
@@ -89,7 +107,7 @@ def checked(tl: Timeline, position: int) -> int:
     return position
 
 
-def create_app(db: Database | None = None) -> FastAPI:
+def create_app(db: Database | None = None, ai: AIProvider | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.db = db or Database(default_db_path())
@@ -98,6 +116,7 @@ def create_app(db: Database | None = None) -> FastAPI:
         app.state.history = HistoryService(app.state.db)
         app.state.intel = IntelligenceService(app.state.history)
         app.state.events = EventLog()
+        app.state.ai = ai or AIProvider()
         yield
         app.state.db.close()
 
@@ -260,7 +279,8 @@ def create_app(db: Database | None = None) -> FastAPI:
     @app.get("/api/personas/presets", response_model=list[PresetPersona])
     def persona_presets(db: DB):
         """Preset personas: preference inputs for the same engine as custom personas, with display names."""
-        return [{"preferences": p, "names": player_names(db, [*p.players, *p.watchlist])} for p in PRESETS.values()]
+        return [{"preferences": p, "names": player_names(db, [*p.players, *p.watchlist]) | team_names(db, p.teams)}
+                for p in PRESETS.values()]
 
     @app.post("/api/personas/recommendations", response_model=Recommendations)
     def persona_recommendations(db: DB, prefs: Preferences):
@@ -277,6 +297,37 @@ def create_app(db: Database | None = None) -> FastAPI:
     @app.post("/api/replay/{match_id}/events", response_model=PersonaEventsResponse)
     def replay_events(request: Request, tl: TL, body: EventsRequest):
         return persona_events(request.app.state.events, tl, checked(tl, body.position), body.preferences, body.since)
+
+    @app.get("/api/replay/{match_id}/participants", response_model=list[Participant])
+    def replay_participants(request: Request, tl: TL, position: Position = 0):
+        """Players revealed up to the position (temporary watchlist search); never future substitutes."""
+        with request.app.state.events.at(tl, checked(tl, position)) as (st, _events):
+            return participants(tl, st)
+
+    # ---- M6: grounded AI (separate requests, so replay and the deterministic feed never wait for the provider) ----
+    @app.get("/api/ai/status", response_model=AIStatus)
+    def ai_status(request: Request):
+        return request.app.state.ai.status()
+
+    @app.post("/api/replay/{match_id}/explanations", response_model=ExplanationsResponse)
+    def replay_explanations(request: Request, tl: TL, body: ExplainRequest):
+        """F5 AI explanations for the persona's selected cards, or deterministic fallbacks."""
+        s = request.app.state
+        return explain_cards(s.ai, s.intel, s.events, tl, checked(tl, body.position), body.preferences, body.card_ids)
+
+    @app.post("/api/replay/{match_id}/summary", response_model=SummaryResponse)
+    def replay_summary(request: Request, tl: TL, body: SummaryRequest):
+        """F6 catch-up, match-so-far or post-match summary: deterministic facts plus optional AI narration."""
+        s = request.app.state
+        if body.kind == "catch_up" and (body.last_seen is None or body.last_seen >= body.position):
+            raise HTTPException(status_code=422, detail="a catch-up needs last_seen earlier than position")
+        return summarise(s.ai, s.intel, s.events, tl, checked(tl, body.position), body.preferences, body.kind,
+                         body.last_seen, body.narrate)
+
+    @app.post("/api/personas/interpret", response_model=InterpretResponse)
+    def persona_interpret(request: Request, db: DB, body: InterpretRequest):
+        """F1.7: a proposal from the fan's own statement; the client applies it only after confirmation."""
+        return interpret(request.app.state.ai, db, body.text, body.current)
 
     return app
 

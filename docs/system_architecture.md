@@ -143,6 +143,13 @@ These are not installed yet. Each will be added in the milestone that first need
   - API queries take 2–35 ms locally.
 - **Deployment options:** ship the prebuilt read-only DuckDB file with the backend image, or rebuild it from Parquet at deploy time. Either way, no runtime writes are needed.
 
+## M6 grounded AI and summaries (implemented)
+
+- **Backend:** `shared/ai/provider.py` (configuration from the environment, Gemini REST transport over the standard library, cache, de-duplication, concurrency, retries, fallback status) and `shared/ai/grounding.py`; `features/f5_feed/explanation.py`; `features/f6_summaries/summaries.py`; `features/f1_tracking/tracking.interpret`. One `AIProvider` instance lives on `app.state.ai`. No new Python or npm dependency was added.
+- **Routes:** `POST /api/replay/{id}/explanations`, `POST /api/replay/{id}/summary`, `POST /api/personas/interpret`, `GET /api/replay/{id}/participants`, `GET /api/ai/status` (never returns the key).
+- **Secrets:** `GEMINI_API_KEY` is read only by the backend, from the environment or the git-ignored `backend/.env`. The frontend talks only to the backend.
+- **Measured (local, without a key; mocked transport where stated):** feed first request 0.8–1.4 s cold, 6–8 ms for a second persona; explanations without a provider 5–10 ms (no model call); explanations with the mock transport 0.2–1.9 s uncached (dominated by regenerating the candidate at the trigger position) and reused across positions within a revision; across positions 40–159 of IPL 1473458 the mock received 33 calls for 25 distinct visible card sets; summaries 4–65 ms; Python traced memory 22 MB for the run. Genuine provider latency and token use are not measured (no key).
+
 ## M5 personalisation (implemented)
 
 - **Backend:** `features/f1_tracking/tracking.py`, `features/f2_events/events.py`, `features/f5_feed/feed.py`, orchestrated by `features.flow.personalise`. Candidate generation stays shared and cached (`IntelligenceService`); personalisation runs per request and keeps no persona state. New routes: `POST /api/replay/{id}/feed`, `POST /api/replay/{id}/events`, `GET /api/personas/presets`, `POST /api/personas/recommendations`. Details: `docs/code_flow.md`.
