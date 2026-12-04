@@ -105,7 +105,7 @@ export default function Landing() {
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <button className="btn btn-primary min-h-12 rounded-full px-6 text-base" onClick={() => watch(active, null)}><Play size={16} aria-hidden fill="currentColor" />Watch as {label ?? "this fan"}</button>
-                <button className="btn min-h-12 rounded-full px-6 text-base" onClick={demo}>4-minute walkthrough<ChevronRight size={16} aria-hidden /></button>
+                <button className="btn min-h-12 rounded-full px-6 text-base" onClick={demo}>5-minute feature tour<ChevronRight size={16} aria-hidden /></button>
               </div>
             </div>
             <ol className="grid gap-2.5" aria-label="What it does">

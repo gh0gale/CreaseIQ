@@ -5,7 +5,7 @@
 //   matchId, position     the shared replay cursor (every phone reads it)
 //   playing, speed        playback; stopAt pauses playback when the cursor reaches it ("play to this moment")
 //   active, compare       persona ids shown in the phone(s)
-//   mode                  single | compare | traditional
+//   mode                  single | compare | traditional | stream
 //   guide                 guided-demo step index (null: free exploration)
 //   behind                Behind the Intelligence section expanded
 //   spot, appTab          walkthrough only (not persisted): the app element to highlight, and a tab to open in the app
@@ -16,7 +16,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { ExplanationsResponse, FeedResponse, ReplayState } from "@/lib/api";
 
-export type Mode = "single" | "compare" | "traditional";
+export type Mode = "single" | "compare" | "traditional" | "stream";
 export const FEATURED = ["1473458", "1473489", "1512772", "1466426"] as const;
 
 type Workspace = {
@@ -44,7 +44,7 @@ type Workspace = {
 
 export const useWorkspace = create<Workspace>()(persist((set) => ({
   matchId: FEATURED[0], position: 0, playing: false, speed: 1000, stopAt: null,
-  active: "aarav", compare: "rajesh", mode: "single", guide: null, behind: false,
+  active: "aarav", compare: "rajesh", mode: "stream", guide: null, behind: false,
   spot: null, appTab: null, replay: null, feeds: {}, explanations: {},
   setMatch: (matchId, position = 0) => set((s) => (s.matchId === matchId && s.position === position ? {}
     : { matchId, position, playing: false, stopAt: null, replay: s.matchId === matchId ? s.replay : null })),

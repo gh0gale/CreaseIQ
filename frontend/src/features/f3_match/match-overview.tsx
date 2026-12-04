@@ -27,7 +27,7 @@ const TONE = {
   dot: "bg-white/10 text-white/60", run: "bg-white/20 text-white",
 };
 
-function BallStrip({ inn, limit = 6, light = false }: { inn: InningsView; limit?: number; light?: boolean }) {
+export function BallStrip({ inn, limit = 6, light = false }: { inn: InningsView; limit?: number; light?: boolean }) {
   const balls = inn.recent.slice(-limit);
   if (!balls.length) return null;
   return (

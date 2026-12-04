@@ -131,12 +131,30 @@ const topic = (c: FeedCard) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
+/** Splits a deterministic headline into the situation now (first sentence) and the historical comparison (the rest), so
+ * the card can show them under their own small headings instead of one long paragraph. Text is never changed. */
+function sections(headline: string): { now: string; history: string | null } {
+  const parts = headline.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  return { now: parts[0], history: parts.length > 1 ? parts.slice(1).join(" ") : null };
+}
+
+/** On the card: the AI's personal focus line, or its first two whole sentences. Never cut mid-sentence; the full
+ * explanation is in Details. */
+function brief(x: Explanation): string {
+  if (x.focus) return x.focus;
+  return (x.explanation ?? "").split(/(?<=[.!?])\s+(?=[A-Z])/).slice(0, 2).join(" ");
+}
+
+function Part({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="space-y-0.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</p>{children}</div>;
+}
+
 function Takeaway({ x, busy, error, c, position, full = false }: { x?: Explanation; busy: boolean; error: string | null; c: FeedCard; position: number; full?: boolean }) {
   if (!x || x.source === "fallback" || x.source === "none") {
     return (
       <div className="space-y-1">
         {busy && !x && <p className="flex items-center gap-1 text-[10px] font-medium text-accent" aria-busy><Sparkles size={11} aria-hidden />Writing your takeaway…</p>}
-        {c.takeaway && <p className={`text-[13px] leading-snug text-fg/90 ${full ? "" : "line-clamp-2"}`}>{c.takeaway}</p>}
+        {c.takeaway && <p className="text-[12.5px] leading-snug text-fg/90">{c.takeaway}</p>}
         {x && <SourceBadge source={x.source} reason={x.reason} />}
         {!x && error && <SourceBadge source="fallback" reason="AI unavailable right now; the verified facts stand" />}
       </div>
@@ -144,7 +162,7 @@ function Takeaway({ x, busy, error, c, position, full = false }: { x?: Explanati
   }
   return (
     <div className="arrive space-y-1.5">
-      <p className={`text-[13px] leading-snug text-fg/90 ${full ? "" : "line-clamp-2"}`}>{x.explanation}</p>
+      <p className="text-[12.5px] leading-snug text-fg/90">{full ? x.explanation : brief(x)}</p>
       {full && x.observations.length > 0 && <ul className="list-disc space-y-0.5 pl-4 text-xs">{x.observations.map((o) => <li key={o.text}>{o.text}</li>)}</ul>}
       {full && x.focus && <p className="text-xs font-medium text-accent">For you: {x.focus}</p>}
       <SourceBadge source={x.source} reason={asAt(x, position)} />
@@ -156,11 +174,11 @@ function FactTiles({ c, limit }: { c: FeedCard; limit?: number }) {
   const facts = limit ? c.facts.slice(0, limit) : c.facts;
   if (!facts.length) return null;
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-1.5">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-1.5">
       {facts.map((f) => (
         <div key={f.label} className="min-w-0 rounded-lg bg-sunk px-2 py-1">
-          <dt className="flex items-baseline justify-between gap-1 text-[10px] text-muted"><span className="truncate" title={f.label}>{f.label}</span><Kind kind={f.kind} /></dt>
-          <dd className="line-clamp-2 break-words text-[13px] font-bold leading-tight" title={String(f.value ?? "—")}>{f.value ?? "—"}</dd>
+          <dt className="flex items-start justify-between gap-1 text-[10px] leading-tight text-muted"><span>{f.label}</span><Kind kind={f.kind} /></dt>
+          <dd className="break-words text-[13px] font-bold leading-tight">{f.value ?? "—"}</dd>
         </div>
       ))}
     </dl>
@@ -242,7 +260,7 @@ function Row({ c, note, onOpen }: { c: FeedCard; note?: string; onOpen: () => vo
       <button className="flex w-full items-center gap-2 rounded-xl bg-panel px-3 py-2 text-left hover:bg-raised" onClick={onOpen}>
         <span className="min-w-0 flex-1">
           <span className="block text-[10px] font-medium capitalize text-muted">{topic(c)}{note ? ` · ${note}` : ""}</span>
-          <span className="line-clamp-2 block text-[12.5px] font-medium leading-snug">{c.headline}</span>
+          <span className="block text-[12.5px] font-medium leading-snug">{sections(c.headline).now}</span>
         </span>
         <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden />
       </button>
@@ -264,6 +282,7 @@ export function ForYou({ personaId, matchId, position, feed }: { personaId: stri
   if (!prefs) return null;
   if (!f) return <div className="space-y-3 p-1"><Skeleton lines={3} /><Skeleton lines={4} /></div>;
   const pc = pinned?.card ?? null;
+  const top = sections(pc?.headline ?? "");
   const newer = f.primary && pc && group(f.primary) !== group(pc) ? f.primary : null;
   const more = [f.primary, ...f.supporting].filter((c): c is FeedCard => c !== null && (!pc || group(c) !== group(pc)) && c !== newer);
   const open = (c: FeedCard, extra: Partial<Snapshot> = {}) => setDetail({ card: c, position: f.position, score: scoreAt(f), ai: ai.byId[c.id], ...extra });
@@ -289,10 +308,11 @@ export function ForYou({ personaId, matchId, position, feed }: { personaId: stri
       {pc ? (
         <article className={`space-y-2 rounded-2xl p-3 ${pc.level === "critical" ? "bg-danger/10" : "bg-panel"}`} aria-label="Top insight for you" data-tour="insight">
           <CardTag c={pc} label={`For ${prefs.label}`} />
-          <h3 className="line-clamp-3 text-[14px] font-bold leading-snug" title={pc.headline}>{pc.headline}</h3>
+          <h3 className="text-[14px] font-bold leading-snug">{top.now}</h3>
           <FactTiles c={pc} limit={3} />
-          <Takeaway x={ai.byId[pc.id]} busy={ai.busy} error={ai.error} c={pc} position={f.position} />
-          {pc.limitations[0] && <p className="line-clamp-1 text-[11px] text-warn" title={pc.limitations[0]}>{pc.limitations[0]}</p>}
+          {top.history && <Part label="History"><p className="text-[12.5px] leading-snug text-fg/90">{top.history}</p></Part>}
+          {(ai.byId[pc.id] || ai.busy || pc.takeaway) && <Part label="What it means"><Takeaway x={ai.byId[pc.id]} busy={ai.busy} error={ai.error} c={pc} position={f.position} /></Part>}
+          {pc.limitations[0] && <p className="text-[11px] leading-snug text-warn">{pc.limitations[0]}</p>}
           <button data-tour="details" className="flex w-full items-center justify-between pt-0.5 text-xs font-semibold text-accent" onClick={() => open(pc)}>
             Details, evidence and why<ChevronRight size={15} aria-hidden />
           </button>

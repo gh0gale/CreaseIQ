@@ -22,11 +22,13 @@ import { Browse, Featured, Recommended } from "./catalogue";
 import { FAN_STORY, FanAvatar, fanSummary } from "./fans";
 import { CHECKPOINTS, GuidePanel, GuideStart, leaveGuide } from "./guide";
 import PhoneFrame from "./phone";
+import StreamView from "./stream";
 import { type Driver, useReplayDriver } from "./replay-driver";
 import { type Mode, useWorkspace } from "./store";
 
 const SPEEDS = [{ value: "2000", label: "0.5×" }, { value: "1000", label: "1×" }, { value: "500", label: "2×" }, { value: "200", label: "5×" }];
 const MODES: { value: Mode; label: string; hint: string }[] = [
+  { value: "stream", label: "On the stream", hint: "Concept: on the live broadcast" },
   { value: "single", label: "One fan", hint: "One fan's phone" },
   { value: "compare", label: "Two fans", hint: "Same match, different fans" },
   { value: "traditional", label: "Score app vs CreaseIQ", hint: "Traditional vs intelligent" },
@@ -109,7 +111,8 @@ function Playback({ d }: { d: Driver }) {
     const ws = useWorkspace.getState();
     if (playing) { ws.setPlaying(false); return; }
     const stop = ws.guide !== null ? CHECKPOINTS[ws.guide] : null;
-    if (stop?.play && ws.position < stop.play.to) { ws.playTo(stop.play.to); return; }
+    const to = stop?.play?.to ?? stop?.absence?.to;
+    if (to !== undefined && ws.position < to) { ws.playTo(to); return; }
     if (stop) leaveGuide();
     ws.setPlaying(true);
   };
@@ -296,7 +299,7 @@ function SingleLayout({ d }: { d: Driver }) {
 /** Two phones (Two fans, Score app vs CreaseIQ). Desktop: a control column on the left (remote, walkthrough, match),
  * the two phones on the right, each with a compact fan header; one screen height. Below 1024 px: sticky remote,
  * walkthrough, phones, the rest; below 768 px one phone at a time. */
-function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" }) {
+function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" | "stream" }) {
   const active = useWorkspace((s) => s.active);
   const compare = useWorkspace((s) => s.compare);
   const [shown, setShown] = useState<0 | 1>(0);
@@ -314,6 +317,7 @@ function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" })
         <div className={`space-y-3 max-lg:order-4 ${narrow}`}><RestCards single={false} d={d} /></div>
       </div>
       <div className="space-y-3 max-lg:order-3">
+        {mode === "stream" ? <StreamView /> : <>
         <div className="flex justify-center md:hidden"><Segmented label="Phone shown" value={String(shown)} onChange={(v) => setShown(Number(v) as 0 | 1)}
           options={[{ value: "0", label: left }, { value: "1", label: right }]} /></div>
         <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-6 max-sm:-mx-4 md:grid-cols-2 xl:gap-10">
@@ -330,7 +334,7 @@ function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" })
               </PhoneFrame>
             </div>
           ))}
-        </div>
+        </div></>}
       </div>
     </div>
   );
@@ -342,6 +346,7 @@ export default function Simulation() {
   const active = useWorkspace((s) => s.active);
   const order = usePersonas((s) => s.order);
   const label = usePersonas((s) => s.personas[active]?.label);
+  const guide = useWorkspace((s) => s.guide);
   // A deleted or unknown persona falls back to the first available one.
   useEffect(() => { if (order.length && !order.includes(active)) useWorkspace.getState().setPersonas(order[0]); }, [order, active]);
   return (
@@ -350,8 +355,9 @@ export default function Simulation() {
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="live-badge"><span className="live-dot" aria-hidden />Live demo</span>
+            {guide !== null && <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">Set by the feature tour, step {guide + 1}</span>}
             <h2 id="sim-title" className="display text-[2.2rem]">
-              {mode === "single" ? <>The match on {label ? `${label}'s` : "a fan's"} phone</> : mode === "compare" ? "Same match, two fans" : "Score app vs CreaseIQ"}
+              {mode === "single" ? <>The match on {label ? `${label}'s` : "a fan's"} phone</> : mode === "compare" ? "Same match, two fans" : mode === "stream" ? <>On {label ? `${label}'s` : "the"} live stream</> : "Score app vs CreaseIQ"}
             </h2>
           </div>
           <Segmented label="View" value={mode} options={MODES} onChange={(m) => useWorkspace.getState().setMode(m)} />

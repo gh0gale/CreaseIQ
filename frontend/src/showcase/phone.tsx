@@ -31,24 +31,32 @@ function TourSpot({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
     if (!spot) return;
     let scrolled = false;
     let last = "";
+    // A step may name several targets ("banner|bell"): the first one actually visible wins, so an alert is ringed while
+    // its banner shows and the bell afterwards. A target that is gone, scrolled out or covered (another tab, an open
+    // screen) is not ringed, so the ring never points at something the fan cannot see.
     const tick = () => {
       const root = screen.current;
-      const el = root?.querySelector<HTMLElement>(`[data-tour="${spot}"]`);
-      if (!root || !el) { if (last !== "none") { last = "none"; setBox(null); } return; }
-      if (!scrolled) {
-        scrolled = true;
+      let b: Box | null = null;
+      for (const name of spot.split("|")) {
+        const el = root?.querySelector<HTMLElement>(`[data-tour="${name}"]`);
+        if (!root || !el) continue;
         const sc = el.closest<HTMLElement>(".overflow-y-auto");
-        if (sc && root.contains(sc)) {
+        if (!scrolled && sc && root.contains(sc)) {
+          scrolled = true;
           const r = el.getBoundingClientRect(), c = sc.getBoundingClientRect();
           if (r.top < c.top || r.bottom > c.bottom) sc.scrollTo({ top: sc.scrollTop + r.top - c.top - 16, behavior: "smooth" });
         }
+        // Clip to the visible part of the app's scroll area so the ring never runs over the tab bar.
+        const r = el.getBoundingClientRect(), o = root.getBoundingClientRect();
+        const view = sc?.getBoundingClientRect();
+        const top = view ? Math.max(r.top, view.top + 6) : r.top, bottom = view ? Math.min(r.bottom, view.bottom - 6) : r.bottom;
+        if (bottom - top < 12) continue;
+        const hit = document.elementFromPoint(r.left + r.width / 2, (top + bottom) / 2);
+        if (!hit || !(el.contains(hit) || hit.contains(el))) continue;
+        b = { x: r.left - o.left, y: top - o.top, w: r.width, h: bottom - top };
+        break;
       }
-      // Clip to the visible part of the app's scroll area so the ring never runs over the tab bar.
-      const r = el.getBoundingClientRect(), o = root.getBoundingClientRect();
-      const view = el.closest<HTMLElement>(".overflow-y-auto")?.getBoundingClientRect();
-      const top = view ? Math.max(r.top, view.top + 6) : r.top, bottom = view ? Math.min(r.bottom, view.bottom - 6) : r.bottom;
-      const b = { x: r.left - o.left, y: top - o.top, w: r.width, h: Math.max(0, bottom - top) };
-      const key = Object.values(b).map(Math.round).join(",");
+      const key = b ? Object.values(b).map(Math.round).join(",") : "none";
       if (key !== last) { last = key; setBox(b); }
     };
     const first = setTimeout(tick, 0);
