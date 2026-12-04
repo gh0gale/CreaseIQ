@@ -1,6 +1,6 @@
 # UI/UX Design Direction — P4
 
-Status: direction approved on 3 December 2026 (D-038). The detailed visual design is built in M7 and M8. The M1 frontend is a functional development interface only, so it is not polished.
+Status: direction approved on 3 December 2026 (D-038). Implemented in the combined M7–M8 cycle (D-051); the M1–M6 development interface has been removed.
 
 ## Visual direction
 
@@ -45,6 +45,20 @@ Status: direction approved on 3 December 2026 (D-038). The detailed visual desig
 - Cached AI output and factual fallbacks are labelled.
 - Totals are qualified as "in available ball-by-ball data".
 
+## As implemented (M7–M8)
+
+- **Name:** provisional **CreaseIQ** ("Your match, understood."), set in one place (`frontend/src/shared/brand.ts`) and pending approval. The footer states it is an independent showcase with no affiliation to Dream11, the IPL, the BCCI or the ICC, using Cricsheet data.
+- **Tokens:** background #0B1018, panels #111827-range, accent #4ADE80, warning and danger tones; Poppins 400–700 with tabular figures (`frontend/src/app/globals.css`). Lucide icons. No component library; charts are small purpose-built SVG/div components (chase bar, runs per over, ball strip).
+- **Routes:** `/` landing (problem, solution, Track/Understand/Analyse, a live preview card from a real feed, entry points); `/start` persona choice and custom onboarding; `/experience` the workspace.
+- **Workspace:** desktop has evaluator controls in a 330 px left column and the companion on the right (phone-width frame, or wide view). Tablet and mobile move the controls into a left drawer with play and next-ball buttons in the header; there is no miniature phone frame on a phone.
+- **View modes:** Companion; Two fans; vs Scorecard; Behind.
+- **Companion:** header (persona, teams, notification bell with unread count), Match Replay strip, For You (overview, summaries, primary card, three supporting cards, recent events), Matches, Watchlist, Profile; bottom navigation. At wide widths For You uses two columns (container query).
+- **Labels:** every stat tile carries a Live, Historical, Derived or Estimate tag in text; evidence tiers are text badges ("Stronger evidence", "Standard evidence", "Limited sample"); AI source badges are small and textual ("AI explanation", "AI explanation (reused)", "Verified facts, no AI"). Colour is never the only signal.
+- **Cricket presentation:** overs count legal balls only; a wide or no-ball shows as "14.3+" with a "wd"/"nb" mark; a player confirmation is "Player confirmation (no ball bowled)". No raw keys or developer terms in the fan view.
+- **Loading:** skeleton lines inside the card that is waiting; no full-screen loaders; AI text arrives under facts that are already shown.
+- **Accessibility:** visible focus outlines, labelled controls, native `<dialog>` sheets (Escape closes), radiogroup segmented controls, reduced-motion support.
+
 ## Not blockers
 
-The final product name and branding.
+Final approval of the provisional product name.
+

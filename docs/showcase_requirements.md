@@ -45,3 +45,7 @@ Exclude production account/auth/password recovery, real mobile push, video broad
 ## Acceptance
 
 Evaluator understands product-showcase identity from UX, can start quickly without account, explore presets and custom persona, control real historical replay, compare synchronized experiences, inspect genuine evidence and selection reasons, simulate absence and recover context. Changing preferences causes observable non-scripted output changes; no future data or fabricated metrics; fallback is usable and transparent. Final design, replay catalogue, hosting and detailed performance targets pending P2–P6. Submission deadline unknown.
+
+## Implementation status (M7–M8, D-051)
+
+Implemented: landing page, persona presets with their real preferences plus Neutral, custom onboarding (skippable, searchable, NL proposal before applying, F1 recommendations), catalogue (featured replays, search, IPL/T20I/ODI and team filters, outcomes hidden), workspace with full replay controls (play/pause, five speeds, event/ball/over/innings steps both ways, jump to innings and over, restart), the eight-step guided demo on IPL 1473458 with additional entries (Neha and Jadeja in IPL 1473489, T20I 1512772, ODI 1466426), the three signature demonstrations (vs Scorecard, Two fans, simulated absence), evidence on demand with source pages, and Behind the Intelligence. Guided checkpoints fix only the match, position, persona and view; every output is computed live. Deployment remains M9.

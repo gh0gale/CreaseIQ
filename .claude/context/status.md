@@ -17,8 +17,8 @@ Last updated: 2026-12-04
 | M4-R — Feature-oriented restructuring | Complete (approved, D-048) |
 | M5 — Preferences, personalisation and notifications (I7) | Complete (approved, D-049) |
 | M6 — Grounded AI, personalised explanations and summaries (I8) | Complete (approved, D-050) |
-| M6-V — Genuine AI verification and functional corrections | Implemented and validated 2026-12-04 with genuine Gemini output; pending review (D-050) |
-| M7–M8 (combined) — Fan-facing interface and evaluator showcase | Not started |
+| M6-V — Genuine AI verification and functional corrections | Complete (approved; M6 closed, D-051) |
+| M7–M8 (combined) — Fan-facing interface and evaluator showcase | Implemented and validated 2026-12-04; pending review (D-051) |
 | M9 | Not started |
 
 ## Implemented features (M1)
@@ -76,17 +76,26 @@ Last updated: 2026-12-04
 - Provider: overlong text cut to whole sentences; failure counts by kind and a log line (no prompt, output or key).
 - F1: full names resolved by surname and initials. F2: Balanced refinement (KI-038).
 
+## Implemented features (M7–M8)
+
+- Product identity: provisional name CreaseIQ (`frontend/src/shared/brand.ts`, approval pending P-028), dark theme #0B1018 with #4ADE80 accent, Poppins with tabular figures, Lucide icons; no Dream11 affiliation stated in the footer.
+- Routes: `/` landing (problem, solution, three pillars, live preview card, entry points), `/start` personas and custom onboarding, `/experience` workspace.
+- Fan companion (`frontend/src/features/`): For You (overview with rates, chase bar, partnership, ball strip, runs per over; primary and three supporting cards; AI blocks with source badges; "Why am I seeing this?" and Evidence; summaries; recent events), Matches, Watchlist (tracked status, follow/unfollow, match-only watchlist, player sheet), Profile (follows, interests, depth, alerts, NL proposal), notification bell and centre (unread, new markers, alert modes including Silent).
+- Evaluator layer (`frontend/src/showcase/`): controls (persona, replay, play/pause, five speeds, event/ball/over/innings steps both ways, jump, restart), view modes (Companion, Two fans, vs Scorecard, Behind), simulated absence, eight-step guide plus three more guided entries, Behind the Intelligence (pipeline with live values, ranking components, candidates, evidence explorer, AI status).
+- Backend: over-hedge and interpretive-descriptor grounding checks; prompts f5.explain.3 and f6.summary.5; subject in AI evidence; rounded match-so-far required rates. API unchanged.
+- Removed: M1–M6 development console (`app/dev-console.tsx`, `app/replay.tsx`), `features/intelligence/intelligence-panel.tsx`, `features/f5_feed/feed-panel.tsx`; `preferences-editor.tsx` became `profile.tsx`.
+
 ## In progress
 
 None.
 
 ## Current handoff
 
-- **State:** Local Git repository (no remote). M1–M6 committed by the user (HEAD eb183e7). M6-V changes (20 modified files, no new files) are uncommitted. Build `data/builds/cricsheet-2026-12-03.s3` (schema 3, unchanged; no rebuild).
-- **Last completed task:** M6-V — genuine AI verification and focused corrections. Flows: `docs/code_flow.md` ("M6 grounded AI and summaries", M6-V notes); values: `docs/intelligence_policies.md` ("M6-V changes").
-- **Validation:** 85 backend tests pass (mocked transport); ruff clean; frontend `tsc`, lint, build pass; genuine Gemini checks through the APIs (scripted, about 30 calls) and three headless Chrome passes against a production build (10 of 10 checks, no console errors); notification volume over 4 full matches; mocked request-count segments; key scan of logs, bundle and records (0 hits).
-- **Relevant decisions:** D-050; pending P-024, P-013, P-023, P-020, optional P-015/P-021/P-022.
-- **Open issues:** KI-006, KI-008, KI-010 to KI-013, KI-015 (partial), KI-016, KI-017, KI-020 to KI-036, KI-038 (values provisional), KI-041, KI-042, KI-043 (deployment protections before M9). KI-037, KI-039, KI-040 resolved.
-- **Commands:** unchanged; AI settings in `backend/.env.example`; `GET /api/ai/status` reports calls, cache hits, regenerations and failures by kind.
-- **Next step:** combined M7–M8 cycle, on explicit instruction only.
-- **Status:** M6-V implemented and validated with genuine AI output; pending review. Not committed.
+- **State:** Local Git repository (no remote). HEAD eeaf0c7 (user's M6-V commit). M7–M8 changes are uncommitted (32 modified, 5 deleted, 12 new untracked paths); the index is untouched.
+- **Last completed task:** combined M7–M8 cycle. Flows: `docs/code_flow.md` ("Frontend consumption (M7–M8)"); validation: `.claude/logs/validation-log.md`.
+- **Validation:** 87 backend tests pass; ruff clean; frontend `tsc`, ESLint and `next build` pass; scripted browser checks at 1440, 1280, 820 and 390 px (guide, onboarding, tabs, bell, evidence and sources, seek back, comparison, scorecard, Behind, absence); bounded genuine Gemini checks (T20I and ODI explanations, NL preferences; 11 provider attempts in total).
+- **Relevant decisions:** D-051; pending P-024 (checkpoints), P-028 (name), P-013, P-023, P-020, optional P-015/P-021/P-022.
+- **Open issues:** KI-041 (reduced), KI-043 (M9 blocker for public deployment), KI-044 to KI-047, plus earlier open items.
+- **Commands:** unchanged (README "Run locally"); demo instructions in README.
+- **Next step:** M9 (final validation and deployment), on explicit instruction only.
+- **Status:** M7–M8 implemented and validated; pending review. Not committed.

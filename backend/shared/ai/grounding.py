@@ -6,7 +6,10 @@
   - names of match players who are not part of the package;
   - pitch, weather, prediction, win-probability and certainty language;
   - before the match result: wording about later or final outcomes;
-  - missing caution when the package marks evidence as limited.
+  - missing caution when the package marks evidence as limited;
+  - (M7) a "limited sample" caution when no supplied evidence is limited (Standard evidence must not be undersold);
+  - (M7) interpretive descriptors (aggressive, mounting pressure, momentum, dominance, intent, tactics) unless the
+    supplied facts themselves use the word.
 It cannot prove that every sentence is semantically correct: a sentence that recombines supplied facts into a wrong
 claim (for example, attributing a team result to one bowler) can pass. Prompts therefore forbid causal claims, and
 authoritative numbers are always rendered from the analytical output, never from the AI text.
@@ -23,6 +26,12 @@ FORBIDDEN = [
     (re.compile(r"\b(because of|thanks to|due to|caused|single-handedly)\b", re.I), "causal claim"),
 ]
 FUTURE = re.compile(r"\b(went on to|eventually|final result|ended up|would go on|later (in|that) (the )?match)\b", re.I)
+OVERHEDGE = re.compile(r"\b(limited sample|small sample|limited evidence|limited data|(sample|evidence|data) (size )?"
+                       r"(is|was|remains) (limited|small|thin))\b", re.I)
+# Interpretive descriptors the analytics never compute; allowed only when the supplied facts contain the same word stem.
+DESCRIPTORS = re.compile(r"\b(aggressive\w*|attacking intent|intent|mounting|momentum|dominat\w*|tactic\w*|"
+                         r"anchor(ed|ing)? the|struggl\w*|cruis\w*|collaps\w*|under pressure|pressure (is|was) "
+                         r"(building|mounting))\b", re.I)
 HEDGES = re.compile(r"\b(limited|small sample|few|indicative|treat with caution|cautious|only \d+|modest sample)\b", re.I)
 
 
@@ -57,8 +66,12 @@ def _canon(x: float) -> str:
 
 
 def check(texts: list[str], allowed: set[str], *, evidence_ids: list[str], allowed_evidence: set[str],
-          known_names: set[str], allowed_names: set[str], complete: bool, limited: bool) -> list[str]:
-    """Validation errors for generated texts (empty list: accepted)."""
+          known_names: set[str], allowed_names: set[str], complete: bool, limited: bool,
+          any_limited: bool | None = None, supplied_text: str | None = None) -> list[str]:
+    """Validation errors for generated texts (empty list: accepted).
+
+    any_limited: whether any supplied evidence is limited (None skips the over-hedge check);
+    supplied_text: the serialised package (None skips the descriptor check)."""
     errors = []
     text = " ".join(t for t in texts if t)
     for e in evidence_ids:
@@ -79,6 +92,14 @@ def check(texts: list[str], allowed: set[str], *, evidence_ids: list[str], allow
         errors.append("refers to later or final outcomes before the match result")
     if limited and not HEDGES.search(text):
         errors.append("limited evidence needs cautious wording (say the sample is limited)")
+    if any_limited is False and OVERHEDGE.search(text):
+        errors.append(f"calls the sample limited, but no supplied evidence is limited: '{OVERHEDGE.search(text).group(0)}'")
+    if supplied_text is not None:
+        src = supplied_text.lower()
+        bad = sorted({m.group(0).lower() for m in DESCRIPTORS.finditer(text)
+                      if max(m.group(0).lower().split(), key=len)[:6] not in src})   # stem of the key word
+        if bad:
+            errors.append("interpretive wording the facts do not support: " + ", ".join(bad[:4]))
     return errors
 
 

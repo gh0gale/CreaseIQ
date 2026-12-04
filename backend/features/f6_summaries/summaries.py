@@ -27,7 +27,7 @@ from shared.ai import grounding
 from shared.ai.provider import AIProvider, GenerationRequest
 from shared.cricket.conventions import run_rate
 
-PROMPT_VERSION = "f6.summary.4"
+PROMPT_VERSION = "f6.summary.5"
 PROGRESS_BALLS = {"t20": 12, "odi": 30}          # completed legal balls that justify a catch-up on their own
 EVENT_LIMIT = {"short": 6, "contextual": 12, "expanded": 16, "result": 16, "overview": 12, "post_match": 14}
 EVIDENCE_BY_DEPTH = {"simple": 1, "balanced": 2, "advanced": 3}
@@ -126,7 +126,7 @@ def _summary(kind, size, ctx, then, now, events, from_pos, to_pos, balls) -> dic
             "missed_events": len(events), "legal_balls": balls, "events_by_innings": by_innings,
             "score_changes": changes, "players": players,
             "required_then": live_then.get("runs_required"), "required_now": live_now.get("runs_required"),
-            "required_rate_then": live_then.get("required_rate"), "required_rate_now": live_now.get("required_rate"),
+            "required_rate_then": _r2(live_then.get("required_rate")), "required_rate_now": _r2(live_now.get("required_rate")),
             "situation_now": {k: live_now.get(k) for k in ("phase", "run_rate", "batters", "bowler")} if live_now else None,
             "result": now.get("result"), "note": notes[kind]}
 
@@ -145,7 +145,9 @@ Rules:
 - Historical evidence describes past matches in its stated scope; never a prediction or win probability.
 - Mention only players and teams in the facts. Never mention anything after the supplied end position.
 - Important match events must be mentioned even if they are outside the fan's interests.
-- If evidence is marked limited, say the sample is limited.
+- If evidence is marked limited, say the sample is limited; never call standard or stronger evidence limited.
+- Use neutral, factual verbs (scored, lost, took, needed). Do not describe style or mood (aggressive, momentum,
+  mounting pressure, dominant, struggling, collapse, intent) unless the facts use that word.
 - Describe dismissals, catches and milestones exactly as the event text states them; do not reassign who bowled,
   caught or batted. Do not mention replay positions or internal ids in the text.
 - evidence_ids may list supplied evidence ids, candidate ids or event ids you relied on.
@@ -186,6 +188,10 @@ def relevant_evidence(candidates: list[dict], ctx, hist, kind: str) -> list[dict
             for c in pool[:EVIDENCE_BY_DEPTH[ctx.depth]]]
 
 
+def _r2(x):
+    return None if x is None else round(x, 2)
+
+
 def narrate(provider: AIProvider, summary: dict, candidates: list[dict], hist, ctx, roster_names: set[str],
             match_id: str) -> dict:
     evidence = relevant_evidence(candidates, ctx, hist, summary["kind"])
@@ -206,7 +212,8 @@ def narrate(provider: AIProvider, summary: dict, candidates: list[dict], hist, c
         texts = [o[k] for k in ("headline", "what_happened", "what_mattered_to_you", "situation_change",
                                 "what_matters_now")]
         return grounding.check(texts, allowed_nums, evidence_ids=o["evidence_ids"], allowed_evidence=allowed_ev,
-                               known_names=roster_names, allowed_names=allowed_names, complete=complete, limited=limited)
+                               known_names=roster_names, allowed_names=allowed_names, complete=complete, limited=limited,
+                               any_limited=limited, supplied_text=dumped)
 
     key = json.dumps([match_id, summary["kind"], summary["from_position"], summary["to_position"], ctx.depth,
                       pkg["fan"], sorted(allowed_ev)], default=str)

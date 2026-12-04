@@ -113,6 +113,8 @@ hash (match, group, revision, context key, policy version, dataset version), whi
 | Tests and lint | Pytest 9.2.0, Ruff 0.17.6, httpx (TestClient) | — | `backend/uv.lock` |
 | Frontend | Next.js / React / TypeScript | 16.5.0 / 19.3.1 / 5.x | `frontend/package-lock.json` |
 | Styling | Tailwind CSS | 4.3.3 | `frontend/package-lock.json` |
+| Client state | Zustand (sessionStorage persistence) | see lock | `frontend/package-lock.json` |
+| Icons | lucide-react (added M7–M8) | see lock | `frontend/package-lock.json` |
 | Node | Node.js 24.16, npm 11.13 | — | — |
 
 ### Approved but deferred
@@ -121,10 +123,9 @@ These are not installed yet. Each will be added in the milestone that first need
 
 | Dependency | Milestone that first needs it |
 |---|---|
-| shadcn/ui, Lucide | M7 |
-| Zustand | M5 |
-| Recharts | M4 or M7 |
-| Playwright | M7–M9 |
+| shadcn/ui | Not adopted in M7–M8: the few controls needed are plain Tailwind components in `frontend/src/shared/ui.tsx` |
+| Recharts | Not adopted in M7–M8: the three charts are small SVG/div components; no decorative charts |
+| Playwright | M9 (M7–M8 browser checks used a scripted headless Chrome over CDP, not committed) |
 
 ## Deviations from the proposed stack
 
@@ -132,7 +133,7 @@ These are not installed yet. Each will be added in the milestone that first need
 |---|---|---|
 | Polars | Not used (approved, P-026 closed) | `polars` 2.2.0 hung on import on this Windows/Python 3.14 machine (it blocked for minutes). DuckDB alone handles NDJSON-to-Parquet conversion and every query. "Polars where useful" can be revisited if a later need arises. |
 | `.venv` launchers | Run as `python -m pytest` and `python -m uvicorn` | Windows Application Control blocks the `.venv\Scripts\*.exe` launchers on this machine. |
-| shadcn/ui, Lucide, Zustand, Recharts | Deferred (see above) | They are not needed for the M1 development interface. |
+| shadcn/ui, Recharts | Not installed (D-051) | Lucide and Zustand are installed; the prompt allowed shadcn and Recharts only where useful, and nothing needed them. |
 
 ## Deployment (conditional)
 
@@ -162,3 +163,11 @@ These are not installed yet. Each will be added in the milestone that first need
 - **Backend:** `features/f1_tracking/tracking.py`, `features/f2_events/events.py`, `features/f5_feed/feed.py`, orchestrated by `features.flow.personalise`. Candidate generation stays shared and cached (`IntelligenceService`); personalisation runs per request and keeps no persona state. New routes: `POST /api/replay/{id}/feed`, `POST /api/replay/{id}/events`, `GET /api/personas/presets`, `POST /api/personas/recommendations`. Details: `docs/code_flow.md`.
 - **Bounded memory:** intelligence responses 256 (LRU), event logs 32 matches (LRU, per-match lock), evidence 2,048, timelines 64; browser tray 30 notifications and 400 delivered ids per persona and match.
 - **Measured (local, one process):** full sequential playback of IPL 1473458 (512 positions) and ODI 1466426 (1,198 positions) for two personas each: feed median 5–6 ms, p95 166–422 ms, max 1.3 s (cold generation at significant positions); responses median 14–16 KB, max 21 KB; process memory 97 MB at start, 393 MB after both matches.
+
+## M7–M8 product interface (implemented, awaiting review)
+
+- **One app, two layers.** `frontend/src/features/` holds the fan companion by module (F1–F6); `frontend/src/showcase/` wraps it with the evaluator workspace, guide, comparisons, absence controls and Behind the Intelligence. Routes: `/`, `/start`, `/experience` (all statically prerendered).
+- **State.** Workspace store (`showcase/store.ts`: match, cursor, playback, personas, mode, guide) is separate from the persona store (`features/f1_tracking/personas.ts`: preferences and per-persona, per-match history). Both persist to sessionStorage only. Replay requests have a single owner (`showcase/replay-driver.ts`) with latest-wins handling; feed, explanation and narration requests use `useLatest`.
+- **No hidden-view requests.** Tabs mount only when selected and sheets render content only while open.
+- **Backend changes in this cycle:** grounding gained an over-hedge check and an interpretive-descriptor check (`shared/ai/grounding.py`); prompts moved to `f5.explain.3` and `f6.summary.5`; AI evidence packages include the subject; match-so-far required rates are rounded to two decimals. API URLs and response shapes are unchanged.
+- **AI calls from the interface:** the primary card is explained automatically (cached by card revision, depth and preferences); supporting cards, match-so-far and post-match narration are on demand; catch-up narration is automatic on return. No eager multi-persona generation: Two fans explains each visible primary card only.

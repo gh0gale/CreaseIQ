@@ -201,7 +201,7 @@ def ai_evidence(e: dict, hist) -> dict:
         return {"evidence_id": e["evidence_id"], "status": "withheld", "reason": "sample below the reliability minimum",
                 "analysis": e["analysis"]}
     m = METRICS.get(e["metric_id"])
-    out = {"evidence_id": e["evidence_id"], "metric": m.label if m else e["metric_id"],
+    out = {"evidence_id": e["evidence_id"], "subject": e.get("subject"), "metric": m.label if m else e["metric_id"],
            "observation_unit": e["observation_unit"], "analysis": e["analysis"], "role": e["role"],
            "selected_comparison": e["selected_label"], "scope": e["scope"], "competitions": e["competitions"],
            "broadened_filters": e["relaxed"], "observations": e["observations"],

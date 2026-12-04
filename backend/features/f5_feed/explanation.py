@@ -24,7 +24,7 @@ from shared.ai import grounding
 from shared.ai.provider import AIProvider, GenerationRequest
 from shared.history.policy import POLICY_VERSION
 
-PROMPT_VERSION = "f5.explain.2"
+PROMPT_VERSION = "f5.explain.3"
 MAX_CARDS = 4
 RELATED_CONTEXT = 2
 EXPLANATION_CHARS = {"simple": 300, "balanced": 520, "advanced": 800}
@@ -41,10 +41,16 @@ Rules:
 - Never claim causes (a bowler did not cause past wins), tactics, intentions, pitch or weather conditions, or player
   attributes that are not supplied. Never mention events after the supplied position.
 - Mention only players and teams named in the facts.
-- When evidence is marked limited, say clearly that the sample is limited.
-- Add value beyond restating numbers: say what the evidence means for this moment and for the fan's focus, and
-  combine complementary evidence when it is supplied. The app already shows every figure in fact tiles, so quote
-  only the few numbers that carry the point (simple: at most 2, balanced: at most 4) plus the sample.
+- Each evidence item names its subject and metric. Attribute every number only to that subject, metric and event;
+  never move a figure to a different player, team, metric or dismissal.
+- Say the sample is limited only when an evidence item's tier is "limited". Describe standard or stronger evidence
+  without that caution.
+- Use neutral, factual verbs (scored, conceded, faced, took, needed). Do not describe style or mood (aggressive,
+  under pressure, momentum, dominant, struggling, intent, tactics) unless the facts use that word.
+- Add value beyond restating numbers. The fan already sees the card's facts and evidence figures as tiles, so do not
+  list them again. Say what the evidence means at this moment, connect complementary evidence when supplied, and say
+  why it matters to the fan's follows and interests. Quote only the numbers that carry the point (simple: at most
+  1, balanced: at most 2, advanced: at most 4).
 - Describe the scope in plain words (for example "in past IPL meetings", "IPL and T20I combined"). Do not mention
   replay positions, evidence ids, candidate ids or internal labels.
 - "focus" is one sentence addressed to the fan ("you"), saying why this matters to them now.
@@ -175,12 +181,16 @@ def _generate(provider: AIProvider, current: dict, at: dict, pkg: dict, ctx, ros
     dumped = json.dumps([pkg["card"], pkg["complementary"]])
     allowed_names |= {n for n in roster_names if n in dumped}
     limited = any(usable(e) and e["tier"] == "limited" for e in at["evidence"] if e["role"] == "primary")
+    any_limited = any(e.get("tier") == "limited" for card in (pkg["card"], *pkg["complementary"])
+                      for e in card["evidence"])
+    supplied = json.dumps(pkg, default=str)
 
     def validate(o: dict) -> list[str]:
         texts = [o["headline"], o["explanation"], o["focus"], *(x["text"] for x in o["observations"])]
         ids = [*o["evidence_ids"], *(i for x in o["observations"] for i in x["evidence_ids"])]
         return grounding.check(texts, allowed_nums, evidence_ids=ids, allowed_evidence=allowed_ev,
-                               known_names=roster_names, allowed_names=allowed_names, complete=False, limited=limited)
+                               known_names=roster_names, allowed_names=allowed_names, complete=False, limited=limited,
+                               any_limited=any_limited, supplied_text=supplied)
 
     key = json.dumps([tl.data.match["match_id"], pkg["match"]["cutoff"], at["dedupe_key"], POLICY_VERSION,
                       at["evidence"] and [(e["evidence_id"], e["tier"], e["values"]) for e in at["evidence"]],

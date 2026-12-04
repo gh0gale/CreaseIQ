@@ -115,6 +115,7 @@ def test_combined_competition_and_limited_evidence(client):
     (lambda f: {"explanation": "TA Boult is waiting."}, "mentions players"),
     (lambda f: {"explanation": "The pitch is slow and RCB will win."}, "pitch or weather"),
     (lambda f: {"focus": "x" * 300}, "longer than"),
+    (lambda f: {"focus": "He batted aggressively, so watch the momentum."}, "interpretive wording"),
 ])
 def test_unsupported_claims_are_rejected_after_one_regeneration(client, change, needle):
     m = use(client, with_(change))
@@ -342,3 +343,15 @@ def test_tracking_boundaries_and_team_names(client):
     assert end["participation"]["fe93fd9d"] == "did_not_play"
     names = {p["preferences"]["persona_id"]: p["names"] for p in client.get("/api/personas/presets").json()}
     assert names["rajesh"]["mumbai-indians"] == "Mumbai Indians"
+
+
+def test_standard_evidence_is_not_described_as_limited(client):
+    """KI-041 (M7): an over-cautious 'limited sample' on standard evidence is rejected; the check is pure."""
+    from shared.ai import grounding
+    args = dict(evidence_ids=[], allowed_evidence=set(), known_names=set(), allowed_names=set(), complete=False,
+                limited=False)
+    assert grounding.check(["The sample is limited here."], set(), any_limited=False, **args)
+    assert not grounding.check(["The sample is limited here."], set(), any_limited=True, **args)
+    assert not grounding.check(["The sample is limited here."], set(), **args)            # check skipped
+    assert grounding.check(["Mounting pressure on MI."], set(), supplied_text="{}", **args)
+    assert not grounding.check(["Bowling pressure index."], set(), supplied_text='{"x": "pressure"}', **args)

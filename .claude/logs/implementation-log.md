@@ -168,3 +168,17 @@ Append one entry per meaningful task. Newest last.
 - **Frontend:** only the primary card requests AI automatically; supporting cards show "Explain with AI" (remembered per card group); AI badge shows "explains the situation at <score> (<overs> ov)" instead of a position; summary-card figures formatted (legal balls, out / not out); `AIStatus` type extended.
 - **Tests:** chase test updated to the anchored revision; new tests for anchored reuse, sentence trimming, post-match event references, full-name resolution, Balanced policy and failure counts.
 - **Status:** Done and validated; pending review. Not committed.
+
+## 2026-12-04 — M7–M8 product interface and evaluator showcase (combined cycle)
+
+- **Records:** M6-V approval and M6 closure recorded (D-051; P-027 and KI-040 closed). P-028 (product name) opened; P-024 checkpoints implemented, approval pending.
+- **Identity:** provisional name CreaseIQ in `frontend/src/shared/brand.ts`; tokens and component classes in `frontend/src/app/globals.css`; Poppins 400–700 with tabular figures; Lucide icons (dependency added in this cycle). shadcn/ui and Recharts not adopted.
+- **Routes:** `/` (`showcase/landing.tsx`), `/start` (`features/f1_tracking/onboarding.tsx`), `/experience` (`showcase/workspace.tsx`).
+- **Fan companion (`frontend/src/features/`):** F1 `onboarding.tsx`, `profile.tsx` (from `preferences-editor.tsx`), `watchlist.tsx`, `personas.ts` (unread counts, presets, reset, mark read); F2 `notifications.tsx` (bell, centre, alert modes, Silent); F3 `match-overview.tsx` (overview, chase bar, runs per over, ball strip, conventional scoreboard); F4 `player-detail.tsx`; F5 `for-you.tsx` (feed, explanations, Why/Evidence, anchored "As at" labels); F6 `summaries.tsx` (position stated, refresh, dismiss, on-demand narration).
+- **Evaluator layer (`frontend/src/showcase/`):** `store.ts` (workspace state), `replay-driver.ts` (single replay owner), `workspace.tsx`, `companion.tsx`, `catalogue.tsx`, `guide.tsx` (8 checkpoints from real positions in IPL 1473458 plus 3 more entries), `behind.tsx`, `landing.tsx`.
+- **Shared:** `cricket.ts` (overs from legal balls, extras shown as "14.3+", stage events labelled), `ui.tsx` (Sheet renders children only while open), rewritten `evidence-explorer.tsx` (text tier badges, record, sources, recovery), `source-badge.tsx` labels.
+- **Removed:** `app/dev-console.tsx`, `app/replay.tsx`, `features/intelligence/intelligence-panel.tsx`, `features/f5_feed/feed-panel.tsx`.
+- **Backend (KI-041):** `shared/ai/grounding.py` over-hedge and interpretive-descriptor checks; `features/f5_feed/explanation.py` prompt f5.explain.3 and new check inputs; `features/candidates.py` adds `subject` to AI evidence; `features/f6_summaries/summaries.py` prompt f6.summary.5 and rounded required rates; two new tests in `tests/test_ai.py`.
+- **Fixes found in validation:** duplicated wordmark on mobile; hidden match picker and drawer issuing requests (Sheet fix); match-so-far "Required: — → 228"; consolidated notification showing only the first score; Manhattan bar heights; unrounded required rate; empty 0/0 match-so-far card; companion horizontal scroll.
+- **Docs:** `docs/code_flow.md`, `ui_ux_design.md`, `showcase_requirements.md`, `system_architecture.md`, `implementation_roadmap.md`, `README.md`, `CLAUDE.md`; records in `.claude/context/`.
+- **Status:** Done and validated; pending review. Not committed.

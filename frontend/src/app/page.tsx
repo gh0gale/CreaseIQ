@@ -1,5 +1,5 @@
-import DevConsole from "./dev-console";
+import Landing from "@/showcase/landing";
 
 export default function Home() {
-  return <DevConsole />;
+  return <Landing />;
 }

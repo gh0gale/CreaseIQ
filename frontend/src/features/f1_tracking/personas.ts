@@ -6,6 +6,7 @@
 //   since     last position this persona was notified for (null: notify from the next response on)
 //   lastSeen  last position this persona viewed (novelty and catch-up baseline)
 //   awayFrom  viewed baseline frozen while the persona is away (simulated absence); returning asks for a catch-up
+//   unread    notifications delivered since this persona last opened the notification centre (M7–M8)
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -16,19 +17,23 @@ const MAX_DELIVERED = 400;
 
 export type History = {
   since: number | null; lastSeen: number | null; awayFrom: number | null; returning: boolean;
-  delivered: Record<string, number>; tray: Notification[]; catchUp: CatchUp | null;
+  delivered: Record<string, number>; tray: Notification[]; catchUp: CatchUp | null; unread: number;
 };
-const EMPTY: History = { since: null, lastSeen: null, awayFrom: null, returning: false, delivered: {}, tray: [], catchUp: null };
+const EMPTY: History = { since: null, lastSeen: null, awayFrom: null, returning: false, delivered: {}, tray: [], catchUp: null, unread: 0 };
 
 export const historyKey = (personaId: string, matchId: string) => `${personaId}:${matchId}`;
 
 type Store = {
   personas: Record<string, Preferences>;
+  presets: Record<string, Preferences>;
   order: string[];
   names: Record<string, string>;
   history: Record<string, History>;
   seed: (presets: PresetPersona[]) => void;
   save: (p: Preferences) => void;
+  resetPreset: (id: string) => void;
+  markRead: (personaId: string, matchId: string) => void;
+  setCatchUp: (personaId: string, matchId: string, c: CatchUp | null) => void;
   addCustom: () => string;
   remove: (id: string) => void;
   addNames: (names: Record<string, string>) => void;
@@ -46,7 +51,7 @@ export function requestBody(h: History | undefined, prefs: Preferences, position
 }
 
 export const usePersonas = create<Store>()(persist((set) => ({
-  personas: {}, order: [], names: {}, history: {},
+  personas: {}, presets: {}, order: [], names: {}, history: {},
 
   seed: (presets) => set((s) => {
     const personas = { ...s.personas };
@@ -57,10 +62,23 @@ export const usePersonas = create<Store>()(persist((set) => ({
         order.push(p.preferences.persona_id);
       }
     }
-    return { personas, order, names: { ...s.names, ...Object.assign({}, ...presets.map((p) => p.names)) } };
+    return { personas, order, presets: Object.fromEntries(presets.map((p) => [p.preferences.persona_id, p.preferences])),
+      names: { ...s.names, ...Object.assign({}, ...presets.map((p) => p.names)) } };
   }),
 
   save: (p) => set((s) => ({ personas: { ...s.personas, [p.persona_id]: p } })),
+
+  resetPreset: (id) => set((s) => (s.presets[id] ? { personas: { ...s.personas, [id]: s.presets[id] } } : {})),
+
+  markRead: (personaId, matchId) => set((s) => {
+    const k = historyKey(personaId, matchId);
+    return s.history[k]?.unread ? { history: { ...s.history, [k]: { ...s.history[k], unread: 0 } } } : {};
+  }),
+
+  setCatchUp: (personaId, matchId, c) => set((s) => {
+    const k = historyKey(personaId, matchId);
+    return { history: { ...s.history, [k]: { ...(s.history[k] ?? EMPTY), catchUp: c } } };
+  }),
 
   addCustom: () => {
     const id = `custom-${Date.now().toString(36)}`;
@@ -125,6 +143,7 @@ export const usePersonas = create<Store>()(persist((set) => ({
         ...s.history,
         [k]: {
           since: pos, delivered, tray,
+          unread: back ? 0 : Math.min(MAX_TRAY, (h.unread ?? 0) + fresh.length),
           lastSeen: away ? h.lastSeen : pos,
           awayFrom: away ? Math.min(h.awayFrom ?? pos, pos) : null,
           returning: false,
@@ -134,4 +153,4 @@ export const usePersonas = create<Store>()(persist((set) => ({
       },
     };
   }),
-}), { name: "cricket-companion-personas", storage: createJSONStorage(() => sessionStorage) }));
+}), { name: "creaseiq-personas", storage: createJSONStorage(() => sessionStorage) }));

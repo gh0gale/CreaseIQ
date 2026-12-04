@@ -1,8 +1,10 @@
 # Personalised AI Cricket Companion
 
 Dream11 internship assignment. A replay-based product showcase of a personalised, proactive cricket companion for
-IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M1 Application and data
-foundation**. See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
+IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M7–M8 product interface and
+evaluator showcase implemented, awaiting review**; deployment is M9. See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
+The interface uses the provisional name **CreaseIQ** (set in `frontend/src/shared/brand.ts`). It is an independent showcase with no
+affiliation to Dream11, the IPL, the BCCI or the ICC.
 
 ## Requirements
 
@@ -14,7 +16,7 @@ foundation**. See [docs/implementation_roadmap.md](docs/implementation_roadmap.m
 
 ```
 backend/    FastAPI routes (app/), data foundation (f0_data/), shared cricket/history/db (shared/), F1/F2/F3/F4/F5 features (features/), tests, dataset.lock.json
-frontend/   Next.js + TypeScript + Tailwind development UI
+frontend/   Next.js + TypeScript + Tailwind: app/ routes, features/ (F1–F6 fan companion), showcase/ (evaluator layer), shared/, lib/
 docs/       Product requirements and P2–P6 design documents
 research/   P2 exploratory scripts (data git-ignored)
 data/       Git-ignored: raw/<snapshot>/ archives and builds/<version>/ analytical stores
@@ -53,20 +55,19 @@ cd backend && uv run python -m uvicorn app.main:app --port 8000
 cd frontend && npm ci && cp .env.example .env.local && npm run dev
 ```
 
-Open http://localhost:3000, choose a match marked **replay** in the catalogue, then **Start replay**. Controls: Play/Pause,
-speed, step by event / ball / over / innings (forward and back), seek to an over of either innings, and Restart. The
-result appears only at the final event. Playback timing is synthetic; all match facts come from the backend.
+Open http://localhost:3000.
 
-Inside the replay panel, open **Historical evidence explorer (development)** and press **Analyse position N**. It shows the
-backend-derived context, each analysis with its candidates (most specific first), tier, observations, distinct matches,
-per-competition contributions, uncertainty, distribution, scope, broadening, exclusions, limitations and paginated source
-matches. An analysis with no sufficient candidate is shown as insufficient, with its values withheld.
+| Route | What it is |
+|---|---|
+| `/` | Landing page: the problem, the solution, Track / Understand / Analyse, a live card from a real replay, entry points |
+| `/start` | Choose a fan (Aarav, Rajesh, Neha, Neutral) or build your own (teams, players, interests, depth, alerts; optional natural-language setup), then a recommended replay |
+| `/experience` | The workspace: evaluator controls on the left (a drawer on tablet and phone) and the fan companion on the right |
 
-The **Contextual intelligence (development)** panel above it updates automatically as the replay moves (no button). It
-groups active candidates into Match, Matchups and Players; each shows its quality (factual, limited, standard, stronger),
-lifecycle status, trigger, deterministic headline, and on demand the explanation, live facts, roles, evidence
-references (scope, sample, values, interval, matched ranges, source matches) and limitations. Earlier intelligence
-(superseded, historical, completed) is listed at the bottom. The text is deterministic, not AI-generated.
+**Quick demo (about 3 minutes):** on `/`, press **Start the guided demo**. Eight steps on RCB v MI (IPL, 2025-04-07): follows walk out, Kohli v Bumrah, an alert at Kohli's fifty, the same moment for two fans, Rajesh steps away and comes back to a catch-up, the conventional scoreboard beside the companion, Behind the Intelligence, and the result. Use Next/Back, restart, or leave the guide at any point. More guided entries: Neha and Jadeja (IPL RCB v CSK), a T20I (India v England) and an ODI (Australia v India).
+
+**Free exploration:** in the workspace choose a fan and a replay (**Change**), then use Play/Pause, five speeds, step by event / ball / over / innings in either direction, jump to an over, or restart. **View** switches between Companion, Two fans, vs Scorecard and Behind. **Simulated absence** steps the fan away; move the replay on, then come back for the catch-up. In the companion: For You, Matches, Watchlist, Profile and the notification bell. Each insight has **Why am I seeing this?** and **Evidence** (full record and paged source matches).
+
+The result appears only at the final event. Playback timing is synthetic; all match facts come from the backend.
 
 If the UI runs on another port, add it to `CORS_ORIGINS` (comma-separated) before starting the API.
 
@@ -116,7 +117,7 @@ data only. They are not official career or competition records.
 
 ## Personalised feed (M5)
 
-The replay panel includes a personalised feed. Preset personas (Aarav, Rajesh, Neha, Neutral) are preference inputs to the same engine as custom personas; preferences and each persona's notification history live in the browser session only. Use **Compare** to see two personas on the same facts, **Settings** to edit follows, watchlist, interests, depth and alerts, and **Step away** / **Come back** to see the catch-up.
+Preset personas (Aarav, Rajesh, Neha, Neutral) are preference inputs to the same engine as custom personas; preferences and each persona's notification history live in the browser session only.
 
 | Route | Purpose |
 |---|---|
@@ -127,19 +128,19 @@ The replay panel includes a personalised feed. Preset personas (Aarav, Rajesh, N
 
 ## Grounded AI and summaries (M6)
 
-AI is optional. Without a key everything works and each explanation, summary and natural-language request shows the verified deterministic text with the label **Verified facts (no AI)** and a reason. AI text is labelled **AI generated** or **AI generated (cached)**; numbers in fact tiles always come from the analytics, never from AI text.
+AI is optional. Without a key everything works and each explanation, summary and natural-language request shows the verified deterministic text with the label **Verified facts, no AI** and a reason. AI text is labelled **AI explanation** or **AI explanation (reused)**; numbers in fact tiles always come from the analytics, never from AI text.
 
 **Setup (backend only; never put the key in `frontend/.env*`):**
 
 1. Create a Gemini API key in Google AI Studio.
 2. `cp backend/.env.example backend/.env` and set `GEMINI_API_KEY=` in `backend/.env` (git-ignored), or export it in the shell. Other settings (model, timeout, retries, concurrency, cache size, `AI_ENABLED`) are documented in `backend/.env.example`.
 3. Restart the API and check `GET /api/ai/status`: `configured` should be `true` and `mock` `false`. The key is never returned.
-4. Genuine check: open a replay, step to a position with a historical card (for example IPL 1473458 at position 40, Kohli v Bumrah) and confirm the primary card shows **AI generated**; then step away for two overs and come back to see the narrated catch-up. `calls`, `regenerations`, `failures` (with `failure_kinds`) and token counts in `/api/ai/status` should increase. Verified in M6-V with `gemini-3.5-flash-lite`.
+4. Genuine check: open `/experience`, choose Aarav and IPL 1473458, jump to innings 1 over 7 (Kohli v Bumrah) and confirm the primary card shows **AI explanation**; then use **Simulated absence**, move on two overs and come back to see the narrated catch-up. `calls`, `regenerations`, `failures` (with `failure_kinds`) and token counts in `/api/ai/status` should increase. Verified in M6-V with `gemini-3.5-flash-lite`.
 5. If the browser runs on another port than 3000, start the API with `CORS_ORIGINS=http://localhost:<port>`.
 
 Cost control: only the primary card is explained automatically; supporting cards have **Explain with AI**. Routine per-over revisions (for example the chase card each over) reuse one explanation, labelled with the score it explains, until a wicket, a phase change or about two overs (T20) / five overs (ODI).
 
-In the UI: the feed column shows the AI explanation under the primary card (others on demand); the catch-up and match-so-far cards add a narration; **Post-match report** appears after the result; **Settings** has a natural-language box ("I follow Kohli and RCB, keep it simple") that proposes changes you confirm or discard, and the watchlist lists only players already revealed in this match.
+In the UI: For You shows the AI explanation under the primary card (others on demand); a catch-up narrates automatically, match-so-far and the post-match report on **Summarise with AI**; an explanation reused from an earlier moment says "As at …"; **Profile** (and onboarding) has a natural-language box ("I follow Kohli and RCB, keep it simple") that proposes changes you confirm or discard, and the watchlist lists only players already revealed in this match.
 
 | Route | Purpose |
 |---|---|
@@ -148,3 +149,7 @@ In the UI: the feed column shows the AI explanation under the primary card (othe
 | `POST /api/personas/interpret` | Natural-language preferences to a proposal (nothing is saved): `{text, current}` |
 | `GET /api/replay/{id}/participants?position=N` | Players revealed in this match at N (temporary watchlist) |
 | `GET /api/ai/status` | Provider, model, configured/mock flags, counters; no secrets |
+
+## AI usage limits (local showcase) and M9 controls
+
+Current limits: 12 s timeout, bounded retries, at most 2 concurrent provider calls, an in-memory cache of 512 outputs keyed by inputs, one bounded regeneration after a grounding failure, then the verified fallback. The interface never retries automatically: a failed explanation shows the verified facts and a reason (rate limited, unavailable or disabled), and the evaluator can press **Explain with AI** again. Before a public deployment (M9, KI-043) add: a per-client rate limit on the AI routes, a daily call and token budget that switches to fallbacks when spent, a persistent shared cache (so evaluators reuse each other's genuine output), and precomputed narration for the guided checkpoints.
