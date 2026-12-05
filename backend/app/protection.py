@@ -10,12 +10,17 @@ Limiter state is an LRU of at most RATE_LIMIT_MAX_CLIENTS buckets, so memory sta
 Per-field bounds (positions, ids, list and text lengths) stay in the Pydantic contracts and route parameters.
 
 Single-instance only: buckets live in process memory. Behind several instances each enforces its own limits.
+
+`SecurityHeaders` (outermost) adds conservative headers to every response: no MIME sniffing, no framing, no referrer.
+LOG_CLIENT_ADDRESSES=true logs the peer, X-Forwarded-For and resolved client of /api/ready requests, so the host's
+proxy chain can be observed once to set TRUSTED_PROXIES; turn it off afterwards (addresses are personal data).
 """
 from __future__ import annotations
 
 import asyncio
 import ipaddress
 import json
+import logging
 import os
 import re
 import threading
@@ -25,6 +30,7 @@ from dataclasses import dataclass
 
 from shared.ai.provider import _env_file
 
+log = logging.getLogger("protection")
 AI_ROUTES = re.compile(r"^/api/(replay/[^/]+/(explanations|summary)|personas/interpret)$")
 HEAVY_ROUTES = re.compile(r"^/api/(replay/[^/]+/(feed|events|intelligence(/\w+)?|analysis|context|participants)"
                           r"|history/query|personas/recommendations|players|matches)$")
@@ -40,6 +46,7 @@ class Limits:
     slot_wait_s: float = 8.0
     max_clients: int = 10_000
     trusted_proxies: tuple = ()
+    log_clients: bool = False
 
     @classmethod
     def from_env(cls) -> Limits:
@@ -55,7 +62,8 @@ class Limits:
                                num("RATE_LIMIT_AI_PER_MINUTE", d.per_minute[2])),
                    max_body_bytes=num("MAX_BODY_BYTES", d.max_body_bytes),
                    expensive_concurrency=num("EXPENSIVE_CONCURRENCY", d.expensive_concurrency),
-                   max_clients=num("RATE_LIMIT_MAX_CLIENTS", d.max_clients), trusted_proxies=nets)
+                   max_clients=num("RATE_LIMIT_MAX_CLIENTS", d.max_clients), trusted_proxies=nets,
+                   log_clients=e.get("LOG_CLIENT_ADDRESSES", "false").lower() in ("1", "true", "yes", "on"))
 
 
 class BodyTooLarge(Exception):
@@ -71,6 +79,10 @@ class Protection:
         self.rejected = {"rate_limited": 0, "too_large": 0, "busy": 0}
 
     async def __call__(self, scope, receive, send):
+        if self.limits.log_clients and scope["type"] == "http" and scope["path"] == "/api/ready":
+            xff = dict(scope.get("headers") or []).get(b"x-forwarded-for", b"").decode("latin-1")
+            log.warning("client address: peer=%s x-forwarded-for=%r resolved=%s", (scope.get("client") or ("?",))[0],
+                        xff, client_ip(scope, self.limits.trusted_proxies))
         if scope["type"] != "http" or not scope["path"].startswith("/api/") or not self.limits.enabled:
             return await self.app(scope, receive, send)
         if scope["method"] == "OPTIONS":                        # CORS preflight: cheap, never limited
@@ -164,3 +176,24 @@ async def _reply(send, status: int, detail: str, retry_after: int | None = None)
         headers.append((b"retry-after", str(retry_after).encode()))
     await send({"type": "http.response.start", "status": status, "headers": headers})
     await send({"type": "http.response.body", "body": json.dumps({"detail": detail}).encode()})
+
+
+SECURITY_HEADERS = [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY"),
+                    (b"referrer-policy", b"no-referrer"), (b"cross-origin-resource-policy", b"cross-origin")]
+
+
+class SecurityHeaders:
+    """Adds SECURITY_HEADERS to every HTTP response (JSON API: nothing to frame, sniff or refer)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def with_headers(msg):
+            if msg["type"] == "http.response.start":
+                msg = {**msg, "headers": [*msg.get("headers", []), *SECURITY_HEADERS]}
+            await send(msg)
+        await self.app(scope, receive, with_headers)

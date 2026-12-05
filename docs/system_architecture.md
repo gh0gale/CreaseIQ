@@ -143,7 +143,8 @@ These are not installed yet. Each will be added in the milestone that first need
   - a clean build takes about 28 s;
   - API queries take 2–35 ms locally.
 - **Deployment options:** ship the prebuilt read-only DuckDB file with the backend image, or rebuild it from Parquet at deploy time. Either way, no runtime writes are needed.
-- **M9.1 preparation (implemented, not deployed; D-057):**
+- **M9.2 decision (P-013, D-058):** completely free hosting: Vercel Hobby (frontend), Render Free (backend: Docker, 0.1 CPU, 512 MB, one instance, no disk, spins down when idle), the dataset archive as a free versioned GitHub Release asset in a separate public data repository, and public AI in cache-only mode (no key, `AI_ENABLED=false`, the 12 prepared genuine records plus verified deterministic text). The dataset is installed and checksum-verified during the Docker build (`tools.package_dataset install`). At 0.1 CPU the container is ready about 17 s after start; Render adds about a minute when waking. Configuration prepared and validated locally (D-059); not yet deployed.
+- **M9.1 preparation (approved; superseded for hosting by M9.2):**
   - prepared configuration: Vercel for the frontend, one Render Docker web service for the backend (`render.yaml`, `backend/Dockerfile`) with a 1 GB disk at `/state` for the AI ledger and cache; nothing is provisioned;
   - the DuckDB build (172 MB) is packaged as `dist/cricsheet-2026-12-03.s3.zip` (40 MB) and verified by checksum at container start (`tools.package_dataset verify`, `dataset.artifact.json`);
   - measured in Docker at 512 MB / 1 CPU: 64 MiB at start, 320 MiB peak under a mixed load of 2,922 requests with no errors, p95 1.6 s;

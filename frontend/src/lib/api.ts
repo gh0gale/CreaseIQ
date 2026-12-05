@@ -98,16 +98,26 @@ const WAKE_POLL_MS = 3_000;
 const STARTING = new Set([0, 502, 503, 504]);
 let waking: Promise<boolean> | null = null;
 
+/** What the page should say about the server: idle, waking (free hosting sleeps when idle) or failed to wake. */
+export type WakeState = "idle" | "waking" | "failed";
+let wake: WakeState = "idle";
+const wakeListeners = new Set<() => void>();
+const setWake = (s: WakeState) => { wake = s; wakeListeners.forEach((f) => f()); };
+export const wakeState = () => wake;
+export function onWakeChange(f: () => void) { wakeListeners.add(f); return () => { wakeListeners.delete(f); }; }
+
 function waitForBackend(): Promise<boolean> {
   waking ??= (async () => {
+    setWake("waking");
     const until = Date.now() + WAKE_LIMIT_MS;
     while (Date.now() < until) {
       try {
         const r = await fetch(new URL("/api/ready", API_URL));
-        if (r.ok) return true;
+        if (r.ok) { setWake("idle"); return true; }
       } catch { /* still starting */ }
       await new Promise((ok) => setTimeout(ok, WAKE_POLL_MS));
     }
+    setWake("failed");
     return false;
   })().finally(() => { waking = null; });
   return waking;

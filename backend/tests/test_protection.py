@@ -58,3 +58,12 @@ def test_limiter_state_is_bounded():
     for i in range(500):
         p._take(f"192.0.2.{i % 256}-{i}", 0)
     assert len(p._buckets) == 50
+
+
+def test_security_headers_and_opt_in_client_logging(caplog):
+    with app_with(log_clients=True) as c, caplog.at_level("WARNING", logger="protection"):
+        r = c.get("/api/ready", headers={"x-forwarded-for": "203.0.113.9"})
+        assert r.headers["x-content-type-options"] == "nosniff" and r.headers["x-frame-options"] == "DENY"
+        assert r.headers["referrer-policy"] == "no-referrer"
+    # no trusted proxies: the forwarded value is logged for observation but never used as the client
+    assert "x-forwarded-for='203.0.113.9' resolved=testclient" in caplog.text

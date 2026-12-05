@@ -269,3 +269,28 @@ Append one entry per meaningful task. Newest last.
   - README, code_flow, system_architecture, implementation_roadmap, CLAUDE.md, `.env.example`.
 - **Hygiene:** `.gitignore` covers `/docs/*.mp4`, AI state, Playwright output, `/dist/` and `.next-e2e`.
 - **Status:** implemented; pending review. Not deployed. Not committed.
+
+## M9.2 stage 1: completely free deployment preparation (2026-12-05)
+
+- **Records:** M9.1 approval and the P-013 free-hosting decision recorded as D-058; stage 1 as D-059. KI-043 updated (public AI off; per-visitor identity still unverified). KI-053 partly resolved. New: KI-054 (Render Free limits, accepted) and KI-055 (public AI coverage limited to the 12 prepared records, accepted).
+- **Owner decision on AI coverage:** no expansion and no new provider calls. An exploratory preparation tool was written and its dry run sized the plan (353 new generations), but no provider call was made. The owner then reverted those working-tree changes before the free-deployment work began.
+- **Deployment configuration:**
+  - `render.yaml`: `plan: free`, no disk, `AI_ENABLED=false`, `AI_PROVIDER` and `AI_MODEL` matching the prepared records, `AI_STATE_PERSISTENT=false`, empty `TRUSTED_PROXIES`, `autoDeployTrigger: off`; `DATASET_URL` and `CORS_ORIGINS` set in the dashboard.
+  - `backend/Dockerfile`: the dataset is installed at build time by `python -m tools.package_dataset install`.
+  - `tools/package_dataset.py`: new `install` command. It accepts https only, streams the download with a size bound, checks the archive SHA-256, extracts only the expected files by base name, and verifies the database.
+  - `dataset.artifact.json`: now pins the archive size and SHA-256.
+- **Security:**
+  - `SecurityHeaders` middleware adds nosniff, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` to API responses.
+  - Frontend headers are set in `next.config.ts`, without a CSP.
+  - Opt-in `LOG_CLIENT_ADDRESSES` logs the proxy chain.
+- **Frontend:**
+  - `ServerStarting` notice with Retry, fed by the wake state in `api.ts` and mounted on the landing page.
+  - Natural-language setup states it is off on the public demo, disables its button and points to the manual settings.
+- **Tests:**
+  - `test_protection.py`: headers and opt-in logging.
+  - Playwright: startup notice assertion; public AI-off wording test; the mocked-AI statement test now mocks an enabled status.
+- **Docs:**
+  - runbook rewritten for the free deployment, with owner steps, environment tables, free-tier limits and the security checklist;
+  - README, system_architecture, implementation_roadmap, code_flow, CLAUDE.md and `.env.example` updated;
+  - data-release README prepared in `dist/data-release/README.md` (ignored; for the public data repository).
+- **Status:** configuration implemented and validated locally. Not deployed, not committed.

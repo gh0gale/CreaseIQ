@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.protection import Limits, Protection
+from app.protection import Limits, Protection, SecurityHeaders
 from app.schemas import (
     AIStatus,
     AnalysisResponse,
@@ -127,6 +127,7 @@ def create_app(db: Database | None = None, ai: AIProvider | None = None, limits:
     app.add_middleware(Protection, limits=limits)       # inner: rate, body-size and concurrency limits (KI-043)
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
                        expose_headers=["Retry-After"])  # outer, so 429/413/503 answers still carry CORS headers
+    app.add_middleware(SecurityHeaders)                 # outermost: nosniff, no framing, no referrer
 
     @app.get("/api/health", response_model=Health)
     def health():

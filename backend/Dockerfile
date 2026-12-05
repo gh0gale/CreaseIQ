@@ -1,8 +1,9 @@
-# CreaseIQ API (M9.1 deployment configuration; not deployed). Single instance.
-# Dataset: the pinned build is not in git. Either bake it in at build time from the packaged archive
-#   docker build --build-arg DATASET_URL=<url of cricsheet-2026-12-03.s3.zip> -t creaseiq-api backend
-# or mount it read-only at /data (the folder holding cricket.duckdb and build_info.json).
-# The container verifies the file against dataset.artifact.json before serving; a mismatch stops it.
+# CreaseIQ API (M9.2: Render Free, Docker runtime, one instance, one worker, no persistent disk).
+# Dataset: the pinned build is not in git. It is installed at build time from the published archive
+#   docker build --build-arg DATASET_URL=<https URL of cricsheet-2026-12-03.s3.zip> -t creaseiq-api backend
+# (Render passes the service's environment variables to the Docker build as build arguments), or mounted read-only
+# at /data (the folder holding cricket.duckdb and build_info.json). The build fails unless the archive and the
+# database match dataset.artifact.json; the container verifies the database again before serving.
 FROM python:3.14-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app \
@@ -20,9 +21,7 @@ COPY dataset.lock.json dataset.artifact.json ai_prepared.json ./
 
 RUN mkdir -p /data /state && useradd --system --uid 10001 app && chown app /state
 ARG DATASET_URL=""
-RUN if [ -n "$DATASET_URL" ]; then \
-      python -c "import sys,urllib.request,zipfile,io,json,hashlib; d=urllib.request.urlopen(sys.argv[1]).read(); z=zipfile.ZipFile(io.BytesIO(d)); [open('/data/'+n.split('/')[-1],'wb').write(z.read(n)) for n in z.namelist() if not n.endswith('/')]" "$DATASET_URL" ; \
-    fi
+RUN if [ -n "$DATASET_URL" ]; then python -m tools.package_dataset install --url "$DATASET_URL" --dest /data; fi
 USER app
 EXPOSE 8000
 # Request headers are trusted only through TRUSTED_PROXIES (app/protection.py); uvicorn does not rewrite the client.

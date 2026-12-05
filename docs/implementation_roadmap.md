@@ -14,6 +14,6 @@ Frontend integration may run alongside the backend milestones. Full IPL and T20I
 | M5 | Preferences, personalisation and notifications (I7) | Persona state; ranking score S; grouping and deduplication; notification modes; catch-up model |
 | M6 | Grounded AI, personalised feed and summaries (I8) | Evidence packages; provider adapter; validation; caching; fallback; catch-up and summaries |
 | M7–M8 | Fan-facing interface and evaluator showcase (one combined cycle, D-049; implemented, awaiting review, D-051) | For You, Matches, Watchlist, Profile; evidence drill-down; design direction from ui_ux_design.md; guided demo, the three signature demonstrations, Behind the Intelligence panel, replay checkpoints (P-024) |
-| M9 | Final validation and deployment, split into M9.1 production readiness (implemented, pending review, D-057), M9.2 deployment and M9.3 final review (on instruction only) | Consolidated QA, Playwright flows, deployment, documentation |
+| M9 | Final validation and deployment, split into M9.1 production readiness (approved, D-058), M9.2 completely free deployment (configuration implemented, D-059; deployment awaits owner account actions) and M9.3 final review (on instruction only) | Consolidated QA, Playwright flows, deployment, documentation |
 
 **ODI depth (P-023).** ODI gets the shared engine (M2) and separate benchmarks (M3–M4). ODI-specific intelligence follows after IPL and T20I reach parity, as time allows.

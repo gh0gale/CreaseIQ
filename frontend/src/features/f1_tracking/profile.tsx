@@ -9,9 +9,9 @@
 //   Profile (default) the Profile tab: follows, interests, depth, alerts, explicit event alerts, reset preset
 // Preferences apply to the next feed request: current intelligence is re-ranked; only future alerts follow new settings.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RotateCcw, Search, Sparkles, X } from "lucide-react";
-import { api, apiPost, EVENT_TYPES, INTERESTS, type Depth, type Interest, type InterpretResponse, type Page, type Participant,
+import { api, apiPost, type AIStatus, EVENT_TYPES, INTERESTS, type Depth, type Interest, type InterpretResponse, type Page, type Participant,
   type PlayerResult, type Preferences, type TeamResult } from "@/lib/api";
 import { SourceBadge } from "@/shared/source-badge";
 import { ErrorNote, Segmented, TeamBadge } from "@/shared/ui";
@@ -109,6 +109,11 @@ export function NaturalLanguage({ prefs, onApply }: { prefs: Preferences; onAppl
   const [busy, setBusy] = useState(false);
   const [r, setR] = useState<InterpretResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // New AI interpretation needs live generation; on the public demo it is off, so say so before the fan types.
+  const [live, setLive] = useState<boolean | null>(null);
+  useEffect(() => {
+    api<AIStatus>("/api/ai/status").then((s) => setLive(s.mock || (s.generation ?? "enabled") === "enabled")).catch(() => setLive(null));
+  }, []);
   const interpret = () => {
     if (text.trim().length < 3) return;
     setBusy(true);
@@ -130,7 +135,8 @@ export function NaturalLanguage({ prefs, onApply }: { prefs: Preferences; onAppl
       <p className="flex items-center gap-1.5 text-sm font-medium"><Sparkles size={14} className="text-accent" aria-hidden />Tell us in your own words</p>
       <textarea className="input w-full py-2" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
         placeholder="I follow Jasprit Bumrah and Mumbai Indians. Keep it short and only alert me for big moments." aria-label="Describe your preferences" />
-      <button className="btn btn-sm" onClick={interpret} disabled={busy || text.trim().length < 3}>{busy ? "Reading…" : "Suggest settings"}</button>
+      <button className="btn btn-sm" onClick={interpret} disabled={busy || live === false || text.trim().length < 3}>{busy ? "Reading…" : "Suggest settings"}</button>
+      {live === false && <p className="text-xs text-muted">AI setup from your own words is switched off on this public demo. Choose players, teams and alerts manually below.</p>}
       {error && <ErrorNote message={`${error}. You can still set everything manually below.`} />}
       {r && (
         <div className="arrive space-y-1.5 text-xs">

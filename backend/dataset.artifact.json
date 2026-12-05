@@ -10,5 +10,10 @@
   "deliveries": 2512539,
   "players": 5699
  },
- "licence": "Open Data Commons Attribution License (ODC-By) v1.0"
+ "licence": "Open Data Commons Attribution License (ODC-By) v1.0",
+ "archive": {
+  "file": "cricsheet-2026-12-03.s3.zip",
+  "bytes": 40118114,
+  "sha256": "d290381afe5430acaea5a1856de094c75b9666ef453e53b5789537d89fa28814"
+ }
 }

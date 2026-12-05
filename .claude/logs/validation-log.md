@@ -228,3 +228,27 @@ Record only commands actually run and results actually observed.
   - `git check-ignore -v` confirms these are ignored: the recording (`/docs/*.mp4`), `backend/.env`, `backend/var/`, `data/`, `dist/`, `.next-e2e/` and `test-results/`.
   - A key-pattern scan of the working-tree changes, untracked files and full git history found no match.
 - **Not run:** `shared.cricket.consistency`. No replay or engine code changed in M9.1.
+
+## M9.2 stage 1 validation (2026-12-05)
+
+- **Dataset artifact:** `sha256sum dist/cricsheet-2026-12-03.s3.zip` gives `d290381a…28814`, matching the manifest. The `cricket.duckdb` inside the zip hashes to `aaf1dc69…2f4d`, matching `dataset.artifact.json`. Contents are `cricket.duckdb`, `build_info.json` and `NOTICE.txt`.
+- **`tools.package_dataset install` (file:// URL to the real archive):** dataset verified. A truncated archive was rejected ("archive SHA-256 does not match"). An http:// URL was rejected.
+- **Production image:** `docker build -t creaseiq-api:m9.2 backend`, run with `--cpus=0.1 --memory=512m`, `PORT=10000`, the render.yaml environment, no key and data mounted read-only.
+  - Ready about 17 s after `docker restart`; dataset verification alone took 5.7 s.
+  - Memory: 67 MiB idle, 125 MiB after the tour requests.
+  - First feeds after the cold start: 1.1 / 6.4 / 5.4 s. Warm feed median 305 ms.
+  - Worst `/api/ready` latency during heavy requests: 0.19 s.
+  - Prepared hits: explanations at 40 (2 cards), catch-up rajesh 379→453, post-match aarav and rajesh. The other cards and match 1512772 got the deterministic fallback.
+  - Interpret returned unavailable with the manual-settings reason.
+  - `/api/ai/status`: `generation: disabled`, `calls: 0`, `attempts_used: 0`, prepared 12.
+  - Security headers were present; CORS allowed only the configured origin.
+  - The container runs as uid 10001; `/data` is read-only; no `GEMINI_API_KEY` in the environment; no key pattern under `/app`.
+- **Dependency audit:** `npm audit` (all dependencies and `--omit=dev`): 0 vulnerabilities. `pip-audit -r` on the exported runtime requirements (run in a `python:3.14-slim` container because Windows Application Control blocked the uvx executable): no known vulnerabilities.
+- **Backend:** `pytest -q`: 103 passed. `ruff check .`: clean.
+- **Frontend:** `tsc --noEmit`: clean. ESLint: clean. `next build`: success.
+- **Playwright:**
+  - Full run before the test updates: 18 passed, 1 failed. The failure was the expected break: the mocked-AI statement test, because the button is now disabled when public AI is off.
+  - After the update, landing + availability: 8/8.
+  - Full rerun: 20/20 passed (1.7 min).
+- **No Gemini calls were made in M9.2.**
+- **Not done:** any deployed check (no URLs exist yet); a real Render cold start; proxy observation.

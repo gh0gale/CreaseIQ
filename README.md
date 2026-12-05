@@ -1,8 +1,8 @@
 # Personalised AI Cricket Companion
 
 Dream11 internship assignment. A replay-based product showcase of a personalised, proactive cricket companion for
-IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M7–M8-R product experience and UI/UX redesign
-implemented, awaiting review**; deployment is M9. See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
+IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M9.2 free deployment prepared (Vercel Hobby + Render Free,
+public AI cache-only); not yet deployed**. See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
 The interface uses the provisional name **CreaseIQ** (set in `frontend/src/shared/brand.ts`). It is an independent showcase with no
 affiliation to Dream11, the IPL, the BCCI or the ICC.
 
@@ -83,14 +83,14 @@ cd backend && uv run python -m shared.cricket.consistency      # replays every m
 cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
 
-Browser tests (Playwright, M9.1): the config starts its own backend on port 8100 (AI off, fresh state) and a production build on 3200 in `.next-e2e`, so they do not touch a running dev server.
+Browser tests (Playwright, 20 tests): the config starts its own backend on port 8100 (AI off, fresh state) and a production build on 3200 in `.next-e2e`, so they do not touch a running dev server.
 
 ```bash
 cd frontend && npx playwright install chrome   # once
 cd frontend && npx playwright test             # 19 tests
 ```
 
-Deployment preparation (not deployed): `backend/Dockerfile`, `render.yaml` and [docs/deployment_runbook.md](docs/deployment_runbook.md). Operator tools: `python -m tools.package_dataset package|verify` (dataset artifact and checksum) and `python -m tools.prepare_ai export --state <sqlite>` (prepared guided-tour narration).
+Deployment (completely free, prepared, not deployed): `backend/Dockerfile`, `render.yaml` (Render Free, no disk, public AI off) and [docs/deployment_runbook.md](docs/deployment_runbook.md), which lists the owner's account steps and the exact environment variables. Operator tools: `python -m tools.package_dataset package|install|verify` (dataset archive, build-time install and checksum) and `python -m tools.prepare_ai export --state <sqlite>` (prepared guided-tour narration).
 
 ## API
 
@@ -162,6 +162,8 @@ In the UI: For You shows the AI explanation under the primary card (others on de
 | `GET /api/ai/status` | Provider, model, configured/mock flags, counters; no secrets |
 
 ## AI usage limits and M9.1 controls
+
+**Public deployment (M9.2):** no provider key and `AI_ENABLED=false`. The 12 bundled prepared genuine records are reused for the guided tour on match 1473458; everything else shows verified deterministic text, labelled as such, and natural-language setup points to the manual settings. Local development keeps dynamic AI with the key in the git-ignored `backend/.env`.
 
 - **Per call:** 12 s timeout, bounded retries, at most 2 concurrent provider calls, one bounded regeneration after a grounding failure, then the verified fallback. The interface never retries AI automatically.
 - **Daily budget (application-wide):** `AI_DAILY_ATTEMPTS` (300) and `AI_DAILY_TOKENS` (600,000) in a SQLite ledger at `AI_STATE_PATH`; every attempt, retry and regeneration reserves before the call; resets at 00:00 UTC. When spent, or when the ledger cannot be written, the app shows verified facts labelled "AI limit reached" instead of calling the provider.

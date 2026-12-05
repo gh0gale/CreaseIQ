@@ -5,9 +5,10 @@
 // Sheet has two presentations: a page-level modal <dialog> (evaluator surfaces), and, inside the phone (ScreenContext),
 // an in-app screen that slides over the app like a mobile detail view, so the fan's app never escapes its frame.
 
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronLeft, X } from "lucide-react";
 import { BRAND, teamStyle } from "./brand";
+import { onWakeChange, wakeState } from "@/lib/api";
 
 /** True inside a fan's app screen (phone frame or full-width mobile app): sheets open as in-app screens. */
 export const ScreenContext = createContext(false);
@@ -124,6 +125,19 @@ export function Skeleton({ lines = 2 }: { lines?: number }) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-lg border border-dashed border-line p-4 text-center text-xs text-muted">{children}</p>;
+}
+
+/** Free hosting sleeps when idle: while the API wakes, say so; if it does not wake in time, offer a reload. */
+export function ServerStarting() {
+  const state = useSyncExternalStore(onWakeChange, wakeState, () => "idle" as const);
+  if (state === "idle") return null;
+  return (
+    <div role="status" className="border-b border-line bg-panel px-4 py-2 text-center text-xs text-muted">
+      {state === "waking"
+        ? "Starting the demo server. Free hosting sleeps when idle, so the first visit can take about a minute."
+        : <>The demo server did not start in time. <button className="btn btn-sm ml-2" onClick={() => location.reload()}>Retry</button></>}
+    </div>
+  );
 }
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {

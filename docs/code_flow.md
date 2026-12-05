@@ -16,7 +16,8 @@ No folders exist for the features that are not built yet.
 backend/
   app/                    HTTP layer only
     main.py               create_app(): routes, input validation, dependency wiring
-    protection.py         Protection ASGI middleware (M9.1): per-client rate limits, body cap, expensive-route concurrency
+    protection.py         Protection ASGI middleware (M9.1): per-client rate limits, body cap, expensive-route concurrency;
+                          SecurityHeaders (M9.2); opt-in LOG_CLIENT_ADDRESSES proxy-chain logging
     schemas.py            Pydantic response and request contracts
   f0_data/                F0 data foundation (offline, CLI)
     sources.py            Cricsheet sources, dataset lock, snapshot verification
@@ -71,7 +72,7 @@ backend/
   tests/                  pytest suites (engine, normalise, API, replay API, history, intelligence, AI budget, protection)
   tools/                  M9.1 operator CLIs
     prepare_ai.py         export validated AI records into ai_prepared.json (guided-tour narration)
-    package_dataset.py    package / verify the built DuckDB artifact against dataset.artifact.json
+    package_dataset.py    package / install (Docker build: https, size-bounded, archive SHA-256) / verify the DuckDB artifact
   dataset.lock.json       pinned Cricsheet archives (committed)
   dataset.artifact.json   checksum and counts of the packaged DuckDB build (M9.1)
   ai_prepared.json        prepared, re-validated AI narration shipped with the image (M9.1)
@@ -121,7 +122,8 @@ frontend/src/
     use-latest.ts         non-starving latest-wins request hook
   lib/
     api.ts                typed API client and response types; send() waits once for /api/ready on 0/502/503/504 (cold start)
-                          and retries, 429 shows Retry-After; aiStatusText() (enabled, disabled, budget used, reused only)
+                          and retries, 429 shows Retry-After; aiStatusText() (enabled, disabled, budget used, reused only);
+                          wakeState/onWakeChange feed shared/ui ServerStarting (startup notice with Retry, M9.2)
 
 frontend/e2e/             Playwright suite (M9.1, KI-045): landing, tours, replay, availability states, responsive;
                           playwright.config.ts starts its own backend (port 8100, AI off) and production build (3200, .next-e2e)

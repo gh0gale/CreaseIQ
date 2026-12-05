@@ -4,9 +4,11 @@ import { openSimulation, phones, reply, seed } from "./helpers";
 test("a sleeping or starting server is waited for, then the page loads without a reload", async ({ page }) => {
   let presets = 0, ready = 0;
   await page.route("**/api/personas/presets", (route) => (++presets <= 1 ? route.fulfill(reply(503, { detail: "dataset not ready" })) : route.continue()));
-  await page.route("**/api/ready", (route) => (++ready <= 1 ? route.fulfill(reply(503, { ready: false })) : route.continue()));
+  await page.route("**/api/ready", (route) => (++ready <= 2 ? route.fulfill(reply(503, { ready: false })) : route.continue()));
   await page.goto("/");
+  await expect(page.getByText(/Starting the demo server/)).toBeVisible();          // the wait is explained (M9.2)
   await expect(page.getByRole("button", { name: /Watch as Rajesh/ }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Starting the demo server/)).toHaveCount(0);
   await expect(page.getByText(/Reload the page to try again/)).toHaveCount(0);
   expect(presets).toBeGreaterThanOrEqual(2);
 });

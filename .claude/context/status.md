@@ -23,8 +23,9 @@ Last updated: 2026-12-05
 | M7–M8-R2 — Dark sports-media visual revision | Direction approved 2026-12-04 (D-054) |
 | Final product polish before M9 | Accepted 2026-12-05 (D-054) |
 | Final guided-experience corrections (A–E) | Approved 2026-12-05 (D-056); frontend and product frozen |
-| M9.1 — Production readiness and deployment preparation | Implemented 2026-12-05; pending review (D-057). Not deployed |
-| M9.2 / M9.3 | Not started (explicit authorisation required) |
+| M9.1 — Production readiness and deployment preparation | Approved 2026-12-05 (D-058) |
+| M9.2 — Free deployment | Stage 1 (configuration) implemented 2026-12-05 (D-059); deployment awaits owner account actions. Not deployed |
+| M9.3 | Not started (explicit authorisation required) |
 
 ## Implemented features (M1)
 
@@ -116,3 +117,4 @@ None.
 - **Final guided-experience corrections (D-055):** semantic, readiness-gated tour highlights; genuine two-fan insight difference; evidence-rich Behind checkpoint (position 40); at-a-glance catch-up; replay wording; responsive two-phone height. Screenshots `review/final-pre-m9/`. Next: M9 on instruction only.
 - **Status:** M7–M8-R and R2 implemented and validated; pending review. Not committed.
 - **M9.1 (D-057):** AI budget ledger and persistent/prepared cache (`shared/ai/store.py`, `backend/ai_prepared.json`), API protection (`app/protection.py`), prompt f5.explain.5, availability states, four focused fixes, Playwright suite (`frontend/e2e/`), dataset packaging (`tools/package_dataset.py`, `dataset.artifact.json`), `backend/Dockerfile`, `render.yaml`, `docs/deployment_runbook.md`. Validation: 102 backend tests, ruff, tsc, ESLint, build, 19 Playwright tests, 512 MB container load test. Not committed; not deployed. Next: review, then M9.2 only on explicit authorisation.
+- **M9.2 stage 1 (D-058, D-059):** free deployment configuration (`render.yaml` plan free, no disk, public AI off, no key), verified build-time dataset install (`tools.package_dataset install`, archive SHA-256 pinned), security headers (API and frontend), opt-in proxy-chain logging, cold-start notice with Retry, natural-language setup marked off on the public demo. Measured at 0.1 CPU / 512 MB: container ready about 17 s after start, 125 MiB after first requests, prepared tour narration served with 0 provider calls. Validation: 103 backend tests, ruff, tsc, ESLint, build, Playwright (see validation log). Not committed, not deployed. Next: owner actions in docs/deployment_runbook.md §4 (data release, commit and push, Render, Vercel), then deployed verification.

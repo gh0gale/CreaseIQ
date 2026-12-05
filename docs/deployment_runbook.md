@@ -1,256 +1,184 @@
-# Deployment Runbook (M9.1)
+# Deployment Runbook (M9.2, completely free deployment)
 
-Status: **prepared, not deployed.** Nothing has been provisioned or purchased, and no public URL exists. Hosting (P-013) is still awaiting a decision; section 3 gives the recommendation. M9.2 carries out the deployment once it is approved.
+Status: **configuration prepared and validated locally; not deployed.** No account, service, release or URL exists yet. Every step that needs the owner's GitHub, Render or Vercel account is listed in §4, in order. Total hosting cost must stay zero (P-013, D-058).
 
-## 1. Architecture as deployed
+## 1. Architecture
 
-- **Frontend:** the Next.js app in `frontend/`. Every route is prerendered as static content. The browser calls the API directly at `NEXT_PUBLIC_API_URL`.
-- **Backend:** one FastAPI instance, run from `backend/Dockerfile`. It holds:
-  - the read-only DuckDB build;
+- **Frontend:** the Next.js app in `frontend/` on **Vercel Hobby**. Every route is prerendered as static content; the browser calls the API directly at `NEXT_PUBLIC_API_URL`.
+- **Backend:** one FastAPI process on **Render Free** (Docker runtime, `backend/Dockerfile`, one instance, one uvicorn worker, no disk). It holds:
+  - the read-only DuckDB build, installed into the image at build time;
   - the in-process replay and analytics caches;
-  - the API protection middleware;
-  - the AI provider with its budget ledger and cache.
-- **Persistent state:** one SQLite file at `AI_STATE_PATH`. It holds the daily AI budget ledger and the runtime AI cache, and must sit on a persistent disk.
-- **Instances:** exactly one backend instance. The ledger, rate limiter and caches are designed for a single instance. Two instances would each enforce their own limits.
+  - the API protection middleware and security headers;
+  - the AI provider in **cache-only mode**: `AI_ENABLED=false`, no provider key, serving the bundled prepared genuine narration (`backend/ai_prepared.json`) and verified deterministic text.
+- **Dataset artifact:** `cricsheet-2026-12-03.s3.zip`, published as a versioned **GitHub Release asset** in a separate public data-only repository (the application repository is private and stays private).
+- **State:** none durable. Render Free has an ephemeral filesystem, so `AI_STATE_PERSISTENT=false`; the AI ledger is not relied on for spending control, because the public service has no key and generation is switched off.
 
-## 2. Measured resource needs
+## 2. Free-tier limits (official documentation, read 2026-12-05)
 
-The backend was measured in Docker with a 512 MB memory limit and 1 CPU, with AI disabled.
+| Service | Limit that matters here | Source |
+|---|---|---|
+| Render Free web service | 0.1 CPU, 512 MB; `plan: free` must be set (omitting it creates a paid instance); spins down after 15 minutes without traffic and takes about a minute to spin up; ephemeral filesystem, no disks; one instance; may be restarted at any time | [render.com/docs/free](https://render.com/docs/free), [blueprint spec](https://render.com/docs/blueprint-spec) |
+| Render Hobby workspace | 750 free instance hours a month (exhausted: free services suspended, not billed); 500 pipeline minutes a month; 5 GB outbound bandwidth a month. **With no payment method on the workspace, overages suspend services or builds instead of billing.** Keep the workspace without a payment method. | [render.com/pricing](https://render.com/pricing), [render.com/docs/free](https://render.com/docs/free) |
+| Render Docker builds | service environment variables are passed to the build as Docker build arguments; health check must answer 2xx within 5 s; a new deploy must become healthy within 15 minutes | [render.com/docs/docker](https://render.com/docs/docker), [health checks](https://render.com/docs/health-checks) |
+| Vercel Hobby | free, no billing cycle; exceeding a limit pauses the feature or project, it is not billed; 100 GB fast data transfer a month; personal, non-commercial use; private repositories owned by a personal account can be connected | [vercel.com/docs/plans/hobby](https://vercel.com/docs/plans/hobby), [limits](https://vercel.com/docs/limits) |
+| GitHub Releases | release assets in a public repository download without authentication | — |
+| Gemini | not used by the public deployment (no key, generation off) | — |
+
+## 3. Measured at Render Free limits (local Docker, `--cpus=0.1 --memory=512m`, M9.2)
 
 | Measure | Result |
 |---|---|
-| Memory at startup | 64 MiB |
-| Peak memory under load | 320 MiB |
-| Load | 2,922 requests from 4 concurrent clients across the four featured matches (feeds for three fans, intelligence and analysis) |
-| Errors | 0 |
-| Out-of-memory kills | none |
-| Latency | p50 112 ms, p95 1.6 s, max 3.6 s |
+| Container start to `/api/ready` 200 (dataset checksum 5.7 s, imports, DuckDB open) | about 17 s |
+| Memory after the guided-tour requests | 125 MiB of 512 MiB (M9.1 peak under sustained load at 1 CPU: 320 MiB) |
+| First feed after a cold start | 1.1 s at position 0, 5–6 s at positions 40 and 108; first match feed in a fresh process up to 11 s |
+| Warm feed median | about 0.3 s |
+| Prepared explanation at position 40 (cold) | 4.8 s; later hits are memory cache hits |
+| `/api/ready` while heavy requests run | at most 0.19 s (inside Render's 5 s health-check limit) |
+| Provider calls with AI off | 0; 5 prepared hits (2 explanations, catch-up 379→453, 2 match reports) |
 
-- **Dataset:** `cricket.duckdb` is 172 MB (171,978,752 bytes). The packaged archive is 40 MB.
-- **Image:** `python:3.14-slim` plus DuckDB, FastAPI and uvicorn.
-- **Conclusion:** 512 MB is enough for one instance. 256 MB is not recommended.
+Expect Render's own spin-up (about a minute) on top of the container start. The frontend waits up to 90 s for `/api/ready`, then offers Retry (§12). Confirm the real figure after deployment.
 
-## 3. Hosting options (P-013, for decision)
+## 4. Owner actions, in order
 
-Prices and limits come from the providers' official pages, checked on 2026-12-05. Some of those pages contradicted each other, so confirm them on the live pricing pages before purchase.
+Nothing here can be done from this repository; each needs the owner's account. Never paste passwords, tokens or keys into chat.
 
-| Option | Backend | Frontend | Monthly cost | Dynamic AI safe? |
+1. **Approve and publish the data artifact** (public redistribution under ODC-By, §9).
+   1. On GitHub, create a new **public** repository under your personal account, for example `creaseiq-data`. Do not push the application code to it.
+   2. Add `dist/data-release/README.md` from this machine as its README (it carries the attribution, licence, identity and checksums).
+   3. Create a release with tag `cricsheet-2026-12-03.s3`, title `cricsheet-2026-12-03.s3`, and attach `dist/cricsheet-2026-12-03.s3.zip` (40,118,114 bytes).
+   4. Copy the asset link. It has the form `https://github.com/<you>/creaseiq-data/releases/download/cricsheet-2026-12-03.s3/cricsheet-2026-12-03.s3.zip`. Use this version-specific link, never a `latest` link.
+2. **Approve the M9.2 commit**, then commit and push the changes listed in the M9.2 report to `main` of the private application repository.
+3. **Render (backend).**
+   1. Sign up at render.com with GitHub. Do **not** add a payment method.
+   2. Install the Render GitHub app with access to the private application repository only.
+   3. New → Blueprint → select the repository and branch `main`. Render reads `render.yaml` and shows one service, `creaseiq-api`, plan **Free**, no disk. Cancel if any other plan or a disk appears.
+   4. When asked for the `sync: false` values, set `DATASET_URL` to the link from step 1.4 and `CORS_ORIGINS` to `https://creaseiq.vercel.app` (corrected in step 5 if the Vercel name differs).
+   5. Apply. The first build downloads and verifies the dataset; the log must show `dataset verified` twice (build and start). Copy the service URL, for example `https://creaseiq-api.onrender.com`.
+   6. Open `<service URL>/api/ready` in a browser: it must show `{"ready":true,...}`.
+4. **Vercel (frontend).**
+   1. Sign up at vercel.com with GitHub on the Hobby plan. Do not start a Pro trial.
+   2. Add New → Project → import the private repository. Root Directory: `frontend`. Framework: Next.js. Build settings: defaults.
+   3. Environment variable `NEXT_PUBLIC_API_URL` = the Render service URL from step 3.5 (no trailing slash). Deploy.
+   4. Settings → Deployment Protection: make sure the production domain is public (Vercel Authentication may stay on for previews only). Open the production URL in a private window: it must load without a Vercel login.
+5. **CORS.** In Render, set `CORS_ORIGINS` to the exact production origin (for example `https://creaseiq.vercel.app`, no trailing slash) if it differs from step 3.4, and save; Render redeploys.
+6. **Proxy observation (KI-043).** In Render, set `LOG_CLIENT_ADDRESSES=true`, save, open `<service URL>/api/ready` twice from one browser and once from a phone on mobile data, then copy the three `client address:` log lines into the M9.2 thread (they hold IP addresses; share only with the reviewer). Then delete the variable. The trusted range is decided from those lines (§8).
+7. **Send the two URLs** (frontend and backend) back for the deployed verification (§17).
+
+## 5. Backend environment (Render)
+
+| Variable | Value | Purpose | Required | Sensitive |
 |---|---|---|---|---|
-| **Free** | Render Free: 512 MB; sleeps after 15 min idle and takes about 1 min to wake; **no persistent disk** | Vercel Hobby (personal, non-commercial use) | $0 | **No.** Run with `AI_STATE_PERSISTENT=false`: tours use the prepared narration, everything else uses verified text. |
-| **Low cost (recommended)** | Render Starter: 512 MB, always on, plus a 1 GB disk ($0.25/GB) | Vercel Hobby | about $7.25 | **Yes,** within the daily budget (section 7). |
-| Alternative | Fly.io: a 512 MB shared machine (about $3.69 to $4.39) plus a 1 GB volume ($0.15/GB) | Vercel Hobby | about $4 to $5 | Yes, with the volume holding `AI_STATE_PATH` |
-| Alternative | Railway Hobby: $5 plan with $5 usage included; volumes $0.15/GB | Vercel Hobby | $5 or more | Yes, with a volume |
-| Not recommended | Google Cloud Run or Hugging Face Spaces: ephemeral disk (Spaces Docker now needs a paid plan) | n/a | $0 or more | Only with the ledger disabled, as in the Free option |
+| `DATASET_URL` | version-specific release asset URL (§4.1) | Docker build argument: the dataset installed and verified into the image | yes | no |
+| `CORS_ORIGINS` | exact Vercel production origin | the only browser origin allowed to call the API | yes | no |
+| `AI_ENABLED` | `false` | no new provider calls on any route (F1, F5, F6, retries, regenerations) | yes | no |
+| `AI_PROVIDER` | `gemini` | identity of the prepared records (must match them) | yes | no |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | identity of the prepared records (must match them) | yes | no |
+| `AI_STATE_PERSISTENT` | `false` | the filesystem is ephemeral; generation stays off even if a key were added | yes | no |
+| `RATE_LIMIT_ENABLED` | `true` | API protection | yes | no |
+| `TRUSTED_PROXIES` | empty until §8 is done | which peers may supply `X-Forwarded-For` | no | no |
+| `LOG_CLIENT_ADDRESSES` | unset (`true` only during §4.6) | logs the proxy chain for `/api/ready` | no | logs contain IP addresses |
+| `GEMINI_API_KEY` | **not set** | — | must be absent | yes |
 
-The Free option is safe from runaway cost because it never calls the provider. Any option that calls the provider needs the persistent ledger.
+Set by the image, not on Render: `CRICKET_DB_PATH=/data/cricket.duckdb`, `AI_STATE_PATH=/state/ai_state.sqlite3`, `PYTHONPATH=/app`. Render sets `PORT` (default 10000); the container binds `0.0.0.0:$PORT`. Defaults kept: rate limits per client per minute 1,200 general, 900 heavy, 60 AI; 32 KB bodies; 6 concurrent heavy requests; `AI_PREPARED_PATH` = the bundled `ai_prepared.json`. DuckDB runs with its defaults on one read-only connection; no tuning was needed at 512 MB.
 
-Sources:
+## 6. Frontend environment (Vercel)
 
-- [Render pricing](https://render.com/pricing)
-- [Render compute plans](https://render.com/docs/compute-plans)
-- [Vercel limits](https://vercel.com/docs/limits)
-- [Vercel fair use](https://vercel.com/docs/limits/fair-use-guidelines)
-- [Fly.io pricing](https://fly.io/docs/about/pricing/)
-- [Railway plans](https://docs.railway.com/pricing/plans)
-- [Cloud Run pricing](https://cloud.google.com/run/pricing)
-- [Hugging Face Spaces](https://huggingface.co/docs/hub/en/spaces-overview)
-- [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing)
-- [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
-- [Gemini billing](https://ai.google.dev/gemini-api/docs/billing)
+| Variable | Value | Purpose | Sensitive |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | the Render service URL | API origin, baked in at build time (a change needs a redeploy) | no (public by design) |
 
-## 4. Secrets
+No other variable; no secret ever goes into a `NEXT_PUBLIC_*` variable. Security headers come from `next.config.ts`.
 
-- **The only secret** is `GEMINI_API_KEY`. Set it in the host's secret settings for the backend only.
-- **Never** put it in:
-  - git;
-  - the frontend or any `NEXT_PUBLIC_*` variable;
-  - Docker build arguments;
-  - logs.
-- **Scan result (M9.1):** the key pattern appears nowhere in tracked files or in any commit in the git history. No rotation is required.
-- **Rotation:**
-  1. Create a new key in Google AI Studio.
-  2. Update the host secret.
-  3. Restart the backend.
-  4. Delete the old key.
+## 7. Public AI mode (cache-only)
 
-## 5. Backend environment
+- `AI_ENABLED=false` and no key: `AIProvider.generation()` returns `disabled` and no route can reach the transport. Verified with the production image: `calls: 0`, budget `attempts_used: 0`.
+- The 12 prepared records are served when a request's identity (task, prompt version, provider, model, dataset build, and the card, fan and interval inside the key) matches, and they pass schema and grounding checks against today's facts. They cover the guided tour on IPL match 1473458: Kohli's arrival, Bumrah's spell, Kohli v Bumrah, the 7-over checkpoint, Kohli's fifty, Mumbai's chase, Rajesh's catch-up 379→453, and both match reports (KI-055).
+- Everything else shows verified deterministic text labelled as such ("AI explanation (reused)" versus "verified facts").
+- Natural-language preference setup shows that it is switched off on the public demo and points to the manual settings, which work in full.
+- Local development keeps dynamic AI: `backend/.env` (git-ignored) still holds the key and `AI_ENABLED=true`; nothing in the deployment reads it (`.dockerignore` excludes `.env`).
+- Emergency rule: never set `GEMINI_API_KEY` on Render or Vercel.
 
-`backend/.env.example` documents every variable. Production values:
+## 8. API protection on Render (KI-043)
 
-| Variable | Value |
-|---|---|
-| `CORS_ORIGINS` | the exact frontend origin |
-| `AI_ENABLED` | `true` |
-| `GEMINI_API_KEY` | the secret |
-| `AI_STATE_PATH` | `/state/ai_state.sqlite3` |
-| `AI_STATE_PERSISTENT` | `true` (`false` on the Free option) |
-| `AI_DAILY_ATTEMPTS` | `300` |
-| `AI_DAILY_TOKENS` | `600000` |
-| `AI_MAX_CONCURRENCY` | `2` |
-| `RATE_LIMIT_ENABLED` | `true` |
-| `TRUSTED_PROXIES` | see section 8 |
+- Enforced by `app/protection.py`: per-client token buckets (429 with `Retry-After`), a 32 KB body limit (413), at most 6 concurrent heavy requests (503 with `Retry-After`), limiter state bounded to 10,000 clients, Pydantic bounds on every field and replay position.
+- **Client identity.** Render's documentation does not describe its proxy addresses or forwarded headers. Until observed, `TRUSTED_PROXIES` stays empty: forwarded headers are never trusted (spoofing has no effect), and every visitor arriving through the same Render proxy address shares one bucket. With a handful of evaluators the general limit (1,200 a minute, burst 120) is far above normal use; a shared 429 is possible only under heavy simultaneous use.
+- **To enable per-visitor limits:** from the §4.6 log lines, if the `peer` is a private address and the real client appears as the right-most `x-forwarded-for` entry, set `TRUSTED_PROXIES` to the smallest range covering the observed peers (for example `10.0.0.0/8`). Then check: a request with a forged `X-Forwarded-For: 203.0.113.9` must still resolve to the real address (the right-most untrusted entry is used). If the chain does not look like that, leave it empty and keep KI-043 open.
 
-`CRICKET_DB_PATH` and `PORT` are set by the image.
+## 9. Dataset artifact
 
-## 6. Frontend environment
-
-- Set `NEXT_PUBLIC_API_URL` to the backend's public HTTPS URL. It is baked in at build time, so changing it needs a rebuild.
-- Vercel settings:
-  - root directory: `frontend`;
-  - framework: Next.js;
-  - build and start commands: the defaults.
-
-## 7. AI budget and Gemini billing safeguards
-
-- **Application ledger** (`shared/ai/store.py`):
-  - Each provider attempt reserves one attempt and an estimated token count before the call. This covers first tries, retries and regenerations.
-  - After the call, the reported usage replaces the estimate.
-  - Cache hits cost nothing.
-- **Reset:** the ledger day is the UTC calendar day and resets at 00:00 UTC.
-- **When the ledger is unreadable or the limit is reached:** no call is made. Users get cached AI text or the verified deterministic text. `/api/ai/status` reports `generation` and today's usage, and shows no secrets.
-- **Measured cost:** one complete pass of both guided tours plus two match reports used 20 attempts and 78,283 tokens. At the `gemini-3.5-flash-lite` rates on Google's pricing page ($0.30 per million input tokens and $2.50 per million output tokens), a full daily budget of 600,000 tokens costs well under $1 a day.
-- **Provider-side safeguards:**
-  - Keep the key on a project at the lowest billing tier. Google applies tier spend caps at the billing account level.
-  - Add a Google Cloud budget alert on the billing account.
-  - Do not raise the tier for this showcase.
-
-## 8. API protection (KI-043)
-
-- **Where:** `app/protection.py`.
-- **What it enforces:**
-  - per-client token buckets, answering 429 with `Retry-After`. Sustained rates per minute: general 1,200, heavy 900, AI 60;
-  - a 32 KB body limit (413);
-  - at most 6 concurrent heavy and AI requests across all clients (503 with `Retry-After`);
-  - limiter state bounded to 10,000 clients.
-- **Field bounds:** positions, ids, list lengths and the 500-character statement are bounded in the Pydantic contracts.
-- **Client identity behind a proxy:** `X-Forwarded-For` is honoured only when the direct peer is in `TRUSTED_PROXIES`.
-  - Without it, every visitor behind the host's load balancer shares one bucket. Limits then act per proxy, not per client.
-  - In M9.2, confirm the host's proxy range from the access log before setting it. A candidate for Render is the private range its proxy connects from.
-  - KI-043 stays open until per-client limiting has been verified on the chosen host.
-
-## 9. Dataset delivery
-
-1. Package: `python -m tools.package_dataset package`. This writes `dist/cricsheet-2026-12-03.s3.zip` (40 MB) and a manifest, and pins `backend/dataset.artifact.json` (SHA-256 `aaf1dc69…`, 171,978,752 bytes, schema 3).
-2. Upload the archive as a private release asset or to object storage. It is not committed: `/dist/` is ignored.
-3. Build the image with `--build-arg DATASET_URL=<url>`, or mount the folder read-only at `/data`.
-4. At start, the container runs `python -m tools.package_dataset verify`. A wrong size or checksum stops it before it serves anything.
-
-Additional rules:
-
-- The database is opened read-only.
-- The archive carries the Cricsheet ODC-By attribution in `NOTICE.txt`.
-- Do not refresh the archives for deployment.
+- Identity (`backend/dataset.artifact.json`): build `cricsheet-2026-12-03.s3`, schema 3, snapshot `cricsheet-2026-12-03`; `cricket.duckdb` 171,978,752 bytes, SHA-256 `aaf1dc6923b9ecc25c642cf2874208c3a7f9de00a08c3de637977e41e9512f4d`; archive `cricsheet-2026-12-03.s3.zip` 40,118,114 bytes, SHA-256 `d290381afe5430acaea5a1856de094c75b9666ef453e53b5789537d89fa28814`; 7,530 matches, 2,512,539 deliveries, 5,699 players.
+- Contents (checked): `cricket.duckdb`, `build_info.json`, `NOTICE.txt` only; no state, secrets or local files.
+- Licence: Cricsheet match data and the People Register are under the Open Data Commons Attribution License 1.0 ([cricsheet.org/licensing](https://cricsheet.org/licensing/), [register](https://cricsheet.org/register/)). Redistribution of derived databases is allowed with attribution and the licence named; `NOTICE.txt` and the data README carry both.
+- Build-time install: `python -m tools.package_dataset install --url $DATASET_URL --dest /data` accepts only `https://`, streams the download, stops above the pinned size, checks the archive SHA-256, extracts only the three expected files by base name, and verifies the database. Any mismatch fails the build.
+- Start: `python -m tools.package_dataset verify` runs again before uvicorn starts; `/api/ready` answers 503 until the database is open.
+- The archives are never refreshed for deployment; repackage only with `python -m tools.package_dataset package` from the same build.
 
 ## 10. Prepared AI narration
 
-- `backend/ai_prepared.json` (24 KB, 12 records) holds genuine provider output for the guided tours:
-  - the Kohli arrival, Bumrah's spell and the Kohli v Bumrah matchup;
-  - the 7-over checkpoint and Kohli's fifty;
-  - Mumbai Indians' chase;
-  - Rajesh's catch-up from 379 to 453;
-  - both match reports.
-- Every record is checked again before use:
-  - identity: task, prompt version, provider, model and dataset build;
-  - schema;
-  - grounding against the live facts.
-- A record that fails any check is never shown.
-- To rebuild it after a prompt or dataset change:
-  1. Run a backend with a fresh `AI_STATE_PATH`.
-  2. Play both tours once.
-  3. Run `python -m tools.prepare_ai export --state <file>`.
+- `backend/ai_prepared.json`: 12 records (9 explanations at `f5.explain.5`, 1 catch-up and 2 match reports at `f6.summary.6`), `gemini-3.5-flash-lite`, dataset `cricsheet-2026-12-03.s3`, all source `ai`, no mock output. Verified in the production image with AI off and no key.
+- Not expanded in M9.2 (owner decision, D-058). No provider calls were made in M9.2.
 
 ## 11. Build and start
 
-| Part | Commands |
+| Part | How |
 |---|---|
-| Backend | `docker build -t creaseiq-api backend`. The container runs `uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers --workers 1` after dataset verification. |
-| Frontend | `npm ci && npm run build && npm start`, or Vercel's defaults |
+| Backend | Render builds `backend/Dockerfile` with `DATASET_URL` as a build argument. Local equivalent: `docker build --build-arg DATASET_URL=<url> -t creaseiq-api backend`. The container runs `uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers --workers 1` as uid 10001 after dataset verification. |
+| Frontend | Vercel default for Next.js (`npm install`, `next build`); locally `npm ci && npm run build && npm start`. |
 
-## 12. Health checks
+Deploys are manual (`autoDeployTrigger: off`) to save pipeline minutes; use Render's Manual Deploy after a push.
 
-- `/api/health` checks that the process is up.
-- `/api/ready` checks that the dataset is open and returns 503 until it is. Use it as the host health check.
+## 12. Cold start and availability in the UI
 
-## 13. Cold start and availability in the UI
+- On a network error or a 502, 503 or 504, every request waits on one shared poll of `/api/ready` (every 3 s, at most 90 s), then retries once.
+- While it waits, the page shows "Starting the demo server. Free hosting sleeps when idle, so the first visit can take about a minute." If the server is not ready in time it says so and offers **Retry** (reload). There is no automatic loop beyond that and no keep-alive service.
+- 429 shows "retry in N s" and is not retried automatically.
 
-- On a network error or a 502, 503 or 504, the frontend waits on one shared readiness poll for up to 90 seconds, then retries once. This covers the free tier's wake-up delay.
-- 429 responses show a "retry in N s" message and are not retried automatically.
-- AI states are worded plainly: enabled, switched off, allowance used up, or paused on this host.
+## 13. Health checks
 
-## 14. Emergency stop for AI
+- `/api/health`: process up. `/api/ready`: dataset open (503 until then); Render's health check path.
 
-1. Set `AI_ENABLED=false`.
-2. Restart the backend.
+## 14. Emergency stop
 
-The provider is no longer called. Cached and prepared text are still served, and all other features keep working. Setting `AI_DAILY_ATTEMPTS=0` has the same effect.
+- Public AI is already off. To take the API down, suspend the Render service; the frontend then shows the startup notice and Retry.
 
 ## 15. Logs and monitoring
 
-- The access log comes from uvicorn.
-- AI failures are logged by kind, with the task and short reasons only. Prompts, outputs and the key are never logged.
-- Watch `/api/ai/status` for `budget`, `generation` and `failure_kinds`.
+- Render's log view shows the uvicorn access log and the start-up verification. AI failures (none expected with AI off) are logged by kind only.
+- `/api/ai/status` shows `generation: disabled`, `calls: 0` and the prepared count (12).
 
 ## 16. Rollback
 
-- Redeploy the previous image or commit.
-- The ledger and runtime cache survive, because the state file stays on the disk.
-- Records from an older prompt version are not reused, because every record is keyed by prompt version.
+- Render: Rollback to the previous deploy in the dashboard. Vercel: Promote the previous deployment. Nothing is stored between deploys.
 
-## 17. Smoke test after deploy
+## 17. Deployed verification (after §4)
 
-1. `/api/ready` returns 200.
-2. `/api/ai/status` shows `generation: enabled` (or `ephemeral_storage` on the Free option) and the prepared count is 12.
-3. The landing page loads and the dataset figures are shown.
-4. Quick highlights run end to end, and the catch-up shows "AI explanation (reused)".
-5. A burst of requests from one client gets a 429 with `Retry-After`.
-6. Run the Playwright suite against the deployment, with the base URL overridden.
+1. `/api/ready` 200; `/api/ai/status` shows `enabled: false`, `configured: false`, `generation: disabled`, store prepared 12, `calls: 0`.
+2. Response headers: `x-content-type-options`, `x-frame-options`, `referrer-policy`; `access-control-allow-origin` only for the Vercel origin.
+3. Quick highlights end to end, with the catch-up and match reports labelled "AI explanation (reused)".
+4. Full walkthrough, custom fan, other formats, evidence, stream, two phones, score app, mobile.
+5. A cold start after 15 idle minutes: time to first page data, then another tour.
+6. Probe: `python <probe> https://<api> https://<frontend>` (the M9.2 probe script; no load test).
+7. Afterwards `/api/ai/status` still shows `calls: 0`.
 
 ## 18. Browser tests
 
-- Run `cd frontend && npx playwright test`. It starts its own backend on port 8100 (AI off, fresh state) and a production build on port 3200. It never touches a running dev setup.
-- It uses the locally installed Chrome.
-- There are 19 tests:
-  - the landing page, custom setup and the statement with a mocked AI response;
-  - recommendations;
-  - the quick tour and the restore after leaving it;
-  - the full 15-step tour with semantic targets;
-  - replay controls, the pinned insight, details and evidence;
-  - two fans, alerts and Silent mode;
-  - the report and no future leak on rewind;
-  - Behind the intelligence;
-  - four availability states;
-  - four viewport sizes;
-  - accessibility basics.
+- `cd frontend && npx playwright test` starts its own backend on port 8100 (AI off, fresh state) and a production build on port 3200 (`.next-e2e`). 20 tests: landing, custom setup (mocked AI and public AI-off wording), recommendations, quick and full tours, replay, evidence, two fans and Silent mode, report and rewind, Behind the intelligence, four availability states including the startup notice, four viewports, accessibility basics.
 
-## 19. Persistence and backups
+## 19. Scaling limits
 
-- The state file only holds the budget ledger and the cache, so losing it costs regeneration, not data.
-- Back it up only if the budget history matters.
+- One free instance by design. More traffic would need a paid instance; that requires a new decision (zero-cost requirement, D-058).
 
-## 20. Scaling limits
-
-- This is a single instance only.
-- More traffic means a larger instance, not more instances.
-- Running several instances would need a shared ledger and limiter (for example a small database), which is out of scope.
-
-## 21. Not done in M9.1
-
-- No deployment, provisioning, DNS, billing changes, or purchase.
-- No authentication (out of scope for the showcase).
-- The trusted-proxy range and the Render build-argument behaviour are to be confirmed on the chosen host in M9.2.
-
-## 22. Security checklist (M9.1 status)
+## 20. Security checklist (M9.2)
 
 | Item | Status |
 |---|---|
-| Gemini key only in the backend environment (git-ignored `backend/.env` locally, host secret in production); never in `NEXT_PUBLIC_*`, logs, API responses or the image | Verified: `/api/ai/status` returns no key; `.dockerignore` excludes `.env`; key pattern absent from the tree and the full git history, so no rotation is needed |
+| No provider key on Render or Vercel; public generation off | Configured (`render.yaml`, §5); verified in the production image: no key in the environment, `calls: 0` |
+| No secret in the image or the frontend bundle | `.dockerignore` excludes `.env`; image scanned for the key pattern: none; frontend has only `NEXT_PUBLIC_API_URL` |
 | No secrets, databases, AI state or recordings tracked | Verified with `git ls-files` and `git check-ignore -v` |
-| CORS limited to configured origins (`CORS_ORIGINS`), no wildcard with credentials | Configured; set the exact Vercel origin in M9.2 |
-| Rate limits, body cap and expensive-route concurrency (KI-043) | Implemented and tested; per-client limits depend on `TRUSTED_PROXIES` being set to the host proxy range (unverified, M9.2) |
-| Input bounds (ids, positions, list and text lengths) | Pydantic contracts and route parameters; 422 on violation (tested) |
-| AI spend bounded application-wide, fail-safe when the ledger fails | Implemented and tested; Gemini project-level quota or budget alert to be set by the owner in M9.2 |
-| Database read-only at runtime; dataset checksum verified at start | Verified |
-| Container runs as a non-root user (uid 10001), single worker, no proxy headers trusted by uvicorn | Configured in `backend/Dockerfile` |
-| Error responses do not leak stack traces or secrets; provider failures logged by kind only | Verified by review of the provider logging |
-| No authentication, accounts or personal data collected | By design (showcase scope) |
-| Not covered | Security headers and CSP for the frontend, dependency audit in CI, WAF or DDoS protection beyond the host's defaults |
+| CORS limited to the production origin | `CORS_ORIGINS`, GET and POST only, no credentials |
+| Security headers | API: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`. Frontend: `nosniff`, `DENY`, `strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`. No CSP: Next.js inline bootstrap scripts need per-request nonces, which a static prerendered site cannot carry; a CSP without them would break the page (accepted residual) |
+| Dataset read-only, checksum-verified at build and start | Verified (read-only mount and `/data` owned by root in the image; DuckDB opened read-only) |
+| Non-root container, one worker, proxy headers not trusted by uvicorn | Verified (`uid=10001(app)`) |
+| No stack traces or future replay information in responses | Error handlers return short messages; the API never exposes the final position or later deliveries |
+| Dependency audit | `npm audit`: 0 vulnerabilities; `pip-audit` on the exported runtime requirements: no known vulnerabilities |
+| Not covered | WAF or DDoS protection beyond Render's and Vercel's defaults; per-visitor rate limits until §8 is done |

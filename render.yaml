@@ -1,42 +1,32 @@
-# CreaseIQ API on Render (M9.1 deployment configuration; NOT deployed, nothing provisioned).
-# Recommended option: one paid Starter instance (512 MB, always on) with a 1 GB disk for the AI budget ledger and
-# runtime cache. The frontend is deployed separately (Vercel, root directory "frontend").
-# Free option: change plan to "free" and delete the disk block; AI_STATE_PERSISTENT must then be "false", which
-# serves the prepared narration and verified fallbacks but makes no new provider calls (see docs/deployment_runbook.md).
+# CreaseIQ API on Render (M9.2, P-013: completely free deployment).
+# Plan "free" is set explicitly: omitting it makes Render create a paid instance. Free web services have 0.1 CPU and
+# 512 MB, spin down after 15 minutes without traffic, have an ephemeral filesystem and cannot use disks, so no disk
+# is declared. Public dynamic AI is off and no provider key is set: the bundled prepared narration
+# (backend/ai_prepared.json) and the verified deterministic text are served. See docs/deployment_runbook.md.
 services:
   - type: web
     name: creaseiq-api
     runtime: docker
+    plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    plan: starter
-    numInstances: 1                      # the budget ledger and rate limiter are single-instance by design
+    numInstances: 1                      # rate limiter and AI state live in one process by design (KI-053)
     healthCheckPath: /api/ready
-    autoDeploy: false
-    disk:
-      name: ai-state
-      mountPath: /state
-      sizeGB: 1
+    autoDeployTrigger: "off"              # deploy manually; each build uses free pipeline minutes
     envVars:
-      - key: GEMINI_API_KEY
-        sync: false                      # set in the dashboard; never in git or in the frontend
+      - key: DATASET_URL                 # also a Docker build argument: the dataset is installed during the build
+        sync: false                      # the version-specific GitHub Release asset URL (set in the dashboard)
       - key: CORS_ORIGINS
-        sync: false                      # the exact frontend origin, e.g. https://<project>.vercel.app
+        sync: false                      # the exact production frontend origin, e.g. https://<project>.vercel.app
       - key: AI_ENABLED
-        value: "true"
-      - key: AI_STATE_PATH
-        value: /state/ai_state.sqlite3
+        value: "false"                   # no new provider calls; prepared genuine text is still served
+      - key: AI_PROVIDER
+        value: gemini                    # identity of the prepared records (provider and model must match them)
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
       - key: AI_STATE_PERSISTENT
-        value: "true"
-      - key: AI_DAILY_ATTEMPTS
-        value: "300"
-      - key: AI_DAILY_TOKENS
-        value: "600000"
-      - key: AI_MAX_CONCURRENCY
-        value: "2"
+        value: "false"                   # the filesystem is ephemeral: the ledger is not durable, generation stays off
       - key: RATE_LIMIT_ENABLED
         value: "true"
       - key: TRUSTED_PROXIES
-        sync: false                      # Render's proxy range, confirmed in M9.2 before relying on per-client limits
-      - key: DATASET_URL
-        sync: false                      # build arg: URL of cricsheet-2026-12-03.s3.zip (checksum-verified at start)
+        value: ""                        # empty: forwarded headers are never trusted (see runbook, KI-043)

@@ -14,6 +14,8 @@ test("landing explains the demo and shows live dataset figures and the preset fa
 });
 
 test("create a custom fan and get settings from a statement (mocked AI response)", async ({ page }) => {
+  await page.route("**/api/ai/status", (route) => route.fulfill(reply(200, { enabled: true, provider: "gemini",
+    model: "gemini-3.5-flash-lite", configured: true, mock: true, generation: "enabled" })));
   await page.route("**/api/personas/interpret", (route) => route.fulfill(reply(200, {
     status: "ok", source: "mock", proposal: { persona_id: "custom", label: "Custom", players: ["462411b3"], teams: ["mumbai-indians"],
       watchlist: [], interests: ["bowling"], depth: "simple", alerts: "minimal", event_alerts: {} },
@@ -28,6 +30,15 @@ test("create a custom fan and get settings from a statement (mocked AI response)
   await page.getByRole("button", { name: "Suggest settings" }).click();
   await expect(page.getByText("Follow JJ Bumrah")).toBeVisible();
   await expect(page.getByText("Mock AI (test only)")).toBeVisible();          // mocked text is never labelled genuine
+});
+
+test("with public AI off, setup from own words says so and manual settings stay available", async ({ page }) => {
+  await page.goto("/");
+  await loaded(page);
+  await page.getByRole("button", { name: "Create your own", exact: true }).first().click();
+  await expect(page.getByText(/switched off on this public demo/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Suggest settings" })).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: /Search players/i }).first()).toBeVisible();
 });
 
 test("match recommendations for a fan", async ({ page }) => {

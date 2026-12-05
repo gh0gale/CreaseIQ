@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Play, UserPlus } from "lucide-react";
 import { aiStatusText, api, type AIStatus, type DatasetInfo, type PresetPersona } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
-import { ErrorNote, Sheet, Wordmark } from "@/shared/ui";
+import { ErrorNote, ServerStarting, Sheet, Wordmark } from "@/shared/ui";
 import { usePersonas } from "@/features/f1_tracking/personas";
 import CustomFanSetup from "@/features/f1_tracking/onboarding";
 import Behind from "./behind";
@@ -148,6 +148,7 @@ export default function Landing() {
   const demo = (tour: "full" | "quick") => { startGuide(tour); setTimeout(() => scrollTo("simulation"), 60); };
   return (
     <div className="min-h-dvh">
+      <ServerStarting />
       <nav className="sticky top-0 z-40 border-b border-white/5 bg-bg/85 backdrop-blur-md" aria-label="Page">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4">
           <a href="#fans" aria-label={`${BRAND.name} home`}><Wordmark /></a>
