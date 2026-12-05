@@ -232,7 +232,7 @@ flowchart LR
 
 Key decisions:
 - **Expensive work runs once per match event.** Historical queries and candidates run once per event, and each fan only re-ranks the shared candidates.
-- **Explanations are shared.** They are cached per candidate, depth and prompt version, and generated only for primary insights and catch-ups.
+- **Explanations are shared only when compatible.** They are cached by candidate, evidence ids and versions, the match context they describe, any fan-specific context that changes the wording (such as which followed player it is framed around), explanation depth, prompt version and model. A cached text is reused only after the same compatibility check as today. Generation is limited to primary insights and catch-ups.
 - **Real-time delivery:**
   - SSE for an open app;
   - FCM, APNs and Web Push in the background;
@@ -343,11 +343,9 @@ cd frontend && npx playwright test     # 22 tests; starts its own API (port 8100
 - Playback: 0.50, 1.00, 2.00 and 4.90 events per second at 0.5×, 1×, 2× and 5×.
 - Two-fan guided stop: completed in 9.8 s.
 - Step-away and catch-up stop: completed in 17.4 s.
-- Browser suite run against production: 16 of 20 passed unchanged, including the full 15-stop walkthrough. The other 4 differ by design:
-  - production shows prepared AI where the test expects "AI off";
-  - clicks faster than the network round trip are coalesced (KI-056, KI-057).
-
-  All 4 passed with human-paced clicks.
+- Browser suite run against production: 16 of 20 passed unchanged, including the full 15-stop walkthrough. The other 4:
+  - **1 expected AI-label difference.** The test expects the local "AI off" label. Production correctly shows the prepared text labelled "AI explanation (reused)".
+  - **3 network-dependent interaction differences.** The tests click faster than the round trip to the deployed API (about 250 ms), so clicks are coalesced (KI-056, KI-057). All 3 passed with clicks spaced 0.9 s apart.
 - AI provider calls on the public deployment: zero.
 
 ## Honest limitations

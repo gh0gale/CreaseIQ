@@ -400,7 +400,14 @@ Rapid sequences, such as two wickets in an over, collapse into one grouped alert
 
 - Keep the existing separation of computation, evidence retrieval, relevance and wording. The provider stays behind today's abstraction: Gemini, or another provider with structured output.
 - **Generate only when it adds value:** for a fan's primary insight, a catch-up or a summary. Supporting cards keep deterministic text unless a fan asks for an explanation (today's behaviour).
-- **Share explanations.** Key the cache by candidate, evidence ids, depth, prompt version and model, so one explanation serves every fan with the same depth. Do not call the provider for each delivery to each fan.
+- **Share explanations only where compatible.** Key the cache by:
+  - the candidate and its revision;
+  - the evidence ids and their dataset, metric and policy versions;
+  - the match context the text describes (position or state revision, so stale facts are never shown as current);
+  - any materially relevant fan-specific context, such as which followed player or team it is framed around;
+  - explanation depth, prompt version and model.
+
+  Fans with the same key share one explanation. Before reuse, re-run today's compatibility and grounding checks. Do not call the provider for each delivery to each fan.
 - **Controls.** In-flight deduplication, concurrency limits, per-user and application-wide budgets, provider quotas, prompt versioning, grounding validation (numbers, names, ids, banned speculation, no future facts) and a deterministic fallback.
 - **Monitoring.** Track latency, cost per useful explanation, fallback rate and grounding failures by kind.
 - **Attention-aware.** The prototype keeps a top insight in place until the fan chooses the newer one. This already limits regeneration, and it should carry forward.

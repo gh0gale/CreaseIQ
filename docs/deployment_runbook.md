@@ -212,6 +212,7 @@ Facts behind it (official pages read 2026-12-05):
 - Metadata uses `metadataBase` https://creaseiq-live.vercel.app: `og:image` and `twitter:image` resolve to https://creaseiq-live.vercel.app/og.png (1200x630, PNG), `twitter:card` is `summary_large_image`, the home page has a canonical link.
 - Deploy: a frontend change only (Vercel redeploys on push to `main`). No Render redeploy.
 - Check after deploy: `curl -sI https://creaseiq-live.vercel.app/og.png` (200, `image/png`), the same for `/favicon.ico`, `/icon.svg`, `/apple-icon.png`; `curl -s https://creaseiq-live.vercel.app/ | grep -E 'og:|twitter:|canonical'` (production origin only, no localhost).
+- Verified on the deployed site at commit `9bb7b7c` (2026-12-05): all four assets 200 with the right type (`og.png` 1200x630), metadata and canonical on the production origin only, no localhost. Third-party preview caches not checked.
 - Platforms cache previews. To refresh or test: the Facebook Sharing Debugger ("Scrape Again"), the LinkedIn Post Inspector, and for WhatsApp or Slack a URL variant such as `https://creaseiq-live.vercel.app/?v=2`. Previews already shown in old messages do not change.
 
 ## 16. Rollback
@@ -237,8 +238,9 @@ Results on the deployed site (Playwright in Chrome and direct API calls, 2026-12
   8-over checkpoint; Aarav alerted at 45 and 50, Rajesh not); absence 379→453 in 17.4 s with the 33-ball catch-up
   (84/3 → 159/4) and its reused AI narration; visitor speed restored; `calls: 0`; no failed requests or console errors.
 - The browser suite run against the deployed site: 16 of 20 passed as written, including the full 15-stop walkthrough;
-  the other 4 differ by design (prepared AI is served in production, and clicks faster than the 250 ms round trip
-  collapse, KI-056, KI-057) and passed with human-paced clicks. Custom fan by manual search, recommendations, the IPL,
+  of the other 4, one is the expected AI-label difference (production serves prepared AI, labelled "AI explanation
+  (reused)", where the test expects the local AI-off label), and three are network-dependent interaction differences
+  (clicks faster than the 250 ms round trip coalesce, KI-056, KI-057) that passed with clicks 0.9 s apart. Custom fan by manual search, recommendations, the IPL,
   T20I and ODI scenarios, evidence with source matches (all before the replay match), mobile 390×844: passed.
 - Commit `68f89b2` (D-062): GET and HEAD `/` 307 with `location: https://creaseiq-live.vercel.app/`; GET and HEAD
   `/api/health` 200; `/api/ready` 200 ready with `cricsheet-2026-12-03.s3`; the app origin gets

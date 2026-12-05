@@ -301,3 +301,11 @@ Production (Render Free + Vercel Hobby), Playwright in Chrome and direct API cal
 - Dataset counts from `cricket.duckdb` (build `cricsheet-2026-12-03.s3`): 7,530 matches (IPL 1,243, T20I 3,660, ODI 2,627), replay-eligible 6,529 (1,177 / 3,253 / 2,099), 2,512,539 deliveries, 5,699 players. `backend/ai_prepared.json`: 12 records. `npx playwright test --list`: 22 tests in 5 files.
 - Not run (backend unchanged; no interaction changed): pytest (last 106 passed at M9.2 closure), Playwright suite, Gemini calls (none made).
 - Hygiene: `backend/.env`, `data/`, `review/`, `*.sqlite3`, `/docs/*.mp4` ignored; no `.env`, `.duckdb`, `.sqlite3`, `.mp4` or `.parquet` tracked; `backend/ai_prepared.json` tracked by design. Repository https://github.com/gh0gale/Dream11 answers 404 without authentication (private).
+
+## 2026-12-05 — M9.3 deployed verification (commit `9bb7b7c`)
+
+- `curl` https://creaseiq-live.vercel.app: `/` 200; `/favicon.ico` 200 `image/vnd.microsoft.icon` 3,370 B, byte-identical to `frontend/src/app/favicon.ico` (the default is gone); `/icon.svg` 200 `image/svg+xml` 531 B; `/apple-icon.png` 200 `image/png` 6,190 B; `/og.png` 200 `image/png` 150,386 B, header 1200x630.
+- HTML: title "CreaseIQ — Your match, understood."; canonical https://creaseiq-live.vercel.app; og:title, description, url, site_name, type website, image https://creaseiq-live.vercel.app/og.png with 1200x630 and alt; twitter:card summary_large_image with title, description, image, alt and size; icon, svg icon and apple-touch-icon links; 0 occurrences of `localhost`. Assets and metadata come from Vercel's static output, independent of the Render API.
+- Browser (Chrome, 1440x900): navigation symbol visible (new drawing, ball dot present); Quick highlights opens stop 1/6 (Aarav); 0 console errors, 0 non-2xx responses. Screenshots `review/m9-3/prod-landing.png`, `review/m9-3/prod-tour.png`.
+- API: `/api/ready` ready, `cricsheet-2026-12-03.s3`; `/api/ai/status` enabled false, configured false, generation disabled, prepared 12, calls 0, attempts_used 0. Hosting unchanged (`render.yaml` plan free; no backend change since `68f89b2`).
+- Not checked: third-party preview caches (WhatsApp, LinkedIn, X). Not run: full QA, pytest, Playwright suite (no functional change).

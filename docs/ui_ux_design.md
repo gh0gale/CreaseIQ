@@ -4,7 +4,7 @@ Status: direction approved on 3 December 2026 (D-038). Implemented in the combin
 
 ## Visual direction
 
-- **Brand symbol (M9.3, D-064):** "Ci": a C arc (the crease) in the accent orange-to-red, a white stem (the crease line, the "i") and a red ball as its dot, on the near-black page colour. Source `frontend/src/app/icon.svg`; the Wordmark (`shared/ui.tsx`) uses the same drawing without the tile. Favicon, touch icon and the 1200x630 link preview (`public/og.png`: "Same match. Different fans. Different needs.", two phones with the real two-fan insights) derive from it. Functional icons (bell, settings, playback, evidence) are unchanged.
+- **Brand symbol (M9.3, D-064):** "Ci": a C arc (the crease) in the accent orange-to-red, a white stem (the crease line, the "i") and a red ball as its dot, on the near-black page colour. Source `frontend/src/app/icon.svg`; the Wordmark (`shared/ui.tsx`) uses the same drawing without the tile. Favicon, touch icon and the 1200x630 link preview (`public/og.png`, final editorial version: the wordmark, "Personalised cricket intelligence", the three-line headline with the gradient on "Different needs.", "Your match, understood.", a subtle crease line over "Track · Understand · Analyse", and the landing page's outlined "Every fan counts" and diagonal texture) derive from it. Functional icons (bell, settings, playback, evidence) are unchanged.
 
 - **Style:** a modern, minimal sports-analytics interface.
 - **Colour (M7–M8-R):** a warm off-white page, white content surfaces and charcoal type, with one restrained vermilion accent for action and selection, a dark surface for the live score, and semantic colours for wickets, boundaries, cautions and information. (Originally dark navy and green.)

@@ -9,7 +9,7 @@ const display = Barlow_Condensed({ variable: "--font-display-face", subsets: ["l
 // Static metadata and assets only (M9.3): link previews must work without JavaScript, the API or Gemini. Icons come
 // from the file conventions in this folder (favicon.ico, icon.svg, apple-icon.png); the preview image is public/og.png.
 const TITLE = `${BRAND.name} — ${BRAND.tagline}`;
-const PREVIEW = { url: "/og.png", width: 1200, height: 630, alt: `${BRAND.name}: same match, different fans, different needs. Two phones following one match show different insights.` };
+const PREVIEW = { url: "/og.png", width: 1200, height: 630, alt: `${BRAND.name}: same match, different fans, different needs. Personalised cricket intelligence: track, understand, analyse.` };
 
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.url),
