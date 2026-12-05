@@ -176,9 +176,19 @@ function FanHeader({ personaId, slot, compact = false }: { personaId: string; sl
   const p = usePersonas((s) => s.personas[personaId]);
   const names = usePersonas((s) => s.names);
   if (!p) return null;
+  // Above a two-phone view: one short block (name, fan switch, what they follow), so the phones get the height.
+  if (compact) return (
+    <div className="flex min-w-0 items-start gap-2.5">
+      <FanAvatar id={personaId} label={p.label} size="md" />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2"><span className="text-base font-bold leading-tight">{p.label}</span><FanPicker slot={slot} /></div>
+        <p className="text-[11px] leading-snug text-muted first-letter:uppercase">{fanSummary(p, names)}</p>
+      </div>
+    </div>
+  );
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <FanAvatar id={personaId} label={p.label} size={compact ? "md" : "lg"} />
+      <FanAvatar id={personaId} label={p.label} size="lg" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="leading-tight"><span className="text-base font-bold">{p.label}</span> <span className={compact ? "block text-xs text-muted" : "text-[13px] text-muted"}>{FAN_STORY[personaId]?.who ?? "Your own fan"}</span></p>
         {!compact && <p className="text-xs leading-snug text-muted first-letter:uppercase">{fanSummary(p, names)}</p>}
@@ -251,7 +261,7 @@ function ScoreApp() {
   return (
     <ScreenContext.Provider value>
       <section className="flex h-full flex-col bg-bg" aria-label="Conventional score app">
-        <header className="border-b border-line bg-panel px-3 py-2.5 text-sm font-bold">Live scores</header>
+        <header className="border-b border-line bg-panel px-3 py-2.5 text-sm font-bold">Scores</header>
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">{cur ? <ConventionalScoreboard s={cur} /> : <p className="text-xs text-muted">Loading…</p>}</div>
       </section>
     </ScreenContext.Provider>
@@ -324,7 +334,7 @@ function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" | 
         <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-6 max-sm:-mx-4 md:grid-cols-2 xl:gap-10">
           {[0, 1].map((i) => (
             <div key={i} className={"flex w-full flex-col items-center gap-2.5" + (shown === i ? "" : " max-md:hidden")}>
-              <div className="flex min-h-[4.5rem] w-full max-w-[400px] items-start justify-between gap-2 max-sm:px-4">
+              <div className="flex min-h-[3.5rem] w-full max-w-[400px] items-start justify-between gap-2 max-sm:px-4">
                 {mode === "traditional" && i === 0
                   ? <div><p className="text-base font-bold">A conventional score app</p><p className="text-xs text-muted">Score, ball by ball, scorecard. Same moment, same data.</p></div>
                   : <><FanHeader personaId={fanOf(i)} slot={i === 0 || mode === "traditional" ? "active" : "compare"} compact />

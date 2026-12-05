@@ -166,8 +166,11 @@ body {
    ratio 9:19.5. --ph is the screen height; 0.4615 = 9 / 19.5; 22 px = both bezels. Below 640 px: no frame. */
 @media (min-width: 640px) {
   .phone-lg { --ph: clamp(540px, calc(100dvh - 12.5rem - 22px), 860px); }
-  .phone-md { --ph: clamp(480px, calc(100dvh - 19rem - 22px), 800px); }
-  .phone-lg, .phone-md { width: calc(var(--ph) * 0.4615 + 22px); max-width: 100%; }
+  /* Two phones: 15.5 rem above them (navigation, section header, fan line) plus a small margin below. On short laptop
+     screens the phone gets shorter but never narrower than 252 px, so its text keeps its size and the app scrolls inside. */
+  .phone-md { --ph: clamp(380px, calc(100dvh - 15.5rem - 30px), 800px); }
+  .phone-lg { width: calc(var(--ph) * 0.4615 + 22px); max-width: 100%; }
+  .phone-md { width: max(calc(var(--ph) * 0.4615 + 22px), 252px); max-width: 100%; }
   .phone-lg .phone-screen, .phone-md .phone-screen { height: var(--ph); min-height: 0; }
 }
 

@@ -210,3 +210,32 @@ Append one entry per meaningful task. Newest last.
 - **Scope:** approved polish prompt (product owner and ChatGPT); no redesign, no backend change.
 - **Changes:** `showcase/guide.tsx` (QUICK highlights from existing checkpoints, `stopsOf`/`currentStop`, start panel with Quick highlights / Full walkthrough, collapsed step list, shorter step header), `showcase/store.ts` (`tour`), `showcase/simulation.tsx` (`currentStop`, Live replay / Simulated stream wording, untruncated labels, flexible two-phone header), `showcase/landing.tsx` (Highlights buttons, Match replay nav, Create your own button), `showcase/phone.tsx` (`.phone-compact` in two-phone views), `showcase/stream.tsx` (cardSummary overlay, replay wording, illustrative-field label), `features/f5_feed/for-you.tsx` (`cardSummary`, `plainLine`, deduplicated figures, sample line, `row-*` anchors), `features/f3_match/match-overview.tsx` (team name on its own line, compact mode), `features/f6_summaries/summaries.tsx` (overs-based catch-up, `ChaseChange`).
 - **Status:** implemented; pending review. Not committed.
+
+- Follow-up (2026-12-05): the landing page now says what the page is and that the engine is real. A new "About this demo" strip under the hero (`showcase/landing.tsx`, `AboutDemo`) states that this is a working prototype shown as an interactive demo, not a released app, and that only the match clock is simulated. It gives three "How to use it" steps and a "Real system, running now" panel with live figures from `/api/dataset` and `/api/ai/status` (matches, balls, players, competitions and years, AI model). The hero badge now reads "Working prototype · Interactive demo". "How it works" became "How it works: what is real", with a fourth card ("Fans are inputs, not scripts") and a button that opens Behind the intelligence. The guided-tour start text names the tour as a tour of the working prototype.
+- Follow-up (2026-12-05), two redesigns:
+  - **About this demo** (`showcase/landing.tsx`): now a full-width band in the page's sports style. It has a display headline ("Real engine. Replayed match."), big live figures and three clickable step tiles. Step 2 is the highlights button, so there is no separate button.
+  - **Behind the intelligence** (`showcase/behind.tsx`): rebuilt as six clickable steps for the current ball (Data, This ball, History, Insights, For the fan, AI). Each step has one plain heading and sentence, plus a small live visual. The six visuals are counts; known versus hidden; the top four evidence questions with sample sizes; insight headlines; the five ranking factors as bars with plain names; and the AI explanation with its source. A bar above the steps moves the ball back or forward and switches the fan. The previous ranking table, candidate list and evidence explorer are unchanged, under a collapsed "Technical detail".
+- Follow-up (2026-12-05):
+  - About step 2 now reads "Watch the match replay · Then start the 90-second highlights".
+  - Step 2 scrolls to the replay section in the Simulated stream view. It does not start a tour, so the tour starts from the panel beside the stream.
+  - The CPU icons are gone from the pipeline buttons. "Open/Hide the pipeline" now has a rotating chevron; "See the pipeline for the current ball" has a trailing chevron.
+
+## 2026-12-05 — Final guided-experience and presentation corrections before M9 (D-055)
+
+- **Scope:** approved A–E corrections after the walkthrough recording; frontend only; no backend, ranking, policy, persona or provider change.
+- **A, guided highlights:**
+  - `showcase/phone.tsx` TourSpot: `name#ref` selectors; readiness via `data-feed-position`; 2.5 s fallback delay; scrolls only when the target's top is out of sight.
+  - `showcase/guide.tsx`: Kohli-arrival stop plays 0→3; Insight, Matchup and Milestone stops use semantic targets.
+  - `features/f2_events/notifications.tsx`: `data-ref` on the banner; a banner ringed by the step is held.
+  - `features/f5_feed/for-you.tsx`: `data-ref` on the top card and rows, plus `data-feed-position`.
+- **B, two fans:** `showNewInsight` (for-you) promotes the newer top insight exactly as the Show button does. `PlayTo` calls it once the fan's feed reaches the stop's end position, then rings both top insights.
+- **C, Behind the intelligence:** the Behind stop moves to 40; the tour resets histories on that stop.
+  - `showcase/behind.tsx`: copy depends on match state; History ranks evidence by the fan's cards and shows qualifications; opens on History during a tour.
+- **D, catch-up:** `features/f6_summaries/summaries.tsx` has the new compact hierarchy, the chase in balls left, one AI takeaway, and players while away above simple detail. Full catch-up is unchanged.
+- **E, visual and wording:**
+  - Replay wording in `features/f3_match/match-overview.tsx`, `shared/ui.tsx` Kind and `showcase/simulation.tsx`.
+  - Compact fan line above two phones.
+  - Responsive `.phone-md` height in `app/globals.css`.
+  - The development indicator is absent in the production build; no change was needed.
+  - Familiar player names deferred (KI-050).
+- **Status:** implemented; pending review. Not committed.

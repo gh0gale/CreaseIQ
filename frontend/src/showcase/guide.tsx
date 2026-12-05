@@ -6,12 +6,16 @@
 // anything beyond it. Stops with `play` start the replay themselves and pause at the end position, so alerts come from
 // the actual events as the replay passes them (a direct jump deliberately raises no alerts for the skipped interval).
 // The evaluator keeps full control throughout: pause, step, switch tabs or leave the tour at any time.
-// Positions come from the recorded events of IPL 1473458 (RCB v MI): Kohli's arrival at event 2, his 45 at 103 and
-// 50 at 107, Mumbai's chase from 379, the result at 511.
+// Positions come from the recorded events of IPL 1473458 (RCB v MI): Kohli walks out to open at event 2 (Salt is out at
+// event 5), Bumrah's first over from 40 (Kohli v Bumrah), Kohli's 45 at 103 and 50 at 107, Mumbai's chase from 379,
+// the result at 511.
+// Spotlight targets are semantic: "name#ref" rings the element with data-tour="name" whose data-ref contains ref (a
+// notification id, candidate id or player id), so a step never rings whichever card happens to sit in that place.
 
 import { ArrowLeft, ArrowRight, LogOut, Moon, Play, RotateCcw, Sun } from "lucide-react";
 import { useEffect } from "react";
 import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
+import { showNewInsight } from "@/features/f5_feed/for-you";
 import { type Mode, type Tour, useWorkspace } from "./store";
 
 const GUIDE_MATCH = "1473458";
@@ -25,6 +29,9 @@ type Checkpoint = {
   part: number; chapter: string; title: string; purpose: string; look: string; position: number; mode: Mode; active: string; compare?: string;
   spot?: string; tab?: "home" | "matches" | "following" | "profile";
   play?: { to: number; label: string; done: string }; absence?: { from: number; to: number }; behind?: boolean;
+  /** When the play-to target is reached: press the fan's own "New insight" control (the normal interaction) if the
+   * feed offers a newer top insight, then ring this target. */
+  reveal?: { spot: string };
 };
 
 /** The walkthrough is one story told in four parts: one fan's match, why it differs from a score app, a second fan with
@@ -32,28 +39,32 @@ type Checkpoint = {
 export const PARTS = ["", "Following a match", "Why it is different", "Different fans", "Full time"];
 const VIEW: Record<Mode, string> = { single: "one phone", compare: "two phones", traditional: "score app vs CreaseIQ", stream: "simulated stream" };
 const ALERT = "banner|bell";
+// Kohli (Cricsheet ba607b88) and Bumrah (462411b3), Aarav's two follows.
+const KOHLI = "ba607b88", BUMRAH = "462411b3";
+const KOHLI_ARRIVES = `banner#batter_arrival:${KOHLI}|bell`;
+const MATCHUP = `row-matchup#${KOHLI}`;
 
 export const CHECKPOINTS: Checkpoint[] = [
   { part: 1, chapter: "On the stream", title: "A simulated live stream", position: 0, mode: "stream", active: "aarav",
     purpose: "In a streaming app, CreaseIQ's alerts and top insight would sit over the video. Here it runs on a match replay for Aarav, who follows Kohli and Bumrah.",
     look: "Score bar, alert and insight are real at this ball; the ground is an illustration. Next: the same app on Aarav's phone." },
-  { part: 1, chapter: "Live score", title: "Meet Aarav", position: 0, mode: "single", active: "aarav", spot: "score",
+  { part: 1, chapter: "Meet Aarav", title: "Meet Aarav", position: 0, mode: "single", active: "aarav", spot: "score",
     purpose: "The same intelligence on Aarav's phone. He follows Kohli and Bumrah and likes detail; we follow one recorded IPL match, RCB v MI. The score card always sits at the top.",
     look: "Tap Match details on the card for run rates, partnership and runs per over." },
-  { part: 1, chapter: "Alerts", title: "Alerts as they happen", position: 0, mode: "single", active: "aarav", spot: ALERT,
-    play: { to: 6, label: "Play the first balls", done: "Done. Tap the alert, or the bell, to see why it was sent." },
-    purpose: "The match starts. Kohli walks out to bat, and because Aarav follows him, an alert drops in at the top of his phone.",
+  { part: 1, chapter: "Alerts", title: "Alerts as they happen", position: 0, mode: "single", active: "aarav", spot: KOHLI_ARRIVES,
+    play: { to: 3, label: "Play the first ball", done: "Done. Tap the alert, or the bell, to see why it was sent." },
+    purpose: "The match starts. Kohli walks out to open the batting, and because Aarav follows him, an alert drops in at the top of his phone.",
     look: "Tap the alert, or the bell, to see each alert and why it was sent." },
-  { part: 1, chapter: "Insight", title: "One insight that stays put", position: 40, mode: "single", active: "aarav", spot: "insight",
+  { part: 1, chapter: "Insight", title: "One insight that stays put", position: 40, mode: "single", active: "aarav", spot: `insight#${BUMRAH}|insight`,
     purpose: "A few overs later Bumrah, the other player Aarav follows, comes on to bowl. Below the score, Aarav gets one insight: what is happening now, the history behind it and what it means for him.",
     look: "Step a few balls with the controls: the score updates every ball, the top insight does not jump around." },
   { part: 1, chapter: "Evidence", title: "Every figure, with its evidence", position: 40, mode: "single", active: "aarav", spot: "details",
     purpose: "Nothing is shown without its source. The same insight opens into every figure, the reasons it was chosen for Aarav and the matches behind it.",
     look: "Tap Details: see the sample size, the comparison used and the source matches." },
-  { part: 1, chapter: "More for you", title: "More for you", position: 40, mode: "single", active: "aarav", spot: "more",
-    purpose: "Under the top insight: shorter insights ranked for Aarav, then the recent moments of the match.",
-    look: "Open any row for its full detail." },
-  { part: 1, chapter: "Milestone", title: "An alert that matters", position: 100, mode: "single", active: "aarav", spot: ALERT,
+  { part: 1, chapter: "More for you", title: "More for you", position: 40, mode: "single", active: "aarav", spot: `${MATCHUP}|more`,
+    purpose: "Under the top insight: shorter insights ranked for Aarav. The first is Kohli against Bumrah, their record from past IPL matches.",
+    look: "Open the Kohli v Bumrah row for every figure and the source matches." },
+  { part: 1, chapter: "Milestone", title: "An alert that matters", position: 100, mode: "single", active: "aarav", spot: "banner#batting_milestone|banner|bell",
     play: { to: 108, label: "Play to Kohli's fifty", done: "Done. Two alerts arrived: Kohli on 45, then his fifty." },
     purpose: "Back to Kohli, now on 44. Aarav chose detailed alerts, so his milestones interrupt him.",
     look: "Watch two alerts arrive, at 45 and at 50. A newer insight is offered as New insight, never forced." },
@@ -66,9 +77,10 @@ export const CHECKPOINTS: Checkpoint[] = [
     look: "Compare the two phones: score and balls on the left; Aarav's alert, insight and evidence on the right." },
 
   { part: 3, chapter: "Two fans", title: "Same match, different fans", position: 100, mode: "compare", active: "aarav", compare: "rajesh",
-    play: { to: 108, label: "Play to Kohli's fifty", done: "Done. Aarav was alerted; Rajesh's phone stayed quiet." },
+    play: { to: 108, label: "Play to Kohli's fifty", done: "Done. Same score on both phones; Aarav's top insight is Kohli's innings, Rajesh's is the team's position." },
+    reveal: { spot: "insight" },
     purpose: "Now meet Rajesh, a busy Mumbai supporter who wants few alerts. Same balls, same facts, side by side with Aarav.",
-    look: "Aarav's phone gets the fifty alert, Rajesh's stays quiet. Each sees what matters to him." },
+    look: "Aarav is alerted to Kohli's fifty and his top insight becomes Kohli's innings; Rajesh's phone stays quiet and keeps the team's position." },
   { part: 3, chapter: "Catch-up", title: "Step away, come back", position: 379, mode: "single", active: "rajesh", absence: { from: 379, to: 453 },
     purpose: "Mumbai's chase starts and Rajesh puts his phone down. The match plays on without him; his alerts wait.",
     look: "When he comes back, a short catch-up shows how the chase changed and the biggest moment he missed." },
@@ -82,9 +94,9 @@ export const CHECKPOINTS: Checkpoint[] = [
   { part: 4, chapter: "Result", title: "The result, and two reports", position: 511, mode: "compare", active: "aarav", compare: "rajesh", spot: "report",
     purpose: "The replay reaches the recorded result. Only now is the post-match report available, and each fan gets his own.",
     look: "Open each report: it is written for that fan's follows and detail level. If an alert covers the button, it clears in a few seconds." },
-  { part: 4, chapter: "Behind", title: "Behind the intelligence", position: 511, mode: "single", active: "aarav", behind: true,
-    purpose: "How every answer in this story was produced: replay facts, historical comparisons, reliability, ranking and AI.",
-    look: "Scroll through the live pipeline below the demo." },
+  { part: 4, chapter: "Behind", title: "Behind the intelligence", position: 40, mode: "single", active: "aarav", behind: true,
+    purpose: "To see how one answer is made, we go back to Bumrah's first over, when Kohli faces him. The pipeline below shows that ball: the history searched, the evidence, the ranking for Aarav and the AI.",
+    look: "Click through the six steps below; move the ball or switch fan and the values change." },
 ];
 
 /** Quick highlights (about 90 seconds): six of the stops above, reused as they are (same replay positions, real
@@ -94,13 +106,14 @@ export const QUICK: Checkpoint[] = [
   stop("Profile", { chapter: "Preferences", title: "Each fan sets their own", active: "aarav", position: 0,
     purpose: "Aarav follows Kohli and Bumrah, wants advanced detail and detailed alerts. Everything that follows comes from these preferences.",
     look: "Pick or create a fan in the Fans section above." }),
-  stop("Alerts", { title: "A real alert", purpose: "The first balls play. Kohli walks out and Aarav, who follows him, is alerted.", look: "Tap the alert to see why it was sent." }),
-  stop("More for you", { chapter: "Matchup", title: "History for this moment", spot: "row-matchup|insight|more",
-    purpose: "Bumrah bowls to Kohli. Aarav gets their record against each other from past IPL matches, with the sample behind it.",
-    look: "Open the insight for every figure and the source matches." }),
-  stop("Two fans", { purpose: "Rajesh, a Mumbai fan, watches the same balls with few alerts. Kohli's fifty alerts Aarav only.", look: "Same facts on both phones; different alerts and insights." }),
+  stop("Alerts", { title: "A real alert", purpose: "The first ball. Kohli walks out to open and Aarav, who follows him, is alerted.", look: "Tap the alert to see why it was sent." }),
+  stop("More for you", { chapter: "Matchup", title: "History for this moment", spot: MATCHUP,
+    purpose: "Bumrah comes on to bowl at Kohli. Aarav gets their record against each other from past IPL matches, with the sample behind it.",
+    look: "Tap the Kohli v Bumrah row for every figure and the source matches." }),
+  stop("Two fans", { purpose: "Rajesh, a Mumbai fan, watches the same balls with few alerts. Kohli's fifty alerts Aarav only, and each gets a different top insight.",
+    look: "Same score on both phones; Aarav sees Kohli's innings, Rajesh the team's position." }),
   stop("Catch-up", { purpose: "Rajesh puts his phone down during Mumbai's chase. The match plays on.", look: "When he is back, the catch-up shows the score change and the moment he missed." }),
-  stop("Behind", { purpose: "Every insight comes from replay facts and historical records, checked for sample size, ranked per fan and only then explained by AI.", look: "Scroll through the live pipeline below." }),
+  stop("Behind", { purpose: "Back to Bumrah's first over, to see how Aarav's insight was made: history searched, sample checked, ranked for him, then explained by AI.", look: "Click through the six steps below." }),
 ];
 export const stopsOf = (tour: Tour) => (tour === "quick" ? QUICK : CHECKPOINTS);
 /** The stop the guide is on, or null. */
@@ -118,8 +131,9 @@ export const MORE: { title: string; note: string; matchId: string; position: num
 export function goToCheckpoint(i: number) {
   const ws = useWorkspace.getState();
   const c = stopsOf(ws.tour)[i];
-  // Alert and absence stops start from a clean history, so the only alerts shown are the ones played through.
-  if (c.absence || c.play) for (const id of [c.active, c.compare ?? c.active]) usePersonas.getState().resetHistory(id, GUIDE_MATCH);
+  // Alert, absence and pipeline stops start from a clean history, so the only alerts shown are the ones played through
+  // and nothing from a later moment survives a rewind.
+  if (c.absence || c.play || c.behind) for (const id of [c.active, c.compare ?? c.active]) usePersonas.getState().resetHistory(id, GUIDE_MATCH);
   ws.setGuide(i);
   ws.setPlaying(false);
   ws.setMatch(GUIDE_MATCH, c.position);
@@ -178,6 +192,14 @@ function AwayStory({ c }: { c: Checkpoint & { absence: { from: number; to: numbe
 function PlayTo({ c }: { c: Checkpoint & { play: { to: number; label: string; done: string } } }) {
   const position = useWorkspace((s) => s.position);
   const playing = useWorkspace((s) => s.playing);
+  const fed = useWorkspace((s) => s.feeds[c.active]?.position);
+  // Bounded readiness: reveal only once the fan's feed for the end position has arrived (the reveal is the fan's own
+  // "New insight" control, so it does nothing when no newer insight is offered).
+  useEffect(() => {
+    if (!c.reveal || playing || position < c.play.to || fed !== position) return;
+    showNewInsight(c.active, GUIDE_MATCH);
+    useWorkspace.getState().setSpot(c.reveal.spot);
+  }, [c, playing, position, fed]);
   if (position >= c.play.to) return <p className="text-[13px] font-medium text-success">{c.play.done}</p>;
   if (playing) return <p className="flex items-center gap-2 text-[13px] font-medium text-accent"><span className="live-dot" aria-hidden />Playing the match…</p>;
   return <button className="btn btn-dark w-full" onClick={() => useWorkspace.getState().playTo(c.play.to, 1000)}><Play size={14} aria-hidden />{c.play.label}</button>;
@@ -236,7 +258,7 @@ export function GuideStart() {
       <div className="space-y-1">
         <p className="tag text-accent">Guided tour</p>
         <h3 className="display text-[2rem]">See it in action</h3>
-        <p className="text-sm leading-snug text-muted">The tour sets the demo to the right fan, view and moment for each feature. Outside it, the demo is yours.</p>
+        <p className="text-sm leading-snug text-muted">A guided tour of the working prototype. It sets the right fan, view and moment for each feature; outside it, the demo is yours.</p>
       </div>
       <button className="btn btn-primary min-h-11 w-full text-[15px]" onClick={() => startGuide("quick")}><Play size={15} aria-hidden fill="currentColor" />Quick highlights · 90 s</button>
       <button className="btn min-h-11 w-full" onClick={() => startGuide("full")}>Full walkthrough · 15 steps, 5 min</button>

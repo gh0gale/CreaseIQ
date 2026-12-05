@@ -91,7 +91,7 @@ frontend/src/
     f5_feed/
       for-you.tsx         useFeed (feed + banner + insight memory), useExplanations, insight memory (pinned insight, earlier insights), cardSummary (glanceable card form, also used by the stream overlay), ForYou home screen, InsightDetail snapshot screen
     f6_summaries/
-      summaries.tsx       SummaryCard (concise catch-up / match so far: overs missed, before → after score, runs and wickets while away, ChaseChange asking-rate line, biggest moment, AI "what matters now"; full catch-up with every moment on demand), PostMatchReport
+      summaries.tsx       SummaryCard (concise catch-up / match so far: overs missed, before → after score, runs and wickets while away, ChaseChange (needed from balls left, required-rate change), "You missed" moment, players while away at balanced or advanced detail, one AI "what matters now" line; full catch-up with every narrative section, players and timeline on demand), PostMatchReport
   showcase/               the evaluator layer around the app
     store.ts              workspace store (Zustand, sessionStorage "creaseiq-workspace-r"): match, cursor, playback, stop-at target, personas, view mode (default stream), guide step and tour (full or quick), Behind open; plus the latest replay state, feeds and explanations
     replay-driver.ts      useReplayDriver: the single owner of replay requests (state, step, seek, playback timer, pause at stop-at; latest wins)
@@ -102,8 +102,8 @@ frontend/src/
     stream.tsx            StreamView: simulated live stream on the match replay (illustrative ground and field, broadcast ScoreBar from replay state, the fan's alert banner and cardSummary overlay)
     companion.tsx         Companion: the fan app shell (header, bell, banner, tabs Home, Matches, Following, Profile, away screen, in-app screens)
     catalogue.tsx         Featured, Recommended, Browse (filters, search, pages; outcomes hidden)
-    guide.tsx             CHECKPOINTS (IPL 1473458, full walkthrough of 15 stops in four parts; play-to and step-away targets), QUICK (six of those stops, shorter wording), stopsOf, currentStop, MORE entries, GuidePanel, GuideStart, startGuide(tour), leaveGuide (restores the evaluator's fan)
-    behind.tsx            Behind the Intelligence: pipeline with live values, ranking table, candidates, evidence explorer
+    guide.tsx             CHECKPOINTS (IPL 1473458, full walkthrough of 15 stops in four parts; play-to and step-away targets), QUICK (six of those stops, shorter wording), stopsOf, currentStop, MORE entries, GuidePanel, GuideStart, startGuide(tour), leaveGuide (restores the evaluator's fan); semantic spot targets (name#ref), PlayTo reveal (fan's own New insight via for-you showNewInsight)
+    behind.tsx            Behind the Intelligence: one ball through six clickable steps (data, this ball, history, insights, ranking for the fan, AI) with live values, ball stepper and fan switch; full ranking table, candidates and evidence explorer under "Technical detail"
   shared/
     brand.ts              BRAND (provisional name CreaseIQ, tagline, disclaimer) and team badge colours
     cricket.ts            overs, ball labels (legal balls vs extras), ball marks, event text, figure lines

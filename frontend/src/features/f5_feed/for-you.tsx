@@ -82,6 +82,16 @@ function promote(personaId: string, f: FeedResponse) {
   });
 }
 
+/** The fan's "New insight · Show" control, for callers outside the phone (the walkthrough): promotes the newer top
+ * insight of the latest feed, exactly as the button does. Returns false when no newer insight is on offer. */
+export function showNewInsight(personaId: string, matchId: string): boolean {
+  const f = useWorkspace.getState().feeds[personaId];
+  const pinned = useInsights.getState().m[historyKey(personaId, matchId)]?.pinned;
+  if (!f || f.match_id !== matchId || !f.primary || !pinned || group(f.primary) === group(pinned.card)) return false;
+  promote(personaId, f);
+  return true;
+}
+
 // ---- feed --------------------------------------------------------------------------------------------------------
 export function useFeed(personaId: string, matchId: string, position: number) {
   const prefs = usePersonas((s) => s.personas[personaId]);
@@ -268,7 +278,7 @@ function InsightDetail({ snap, personaId, matchId, onClose }: { snap: Snapshot; 
 function Row({ c, note, onOpen }: { c: FeedCard; note?: string; onOpen: () => void }) {
   return (
     <li>
-      <button data-tour={`row-${c.category.split(".").pop()}`} className="flex w-full items-center gap-2 rounded-xl bg-panel px-3 py-2 text-left hover:bg-raised" onClick={onOpen}>
+      <button data-tour={`row-${c.category.split(".").pop()}`} data-ref={`${c.id} ${c.dedupe_key}`} className="flex w-full items-center gap-2 rounded-xl bg-panel px-3 py-2 text-left hover:bg-raised" onClick={onOpen}>
         <span className="min-w-0 flex-1">
           <span className="block text-[10px] font-medium capitalize text-muted">{topic(c)}{note ? ` · ${note}` : ""}</span>
           <span className="block text-[12.5px] font-medium leading-snug">{cardSummary(c).now}</span>
@@ -299,16 +309,16 @@ export function ForYou({ personaId, matchId, position, feed }: { personaId: stri
   const open = (c: FeedCard, extra: Partial<Snapshot> = {}) => setDetail({ card: c, position: f.position, score: scoreAt(f), ai: ai.byId[c.id], ...extra });
   const summary = hist?.catchUp && !(hist.catchUp.kind === "match_so_far" && hist.catchUp.legal_balls === 0) ? hist.catchUp : null;
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5" data-feed-position={f.position}>
       <MatchOverview feed={f} />
-      {summary && <SummaryCard key={`${summary.kind}:${summary.from_position}:${summary.to_position}`} f={summary} matchId={matchId} prefs={prefs} position={position}
+      {summary && <SummaryCard key={`${summary.kind}:${summary.from_position}:${summary.to_position}`} f={summary} matchId={matchId} prefs={prefs} position={position} ballsLeft={f.overview.live?.balls_remaining ?? null}
         initiallyOpen={summary.kind !== "match_so_far"}
         onDismiss={() => usePersonas.getState().dismissCatchUp(personaId, matchId)}
         onRefresh={(c) => usePersonas.getState().setCatchUp(personaId, matchId, c)} />}
       {f.overview.status === "complete" && <PostMatchReport matchId={matchId} prefs={prefs} position={position} />}
 
       {newer && (
-        <button className={`arrive flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs ${newer.level === "critical" ? "bg-[#e11d48] text-white" : "bg-fg text-bg"}`}
+        <button data-tour="new-insight" className={`arrive flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs ${newer.level === "critical" ? "bg-[#e11d48] text-white" : "bg-fg text-bg"}`}
           onClick={() => promote(personaId, f)}>
           <Sparkles size={14} className="shrink-0 text-accent-2" aria-hidden />
           <span className="min-w-0 flex-1"><span className="block font-semibold">{newer.level === "critical" ? "Key moment" : "New insight"}</span><span className="line-clamp-1 opacity-80">{newer.headline}</span></span>
@@ -317,7 +327,7 @@ export function ForYou({ personaId, matchId, position, feed }: { personaId: stri
       )}
 
       {pc ? (
-        <article className={`space-y-2 rounded-2xl p-3 ${pc.level === "critical" ? "bg-danger/10" : "bg-panel"}`} aria-label="Top insight for you" data-tour="insight">
+        <article className={`space-y-2 rounded-2xl p-3 ${pc.level === "critical" ? "bg-danger/10" : "bg-panel"}`} aria-label="Top insight for you" data-tour="insight" data-ref={`${pc.id} ${pc.dedupe_key}`}>
           <CardTag c={pc} label={`For ${prefs.label}`} />
           <h3 className="text-[14px] font-bold leading-snug">{top.now}</h3>
           <FactTiles c={pc} facts={top.stats} />

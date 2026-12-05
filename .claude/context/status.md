@@ -21,7 +21,8 @@ Last updated: 2026-12-04
 | M7–M8 (combined) — Fan-facing interface and evaluator showcase | Implemented and validated 2026-12-04; pending review (D-051) |
 | M7–M8-R — Product experience and UI/UX redesign | Implemented and validated 2026-12-04; pending review (D-052) |
 | M7–M8-R2 — Dark sports-media visual revision | Direction approved 2026-12-04 (D-054) |
-| Final product polish before M9 | Implemented 2026-12-04; pending review (D-054) |
+| Final product polish before M9 | Accepted 2026-12-05 (D-054) |
+| Final guided-experience corrections (A–E) | Implemented 2026-12-05; pending review (D-055) |
 | M9 | Not started |
 
 ## Implemented features (M1)
@@ -110,5 +111,6 @@ None.
 - **Open issues:** KI-043 (M9 blocker), KI-044 to KI-049.
 - **Next step:** visual and product review; M9 only on explicit instruction. Restart the API to use the new prompt versions.
 - **M7–M8-R2 (D-053):** dark sports-media visual revision on top of M7–M8-R; screenshots in `review/m7-m8-r2/`.
-- **Final polish before M9 (D-054):** quick highlights tour, glanceable insight cards, readable catch-up, compact two-phone score, replay wording; screenshots `review/m7-m8-r2/p-*.png`. Next: M9 on instruction only.
+- **Final polish before M9 (D-054):** quick highlights tour, glanceable insight cards, readable catch-up, compact two-phone score, replay wording; screenshots `review/m7-m8-r2/p-*.png`. 
+- **Final guided-experience corrections (D-055):** semantic, readiness-gated tour highlights; genuine two-fan insight difference; evidence-rich Behind checkpoint (position 40); at-a-glance catch-up; replay wording; responsive two-phone height. Screenshots `review/final-pre-m9/`. Next: M9 on instruction only.
 - **Status:** M7–M8-R and R2 implemented and validated; pending review. Not committed.

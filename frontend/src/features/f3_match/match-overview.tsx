@@ -19,7 +19,7 @@ import { TeamBadge } from "@/shared/ui";
 import { useWorkspace } from "@/showcase/store";
 
 const STATUS: Record<ReplayState["status"], string> = {
-  pre_match: "Starting soon", in_progress: "Live", innings_break: "Innings break",
+  pre_match: "Starting soon", in_progress: "Replay paused", innings_break: "Innings break",
   awaiting_result: "Awaiting result", complete: "Result",
 };
 const TONE = {
@@ -90,13 +90,16 @@ export function LiveScore({ s, badge = "Match Replay" }: { s: ReplayState; badge
   const live = cur && !cur.closed ? cur : null;
   const bowler = live?.bowler ? live.bowling.find((x) => x.player.player_id === live.bowler?.player_id) : null;
   const batters = live ? live.batting.filter((b) => b.status === "batting") : [];
+  // "Replay running" only while the replay actually plays; paused, breaks and the result say so.
+  const playing = useWorkspace((x) => x.playing);
+  const running = playing && s.status === "in_progress";
   return (
-    <section className="overflow-hidden rounded-2xl bg-panel" aria-label="Live score" data-tour="score">
+    <section className="overflow-hidden rounded-2xl bg-panel" aria-label="Score" data-tour="score">
       <div className="space-y-2.5 surface-glow p-3 text-white">
         <p className="flex items-center justify-between text-[10px] text-white/60">
           <span className="inline-flex items-center gap-1.5">
-            {s.status === "in_progress" && <span className="live-dot text-accent-2" aria-hidden />}
-            <span className="tag text-xs text-white">{STATUS[s.status]}</span>
+            {running && <span className="live-dot text-accent-2" aria-hidden />}
+            <span className="tag text-xs text-white">{running ? "Replay running" : STATUS[s.status]}</span>
             {live?.phase && <span>· {live.phase.label}</span>}
           </span>
           <span className="rounded bg-white/10 px-1.5 py-0.5 font-medium in-[.phone-compact]:hidden">{badge} · {s.competition_id.toUpperCase()}</span>
@@ -205,7 +208,7 @@ export function ConventionalScoreboard({ s }: { s: ReplayState }) {
   const notes = s.notes.filter((n) => n.type !== "delivery");
   return (
     <div className="space-y-3 text-xs">
-      <LiveScore s={s} badge="Live score" />
+      <LiveScore s={s} />
       {cur && (
         <section className="card space-y-2 p-3" aria-label="Ball by ball">
           <p className="label">Ball by ball</p>

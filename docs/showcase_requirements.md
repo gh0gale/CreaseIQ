@@ -50,6 +50,18 @@ Evaluator understands product-showcase identity from UX, can start quickly witho
 
 Implemented: landing page, persona presets with their real preferences plus Neutral, custom onboarding (skippable, searchable, NL proposal before applying, F1 recommendations), catalogue (featured replays, search, IPL/T20I/ODI and team filters, outcomes hidden), workspace with full replay controls (play/pause, five speeds, event/ball/over/innings steps both ways, jump to innings and over, restart), the eight-step guided demo on IPL 1473458 with additional entries (Neha and Jadeja in IPL 1473489, T20I 1512772, ODI 1466426), the three signature demonstrations (vs Scorecard, Two fans, simulated absence), evidence on demand with source pages, and Behind the Intelligence. Guided checkpoints fix only the match, position, persona and view; every output is computed live. Deployment remains M9.
 
+## Final guided checkpoints (D-055)
+
+Quick highlights (IPL 1473458, RCB v MI):
+1. Preferences: Aarav's profile, position 0.
+2. A real alert: plays 0→3, and Kohli's arrival notification is ringed and held.
+3. History for this moment: position 40, Kohli v Bumrah matchup row.
+4. Same match, different fans: plays 100→108. Aarav gets the fifty alert and his New insight (Kohli's innings) is revealed; Rajesh is quiet, with the team checkpoint.
+5. Step away, come back: Rajesh is away 379→453, then the catch-up.
+6. Behind the intelligence: position 40, History step.
+
+The full walkthrough keeps its 15 stops. Its Alerts and Behind stops use the same targets as above, and its Result stop stays at 511 with both reports.
+
 ## Implementation status (M7–M8-R, D-052)
 
 Redesigned presentation, no functional removal:

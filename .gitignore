@@ -41,3 +41,6 @@ frontend/next-env.d.ts
 
 # Local review artefacts (screenshots, recordings)
 review/
+
+# Screen recordings (too large for GitHub; keep locally)
+*.mp4

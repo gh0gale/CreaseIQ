@@ -169,3 +169,31 @@ Record only commands actually run and results actually observed.
 - Fit check: section spans 64 px to the viewport bottom at 1920×911, 1440×789, 1180×820, 1366×1024 (stream, One fan, Two fans); portrait tablets and phones stack and scroll; no horizontal overflow at any size; no console errors.
 - Not run: backend tests (no backend change), other browsers, screen readers. Screenshots: `review/m7-m8-r2/p-*.png`.
 - Follow-up: the Simulated stream view shows the fan card with the fan picker above the remote (`showcase/simulation.tsx`); switching to Rajesh updates the title and the overlay ("Insight for Rajesh"). `tsc`, ESLint and `next build` clean.
+- Follow-up (2026-12-05): the About this demo strip and "what is real" section were checked in headless Chrome at 1440×900 and 390×844. Live figures are 7,530 matches, 2.5 million balls, 5,699 players, and Gemini as the AI model. There is no horizontal overflow and no console errors. `tsc`, ESLint and `next build` are clean. Screenshots: `review/m7-m8-r2/q-*.png`.
+- Follow-up (2026-12-05), redesign of About and Behind:
+  - Headless Chrome at 1440×900 and 390×844 covered all six steps.
+  - Switching the fan to Rajesh changes the step-5 title to "Ranked for Rajesh".
+  - The next-ball button moves the cursor.
+  - The AI step shows the cached Gemini explanation for Aarav's top card at 8.3 overs.
+  - No horizontal overflow and no console errors.
+  - `tsc`, ESLint and `next build` are clean.
+  - Screenshots: `review/m7-m8-r2/q2-*.png`.
+- Follow-up (2026-12-05):
+  - Clicking "Watch the match replay" leaves `guide` null and sets `mode` to stream.
+  - After the click, the simulation section sits at the top of the viewport (64 px, under the navigation bar).
+  - `tsc`, ESLint and `next build` are clean.
+  - Screenshots: `review/m7-m8-r2/q3-*.png`.
+
+## 2026-12-05 — Final guided-experience corrections (D-055)
+
+- `npx tsc --noEmit` clean; `npx eslint src --quiet` clean; `npx next build` succeeded. Backend not changed; backend tests not run.
+- Production build (`next start`), headless Chrome at 1440×900:
+  - No development indicator (`nextjs-portal` absent; present under `next dev`).
+  - Quick highlights, step 2: ring on `banner#n:i1-b1-stage:batter_arrival:ba607b88` (Kohli's arrival), still held 7 s later.
+  - Step 3: ring on the Kohli v Bumrah matchup row (`inn1:matchup:ba607b88:462411b3`).
+  - Step 4 at 108: both phones show 94/1 (8.4 ov). Aarav's top insight is `inn1:bat:ba607b88:current` (V Kohli 51 off 29) and Rajesh's is `inn1:checkpoint` (After 8 overs: 85/1); both are ringed.
+  - Step 5: catch-up reads 33 balls (5.3 overs), 84/3 (10.1 ov) to 159/4 (15.4 ov), 75 runs scored and 1 wicket lost, You missed Wicket: SA Yadav 28 (26), now need 63 from 26 balls, required rate up from 14.03 to 14.54, What matters now (AI, cached).
+  - Step 6 at 40: History lists 16 answers, top card Bumrah's phase record (348 balls, 41 matches), Kohli v Bumrah direct matchup (95 balls, 16 matches) and qualifications.
+- Full walkthrough: all 15 stops ring their intended targets. The Result stop at 511 rings the report on Aarav's phone; on Rajesh's phone it can sit under a banner, as before. Rewinding from 511 to 40 shows no result or report.
+- Two phones, viewport after browser chrome: 1920×951, 1440×789 and 1366×657 fit; at 1280×609 the bezel extends 19 px below the fold and the tab bar stays visible. No horizontal overflow; 390×844 and 820×1180 have no overflow.
+- AI: only cached explanations and narration were used (sources showed "reused"). Screenshots: `review/final-pre-m9/1–6`.

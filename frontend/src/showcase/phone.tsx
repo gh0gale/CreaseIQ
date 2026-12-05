@@ -22,29 +22,49 @@ function StatusBar() {
 
 type Box = { x: number; y: number; w: number; h: number };
 
-/** Walkthrough spotlight: rings the app element named by the current step (data-tour attribute) and scrolls it into
- * view inside the app, never the page. Re-measured while active, since the app re-renders as the replay moves. */
+/** Fallback targets (after the first in "a|b") are only used once the first has had this long to appear. */
+const FALLBACK_MS = 2500;
+/** Stop bringing a target into view once it has been seen this many ticks, so the fan can scroll away freely. */
+const SETTLED_TICKS = 3;
+
+/** CSS selector for one spot target: "name" or "name#ref" (data-ref contains ref: a notification, candidate or player id). */
+const selector = (target: string) => {
+  const [name, ref] = target.split("#");
+  return `[data-tour="${name}"]${ref ? `[data-ref*="${ref}"]` : ""}`;
+};
+
+/** Walkthrough spotlight: rings the app element named by the current step and scrolls it into view inside the app,
+ * never the page. Re-measured while active, since the app re-renders as the replay moves. Readiness is bounded: a
+ * target inside the fan's feed counts only once that feed matches the replay position, so the ring never lands on a
+ * card from the previous moment while the new one loads. */
 function TourSpot({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
   const spot = useWorkspace((s) => s.spot);
   const [box, setBox] = useState<Box | null>(null);
   useEffect(() => {
     if (!spot) return;
-    let scrolled = false;
+    const started = Date.now();
+    let seen = 0;
     let last = "";
     // A step may name several targets ("banner|bell"): the first one actually visible wins, so an alert is ringed while
     // its banner shows and the bell afterwards. A target that is gone, scrolled out or covered (another tab, an open
     // screen) is not ringed, so the ring never points at something the fan cannot see.
     const tick = () => {
       const root = screen.current;
+      const position = String(useWorkspace.getState().position);
       let b: Box | null = null;
-      for (const name of spot.split("|")) {
-        const el = root?.querySelector<HTMLElement>(`[data-tour="${name}"]`);
+      for (const [k, name] of spot.split("|").entries()) {
+        if (k > 0 && Date.now() - started < FALLBACK_MS) break;
+        const el = root?.querySelector<HTMLElement>(selector(name));
         if (!root || !el) continue;
+        const feedAt = el.closest<HTMLElement>("[data-feed-position]")?.dataset.feedPosition;
+        if (feedAt !== undefined && feedAt !== position) continue;
         const sc = el.closest<HTMLElement>(".overflow-y-auto");
-        if (!scrolled && sc && root.contains(sc)) {
-          scrolled = true;
+        if (seen < SETTLED_TICKS && sc && root.contains(sc)) {
           const r = el.getBoundingClientRect(), c = sc.getBoundingClientRect();
-          if (r.top < c.top || r.bottom > c.bottom) sc.scrollTo({ top: sc.scrollTop + r.top - c.top - 16, behavior: "smooth" });
+          // Scroll only when the target's top is out of sight; a target that starts in view stays where it is, so the
+          // score above it (two-phone views) is not scrolled away.
+          if (r.top < c.top || r.top > c.bottom - 90) { seen = 0; sc.scrollTo({ top: sc.scrollTop + r.top - c.top - 16, behavior: "smooth" }); }
+          else seen += 1;
         }
         // Clip to the visible part of the app's scroll area so the ring never runs over the tab bar.
         const r = el.getBoundingClientRect(), o = root.getBoundingClientRect();

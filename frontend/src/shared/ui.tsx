@@ -105,9 +105,11 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
 }
 
 const KIND: Record<string, string> = { live: "text-success", historical: "text-info", derived: "text-muted", estimate: "text-warn" };
-/** Value-kind tag: live (current match), historical, derived, estimate. Text, not colour alone. */
+/** Value-kind tag: live (current match state), historical, derived, estimate. Text, not colour alone. In this showcase
+ * the current match is a replay, so a live value reads "this match" (never "LIVE", which would suggest a live feed). */
 export function Kind({ kind }: { kind: string }) {
-  return <span className={`text-[9px] font-semibold uppercase tracking-wide ${KIND[kind] ?? "text-muted"}`}>{kind}</span>;
+  return <span className={`text-[9px] font-semibold uppercase tracking-wide ${KIND[kind] ?? "text-muted"}`}
+    title={kind === "live" ? "Live value: the replayed match at this ball" : undefined}>{kind === "live" ? "this match" : kind}</span>;
 }
 
 export function Skeleton({ lines = 2 }: { lines?: number }) {

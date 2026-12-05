@@ -18,6 +18,7 @@ import type { AlertMode, Notification } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
 import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import { Empty, Segmented } from "@/shared/ui";
+import { useWorkspace } from "@/showcase/store";
 
 export const ALERT_MODES: { value: AlertMode; label: string; hint: string }[] = [
   { value: "minimal", label: "Minimal", hint: "Only critical moments" },
@@ -68,16 +69,18 @@ export function NotificationBanner({ personaId, matchId, onOpen }: { personaId: 
     return s.personas[personaId]?.alerts === "silent" || (h?.awayFrom !== null && h?.awayFrom !== undefined && !h.returning);
   });
   const seq = b?.seq;
+  // While a walkthrough step rings this very notification ("banner#<ref>"), it stays up until the step changes.
+  const held = useWorkspace((s) => !!b && !!s.spot?.split("|").some((x) => x.startsWith("banner#") && b.n.id.includes(x.slice(7))));
   useEffect(() => {
-    if (seq === undefined) return;
+    if (seq === undefined || held) return;
     const t = setTimeout(() => clearBanner(personaId, matchId), BANNER_MS);
     return () => clearTimeout(t);
-  }, [seq, personaId, matchId]);
+  }, [seq, personaId, matchId, held]);
   if (!b || hidden) return null;
   const detail = b.n.items.length > 1 ? b.n.items.at(-1)?.text : b.n.items[0]?.text !== b.n.title ? b.n.items[0]?.text : null;
   return (
     <div className="pointer-events-none absolute inset-x-2 top-1 z-40" role="status" aria-live="polite">
-      <div key={b.seq} data-tour="banner" className="drop-in pointer-events-auto flex items-start gap-2 rounded-2xl border border-white/10 bg-raised/95 p-2.5 shadow-xl shadow-black/50 backdrop-blur">
+      <div key={b.seq} data-tour="banner" data-ref={b.n.id} className="drop-in pointer-events-auto flex items-start gap-2 rounded-2xl border border-white/10 bg-raised/95 p-2.5 shadow-xl shadow-black/50 backdrop-blur">
         <button className="flex min-w-0 flex-1 items-start gap-2 text-left" onClick={() => { onOpen(b.n); clearBanner(personaId, matchId); }}>
           <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pitch"><BrandGlyph /></span>
           <span className="min-w-0 flex-1">
