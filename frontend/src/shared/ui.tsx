@@ -17,11 +17,12 @@ export function Wordmark({ size = "md", tone = "dark" }: { size?: "sm" | "md" | 
   const cls = size === "lg" ? "text-3xl" : size === "sm" ? "text-lg" : "text-[1.45rem]";
   return (
     <span className={`inline-flex items-center gap-1.5 font-display font-extrabold italic uppercase tracking-tight ${cls} ${tone === "light" ? "text-white" : "text-fg"}`} aria-label={BRAND.name}>
-      <svg viewBox="0 0 20 20" className="h-[1em] w-[1em]" aria-hidden>
-        <rect x="3" y="4" width="2.6" height="13" rx="1.1" fill="currentColor" />
-        <rect x="8.7" y="4" width="2.6" height="13" rx="1.1" fill="currentColor" />
-        <rect x="14.4" y="4" width="2.6" height="13" rx="1.1" fill="var(--color-accent)" />
-        <rect x="2.5" y="1.8" width="15" height="1.7" rx="0.85" fill="var(--color-accent)" />
+      {/* The brand mark (M9.3, same drawing as app/icon.svg without its tile): a C arc for the crease, the "i" stem
+          as the crease line and its dot as the ball. */}
+      <svg viewBox="8 9 46 46" className="h-[1em] w-[1em]" aria-hidden>
+        <path d="M41.3 43.3A16 16 0 1 1 41.3 22.7" fill="none" stroke="var(--color-accent)" strokeWidth="9" />
+        <rect x="45" y="26" width="7" height="24" rx="1.5" fill="currentColor" />
+        <circle cx="48.5" cy="16.5" r="4.3" fill="var(--color-accent-2)" />
       </svg>
       <span>{BRAND.short[0]}<span className="text-accent">{BRAND.short[1]}</span></span>
     </span>

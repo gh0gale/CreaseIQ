@@ -80,7 +80,8 @@ backend/
 
 frontend/src/
   app/                    Next.js routing only (all pages static)
-    layout.tsx            metadata from BRAND, Inter font, viewport theme colour
+    layout.tsx            static metadata from BRAND (title, description, metadataBase, Open Graph, Twitter card with /og.png), fonts, theme colour
+    icon.svg, favicon.ico, apple-icon.png   brand symbol and its icon renditions (Next.js file conventions)
     globals.css           design tokens (warm off-white #F5F5F3, white surfaces, charcoal #171717, vermilion accent #CF3B1E, dark match surface #232931, semantic colours), focus, reduced motion, .btn/.card/.chip, arrive / drop-in / slide-in motion
     page.tsx              /  renders showcase/landing.tsx (the whole showcase)
     start/page.tsx        /start redirects to /#fans
@@ -114,7 +115,7 @@ frontend/src/
     guide.tsx             CHECKPOINTS (IPL 1473458, full walkthrough of 15 stops in four parts; play-to and step-away targets), QUICK (six of those stops, shorter wording), stopsOf, currentStop, MORE entries, GuidePanel, GuideStart, startGuide(tour), leaveGuide (restores the evaluator's fan); semantic spot targets (name#ref), PlayTo reveal (fan's own New insight via for-you showNewInsight)
     behind.tsx            Behind the Intelligence: one ball through six clickable steps (data, this ball, history, insights, ranking for the fan, AI) with live values, ball stepper and fan switch; full ranking table, candidates and evidence explorer under "Technical detail"
   shared/
-    brand.ts              BRAND (provisional name CreaseIQ, tagline, disclaimer) and team badge colours
+    brand.ts              BRAND (name CreaseIQ, tagline, production url, social description, disclaimer) and team badge colours
     cricket.ts            overs, ball labels (legal balls vs extras), ball marks, event text, figure lines
     ui.tsx                ScreenContext, Wordmark, TeamBadge, Sheet (in-app screen inside the phone, page-level dialog elsewhere; children render only while open), Segmented, Kind, Skeleton, Empty, ErrorNote
     evidence-explorer.tsx TierBadge, EvidenceDetail, Sources (paginated), withRecovery, EvidenceExplorer (analysis populations)

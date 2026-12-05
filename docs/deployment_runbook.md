@@ -206,6 +206,14 @@ Facts behind it (official pages read 2026-12-05):
   the bounded 90 s readiness poll and Retry (§12). Restarts and suspension stay possible. No self-pinging, scheduled
   keep-alive job or traffic generator is used, and rate limits apply to the monitor like any client.
 
+### Branding and link previews (M9.3, D-064)
+
+- Static only: `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png` and `public/og.png` are served by Vercel with the prerendered HTML. Link previews need no JavaScript, no API, no dataset and no Gemini, so they work while Render sleeps.
+- Metadata uses `metadataBase` https://creaseiq-live.vercel.app: `og:image` and `twitter:image` resolve to https://creaseiq-live.vercel.app/og.png (1200x630, PNG), `twitter:card` is `summary_large_image`, the home page has a canonical link.
+- Deploy: a frontend change only (Vercel redeploys on push to `main`). No Render redeploy.
+- Check after deploy: `curl -sI https://creaseiq-live.vercel.app/og.png` (200, `image/png`), the same for `/favicon.ico`, `/icon.svg`, `/apple-icon.png`; `curl -s https://creaseiq-live.vercel.app/ | grep -E 'og:|twitter:|canonical'` (production origin only, no localhost).
+- Platforms cache previews. To refresh or test: the Facebook Sharing Debugger ("Scrape Again"), the LinkedIn Post Inspector, and for WhatsApp or Slack a URL variant such as `https://creaseiq-live.vercel.app/?v=2`. Previews already shown in old messages do not change.
+
 ## 16. Rollback
 
 - Render: Rollback to the previous deploy in the dashboard. Vercel: Promote the previous deployment. Nothing is stored between deploys.

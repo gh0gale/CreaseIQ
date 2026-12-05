@@ -5,6 +5,8 @@ export const BRAND = {
   name: "CreaseIQ",
   short: ["Crease", "IQ"] as const,
   tagline: "Your match, understood.",
+  url: "https://creaseiq-live.vercel.app",           // production origin: canonical and social-preview URLs
+  social: "An AI-powered cricket companion that delivers personalised match insights, relevant notifications and intelligent catch-up through interactive cricket replays.",
   description: "A personalised AI cricket companion: track who you care about, understand the situation, analyse it with real history.",
   disclaimer: "Independent product showcase. Not affiliated with Dream11, the IPL, the ICC or any team.",
 };

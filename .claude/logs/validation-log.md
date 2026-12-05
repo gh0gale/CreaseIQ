@@ -291,3 +291,13 @@ Production (Render Free + Vercel Hobby), Playwright in Chrome and direct API cal
 - Frontend https://creaseiq-live.vercel.app 200, title "CreaseIQ: Your match, understood."; `/experience` 307 to `/#simulation`.
 - UptimeRobot: created by the owner; not independently checked. Not run (by instruction): idle cold start, browser suite, playback measurements.
 - Git: working tree clean, `main` level with `origin/main` at `68f89b2`.
+
+## 2026-12-05 — M9.3 focused validation (branding and metadata)
+
+- `npx tsc --noEmit`: clean. `npx eslint src/app src/shared`: clean. `npm run lint`: clean. `npx next build`: success; routes `/`, `/_not-found`, `/apple-icon.png`, `/experience`, `/icon.svg`, `/start`, all static.
+- `next start -p 3300` (temporary, stopped afterwards): `/` HTML has title "CreaseIQ — Your match, understood.", description, application-name, canonical https://creaseiq-live.vercel.app, og:title/description/url/site_name/type, og:image https://creaseiq-live.vercel.app/og.png with width 1200, height 630 and alt, twitter:card summary_large_image with title, description, image, alt and size; icon links favicon.ico (48x48, image/x-icon), icon.svg (image/svg+xml), apple-touch-icon (180x180). No localhost URL. `/start` has no canonical.
+- Assets: `/favicon.ico` 200 image/x-icon 3,370 B; `/icon.svg` 200 image/svg+xml 531 B; `/apple-icon.png` 200 image/png 6,190 B; `/og.png` 200 image/png about 150 KB, header 1200x630. All served by the frontend alone, no API request.
+- Screenshots (`review/m9-3/`): landing 1440x900 and 390x844 (no horizontal overflow on either; navigation shows the new symbol), favicon tab mock, icon concepts, og preview.
+- Dataset counts from `cricket.duckdb` (build `cricsheet-2026-12-03.s3`): 7,530 matches (IPL 1,243, T20I 3,660, ODI 2,627), replay-eligible 6,529 (1,177 / 3,253 / 2,099), 2,512,539 deliveries, 5,699 players. `backend/ai_prepared.json`: 12 records. `npx playwright test --list`: 22 tests in 5 files.
+- Not run (backend unchanged; no interaction changed): pytest (last 106 passed at M9.2 closure), Playwright suite, Gemini calls (none made).
+- Hygiene: `backend/.env`, `data/`, `review/`, `*.sqlite3`, `/docs/*.mp4` ignored; no `.env`, `.duckdb`, `.sqlite3`, `.mp4` or `.parquet` tracked; `backend/ai_prepared.json` tracked by design. Repository https://github.com/gh0gale/Dream11 answers 404 without authentication (private).
