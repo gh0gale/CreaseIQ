@@ -294,3 +294,19 @@ Append one entry per meaningful task. Newest last.
   - README, system_architecture, implementation_roadmap, code_flow, CLAUDE.md and `.env.example` updated;
   - data-release README prepared in `dist/data-release/README.md` (ignored; for the public data repository).
 - **Status:** configuration implemented and validated locally. Not deployed, not committed.
+
+## 2026-12-05 — M9.2 production CORS diagnosis
+
+- Symptom: deployed frontend (`https://creaseiq-live.vercel.app`) showed "The demo server did not start in time"; browser reported missing `Access-Control-Allow-Origin` although the API answered 200.
+- Root cause (configuration, not code): Render `CORS_ORIGINS` still holds `https://creaseiq.vercel.app`, the first-guess origin from runbook step 3.4; step 5 (replace with the real Vercel origin) was not applied. Evidence: production echoes `access-control-allow-origin` only for `Origin: https://creaseiq.vercel.app`; `https://creaseiq-live.vercel.app`, trailing-slash, quoted, http, `http://localhost:3000` and unrelated origins get none.
+- Code path checked: `app/main.py` reads `CORS_ORIGINS` at runtime (comma-separated, whitespace stripped, exact match by Starlette `CORSMiddleware`; methods GET, POST; header Content-Type). No application change needed.
+- Change: `docs/deployment_runbook.md` §4 steps 3.4 and 5 reworded so the placeholder origin is not taken as final, with a curl check.
+- Owner action: set `CORS_ORIGINS=https://creaseiq-live.vercel.app` in the Render dashboard and redeploy; production verification follows.
+
+## 2026-12-05 — M9.2 deployed playback and guided-stop corrections (D-060)
+
+- Measured on the deployed site (Playwright against https://creaseiq-live.vercel.app): replay events per second at 0.5×/1×/2×/5× were 0.40/0.75/1.30/2.10; every step and warm feed took about 250 ms of round trip; no 429 or 503. The first feed of a match not yet computed took about 19 s on Render (1473489 at 200), with steps unaffected.
+- Causes: (1) the driver started each interval only after the previous step response, adding the round trip to every event; (2) the first feed of a match computes its historical evidence once, and two fans at the same moment both computed it; the two-phone stop showed Done once the cursor arrived, so both phones could still show skeletons; (3) a feed sent while the fan was away that landed after the return cleared `returning`, so the catch-up request was never made (reproduced with 250 ms latency); (4) `playTo` overwrote the visitor's speed with the walkthrough's.
+- Frontend: `replay-driver.ts` pacing from send time with due-event batching (`count`, at most 12, clamped to `stopAt`); `store.ts` `playSpeed` for walkthrough runs; `guide.tsx` readiness (every phone's feed at the stop position, catch-up arrived) with a 45 s bound and "Retry this stop"; `personas.ts` `applyFeed(..., asked)` so only the return request's answer ends an absence; `use-latest.ts` retry, used by the phone's feed error.
+- Backend: `/api/replay/{id}/step?count=` (1–12, event unit); single-flight `IntelligenceService.generate`; `IntelligenceService.warm` started at startup when `WARM_REPLAY` is set; `DUCKDB_THREADS` in `shared/db.py`; render.yaml sets both.
+- Phone size: production and local use the same CSS; two-phone screens are 287×622 px at 1440×900 and 230×452 px at a 730 px-high window (height-driven, D-055). No change made.

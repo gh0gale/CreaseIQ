@@ -252,3 +252,12 @@ Record only commands actually run and results actually observed.
   - Full rerun: 20/20 passed (1.7 min).
 - **No Gemini calls were made in M9.2.**
 - **Not done:** any deployed check (no URLs exist yet); a real Render cold start; proxy observation.
+
+## 2026-12-05 — M9.2 deployed playback corrections (D-060)
+
+- Production probes (Playwright, Chrome, against the deployed site; read-only use): speeds 0.40/0.75/1.30/2.10 events/s; two-phone stop and absence stop timings; no non-200 responses. Python probe: uncached first feed on Render about 19 s, steps 0.4–0.8 s meanwhile.
+- Docker `--cpus=0.1 --memory=512m`, cold two-phone stop 100→108: first feeds 11.7 s before, 6.5 s with single-flight and `DUCKDB_THREADS=1`; with `WARM_REPLAY` the warm-up took 52.1 s in the background (ready after 15 s) and the stop's feeds then answered at once; memory 143–151 MiB.
+- `pytest`: 105 passed. `ruff check .`: clean. `tsc --noEmit`, ESLint: clean.
+- Playwright: 22/22 passed (two new tests: pace over a 400 ms link with a speed change while playing; stop readiness with delayed feeds, absence at 5× with 250 ms feeds, speed kept). Both new tests failed on the previous code (8 events vs at least 14; "Done" shown while feeds loaded; catch-up never arriving when the old return handling was forced).
+- Local measurement with 250 ms added to every API call: 0.50/1.00/2.00/5.00 events/s; absence stop including catch-up 16.5 s; visitor speed kept at 1×.
+- Not run: deployed verification of the corrections (not deployed).

@@ -82,3 +82,23 @@ test("behind the intelligence shows the pipeline for the current ball", async ({
   await behind.getByRole("tab", { name: /AI/ }).click();
   await expect(behind).toContainText(/switched off; saved AI text and verified facts shown/);
 });
+
+test("playback keeps the chosen pace over a slow link, and a speed change applies while playing", async ({ page }) => {
+  // M9.2: production steps took ~250 ms of round trip that was added to every interval, so 5× played well below 5×.
+  await page.route("**/api/replay/*/step?*", async (r) => { await new Promise((ok) => setTimeout(ok, 400)); await r.continue(); });
+  await seed(page, { mode: "single", position: 0 });
+  await openSimulation(page);
+  const controls = page.getByRole("region", { name: "Replay controls" }).first();
+  const speed = (label: string) => controls.getByRole("radiogroup", { name: "Playback speed" }).getByRole("radio", { name: label, exact: true }).click();
+  const advance = async (ms: number) => { const a = (await ws(page)).position; await page.waitForTimeout(ms); return (await ws(page)).position - a; };
+  await speed("1×");
+  await controls.getByRole("button", { name: "Play" }).click();
+  await page.waitForTimeout(1_200);
+  const slow = await advance(5_000);
+  await speed("5×");                                                     // while playing: no restart needed
+  await page.waitForTimeout(1_000);
+  const fast = await advance(5_000);
+  await controls.getByRole("button", { name: "Pause" }).click();
+  expect(slow).toBeGreaterThanOrEqual(4);                                // 1×: about one event a second despite 400 ms
+  expect(fast).toBeGreaterThanOrEqual(slow * 3.5);                       // 5×: several due events per update
+});

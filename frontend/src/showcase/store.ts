@@ -3,7 +3,8 @@
 // Evaluator workspace state (M7–M8, M7–M8-R): one shared replay cursor and the evaluator's choices. Per-persona
 // preferences and histories stay in features/f1_tracking/personas.ts (one source of truth each); this store holds only
 //   matchId, position     the shared replay cursor (every phone reads it)
-//   playing, speed        playback; stopAt pauses playback when the cursor reaches it ("play to this moment")
+//   playing, speed        playback; stopAt pauses playback when the cursor reaches it ("play to this moment");
+//                         playSpeed is that run's own pace (the walkthrough's), so the visitor's chosen speed is kept
 //   active, compare       persona ids shown in the phone(s)
 //   mode                  single | compare | traditional | stream
 //   guide, tour           guided-demo step index (null: free exploration) and which tour: full walkthrough or quick highlights
@@ -28,7 +29,7 @@ export type Tour = "full" | "quick";
 export const FEATURED = ["1473458", "1473489", "1512772", "1466426"] as const;
 
 type Workspace = {
-  matchId: string; position: number; playing: boolean; speed: number; stopAt: number | null;
+  matchId: string; position: number; playing: boolean; speed: number; stopAt: number | null; playSpeed: number | null;
   active: string; compare: string; mode: Mode; guide: number | null; tour: Tour; behind: boolean;
   spot: string | null; appTab: { tab: string; seq: number } | null;
   replay: ReplayState | null;
@@ -52,15 +53,15 @@ type Workspace = {
 };
 
 export const useWorkspace = create<Workspace>()(persist((set) => ({
-  matchId: FEATURED[0], position: 0, playing: false, speed: 1000, stopAt: null,
+  matchId: FEATURED[0], position: 0, playing: false, speed: 1000, stopAt: null, playSpeed: null,
   active: "aarav", compare: "rajesh", mode: "stream", guide: null, tour: "full", behind: false,
   spot: null, appTab: null, replay: null, feeds: {}, explanations: {},
   setMatch: (matchId, position = 0) => set((s) => (s.matchId === matchId && s.position === position ? {}
-    : { matchId, position, playing: false, stopAt: null, replay: s.matchId === matchId ? s.replay : null })),
+    : { matchId, position, playing: false, stopAt: null, playSpeed: null, replay: s.matchId === matchId ? s.replay : null })),
   setPosition: (position) => set({ position }),
-  setPlaying: (playing) => set({ playing, stopAt: null }),
-  playTo: (position, speed) => set((s) => ({ playing: true, stopAt: position, speed: speed ?? s.speed })),
-  setSpeed: (speed) => set({ speed }),
+  setPlaying: (playing) => set({ playing, stopAt: null, playSpeed: null }),
+  playTo: (position, speed) => set({ playing: true, stopAt: position, playSpeed: speed ?? null }),
+  setSpeed: (speed) => set({ speed, playSpeed: null }),
   setPersonas: (active, compare) => set((s) => ({ active, compare: compare ?? (s.compare === active ? s.active : s.compare) })),
   setMode: (mode) => set({ mode }),
   setGuide: (guide) => set(guide === null ? { guide, spot: null } : { guide }),

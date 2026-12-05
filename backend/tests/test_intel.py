@@ -175,3 +175,24 @@ def test_intelligence_api_and_evidence_recovery():
         again = c.post("/api/history/query", json=ref["recovery"])
         assert again.status_code == 200 and again.json()["id"] == ref["evidence_id"]
         assert c.get(f"/api/history/evidence/{ref['evidence_id']}/sources").status_code == 200
+
+
+def test_concurrent_requests_for_one_moment_compute_once_and_warm_up_fills_the_cache(env):
+    """M9.2: two fans' feeds at the same moment share one computation (single-flight); WARM_REPLAY precomputes the
+    named moments and ignores unknown matches or positions instead of failing."""
+    import threading
+    _, rs, hs, _ = env
+    svc = IntelligenceService(hs)
+    tl = rs.get(IPL)
+    out: list[dict] = []
+    threads = [threading.Thread(target=lambda: out.append(svc.generate(tl, 104))) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert svc.misses == 1 and svc.hits == 2
+    assert len({len(o["candidates"]) for o in out}) == 1 and sum(o["cached"] for o in out) == 2
+    warm = IntelligenceService(hs)
+    warm.warm(rs, f" {IPL}:0,3,99999 ; nope:1")
+    assert warm.misses == 2
+    assert warm.generate(tl, 3)["cached"] is True

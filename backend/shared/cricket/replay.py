@@ -95,10 +95,11 @@ class ReplayService:
                 return ev.innings, -1 if ev.kind == "innings_start" else 10_000
         return 0, -1
 
-    def step(self, tl: Timeline, position: int, unit: str, forward: bool) -> int:
+    def step(self, tl: Timeline, position: int, unit: str, forward: bool, count: int = 1) -> int:
+        """`count` applies to unit "event": fast playback may advance several recorded events in one update."""
         ev, last = tl.events, len(tl.events) - 1
         if unit == "event":
-            return min(last, position + 1) if forward else max(0, position - 1)
+            return min(last, position + count) if forward else max(0, position - count)
         rng = range(position + 1, last + 1) if forward else range(position - 1, -1, -1)
         if unit == "delivery":
             return next((i for i in rng if ev[i].kind == "delivery"), last if forward else 0)

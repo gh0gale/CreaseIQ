@@ -30,3 +30,7 @@ services:
         value: "true"
       - key: TRUSTED_PROXIES
         value: ""                        # empty: forwarded headers are never trusted (see runbook, KI-043)
+      - key: DUCKDB_THREADS
+        value: "1"                       # 0.1 CPU: one thread cut a cold first feed by about 35 % (M9.2 measurement)
+      - key: WARM_REPLAY                 # background precompute of the walkthrough's moments after start (server cache only)
+        value: "1473458:0,1,2,3,40,100,101,102,103,104,105,106,107,108,379,400,420,440,453,511"

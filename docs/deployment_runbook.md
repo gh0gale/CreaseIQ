@@ -36,6 +36,20 @@ Status: **configuration prepared and validated locally; not deployed.** No accou
 | `/api/ready` while heavy requests run | at most 0.19 s (inside Render's 5 s health-check limit) |
 | Provider calls with AI off | 0; 5 prepared hits (2 explanations, catch-up 379→453, 2 match reports) |
 
+Playback and walkthrough on the deployed site (M9.2 corrections, production measured 2026-12-05 before the fix; after
+the fix measured locally with 250 ms added to every API call, about the production round trip from the evaluator):
+
+| Measure | Production before | After (local, 250 ms latency) |
+|---|---|---|
+| Replay events per second at 0.5× / 1× / 2× / 5× | 0.40 / 0.75 / 1.30 / 2.10 | 0.50 / 1.00 / 2.00 / 5.00 |
+| Absence stop 379→453 (74 events) incl. catch-up | about 35 s at 2 events/s | 16.5 s |
+| Cold first feed of a match, two fans at once (0.1 CPU Docker) | 11.7 s | 6.5 s (single-flight + `DUCKDB_THREADS=1`); about 0.3 s once `WARM_REPLAY` has run (52 s in the background after start) |
+| Uncached first feed of a match on Render (both fans) | 19 s | not yet measured after deployment |
+
+The playback driver times each step from when the previous one was sent and, when the round trip exceeds the interval,
+advances the events that are due in one request (`/step?count=`, at most 12, never past a walkthrough stop). Each
+fan's feed still covers every event since the previous one it saw, so no alert is skipped. Requests stay one in flight.
+
 Expect Render's own spin-up (about a minute) on top of the container start. The frontend waits up to 90 s for `/api/ready`, then offers Retry (§12). Confirm the real figure after deployment.
 
 ## 4. Owner actions, in order
@@ -52,7 +66,7 @@ Nothing here can be done from this repository; each needs the owner's account. N
    1. Sign up at render.com with GitHub. Do **not** add a payment method.
    2. Install the Render GitHub app with access to the private application repository only.
    3. New → Blueprint → select the repository and branch `main`. Render reads `render.yaml` and shows one service, `creaseiq-api`, plan **Free**, no disk. Cancel if any other plan or a disk appears.
-   4. When asked for the `sync: false` values, set `DATASET_URL` to the link from step 1.4 and `CORS_ORIGINS` to `https://creaseiq.vercel.app` (corrected in step 5 if the Vercel name differs).
+   4. When asked for the `sync: false` values, set `DATASET_URL` to the link from step 1.4 and `CORS_ORIGINS` to the planned Vercel origin. This is only a first guess: step 5 must replace it with the real one, or every browser request is blocked.
    5. Apply. The first build downloads and verifies the dataset; the log must show `dataset verified` twice (build and start). Copy the service URL, for example `https://creaseiq-api.onrender.com`.
    6. Open `<service URL>/api/ready` in a browser: it must show `{"ready":true,...}`.
 4. **Vercel (frontend).**
@@ -60,7 +74,7 @@ Nothing here can be done from this repository; each needs the owner's account. N
    2. Add New → Project → import the private repository. Root Directory: `frontend`. Framework: Next.js. Build settings: defaults.
    3. Environment variable `NEXT_PUBLIC_API_URL` = the Render service URL from step 3.5 (no trailing slash). Deploy.
    4. Settings → Deployment Protection: make sure the production domain is public (Vercel Authentication may stay on for previews only). Open the production URL in a private window: it must load without a Vercel login.
-5. **CORS.** In Render, set `CORS_ORIGINS` to the exact production origin (for example `https://creaseiq.vercel.app`, no trailing slash) if it differs from step 3.4, and save; Render redeploys.
+5. **CORS (required).** In Render → creaseiq-api → Environment, set `CORS_ORIGINS` to the exact origin shown in the Vercel address bar, scheme included, no trailing slash, no quotes (deployed value: `https://creaseiq-live.vercel.app`). Several origins are comma-separated. Save and let Render redeploy. Check: `curl -i -H "Origin: <origin>" <service URL>/api/ready` must show `access-control-allow-origin: <origin>`. Without that header the browser drops every response and the page shows the startup-timeout notice even though the API is up.
 6. **Proxy observation (KI-043).** In Render, set `LOG_CLIENT_ADDRESSES=true`, save, open `<service URL>/api/ready` twice from one browser and once from a phone on mobile data, then copy the three `client address:` log lines into the M9.2 thread (they hold IP addresses; share only with the reviewer). Then delete the variable. The trusted range is decided from those lines (§8).
 7. **Send the two URLs** (frontend and backend) back for the deployed verification (§17).
 
@@ -76,6 +90,8 @@ Nothing here can be done from this repository; each needs the owner's account. N
 | `AI_STATE_PERSISTENT` | `false` | the filesystem is ephemeral; generation stays off even if a key were added | yes | no |
 | `RATE_LIMIT_ENABLED` | `true` | API protection | yes | no |
 | `TRUSTED_PROXIES` | empty until §8 is done | which peers may supply `X-Forwarded-For` | no | no |
+| `DUCKDB_THREADS` | `1` | one DuckDB thread: cold first feed at 0.1 CPU 15.8 s to 10.2 s (§3) | no | no |
+| `WARM_REPLAY` | walkthrough moments (`render.yaml`) | background precompute after start, server cache only (§3) | no | no |
 | `LOG_CLIENT_ADDRESSES` | unset (`true` only during §4.6) | logs the proxy chain for `/api/ready` | no | logs contain IP addresses |
 | `GEMINI_API_KEY` | **not set** | — | must be absent | yes |
 

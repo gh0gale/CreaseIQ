@@ -20,7 +20,7 @@ import { ConventionalScoreboard, Scorecard } from "@/features/f3_match/match-ove
 import Companion from "./companion";
 import { Browse, Featured, Recommended } from "./catalogue";
 import { FAN_STORY, FanAvatar, fanSummary } from "./fans";
-import { currentStop, GuidePanel, GuideStart, leaveGuide } from "./guide";
+import { currentStop, GuidePanel, GuideStart, leaveGuide, stopSpeed } from "./guide";
 import PhoneFrame from "./phone";
 import StreamView from "./stream";
 import { type Driver, useReplayDriver } from "./replay-driver";
@@ -112,7 +112,7 @@ function Playback({ d }: { d: Driver }) {
     if (playing) { ws.setPlaying(false); return; }
     const stop = currentStop();
     const to = stop?.play?.to ?? stop?.absence?.to;
-    if (to !== undefined && ws.position < to) { ws.playTo(to); return; }
+    if (to !== undefined && ws.position < to) { ws.playTo(to, stopSpeed(stop ?? {})); return; }
     if (stop) leaveGuide();
     ws.setPlaying(true);
   };

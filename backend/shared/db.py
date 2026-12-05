@@ -30,7 +30,9 @@ class Database:
             self.error = f"Analytical database not found at {self.path}. Run the data build (see README)."
             return
         try:
-            self._con = duckdb.connect(str(self.path), read_only=True)
+            # DUCKDB_THREADS (optional, M9.2): one thread avoids parallel-scan overhead on a fractional-CPU host.
+            threads = os.environ.get("DUCKDB_THREADS", "").strip()
+            self._con = duckdb.connect(str(self.path), read_only=True, config={"threads": int(threads)} if threads else {})
             self.info = {k: json.loads(v) for k, v in self._con.execute("SELECT key, value FROM dataset_info").fetchall()}
         except duckdb.Error as e:
             self.error = f"Could not open analytical database: {e}"

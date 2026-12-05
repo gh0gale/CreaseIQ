@@ -56,3 +56,29 @@ test("full walkthrough: every stop lands on its semantic target, catch-up and re
   await expect(page.locator("#behind")).toContainText(/answers/);
   await expect(phones(page).first()).not.toContainText(/won by|Open your match report/);
 });
+
+test("a guided stop says Done only once both phones have their content, and the visitor's speed is kept", async ({ page }) => {
+  // M9.2: on a cold free host the feeds lag the replay; the stop must wait for them instead of claiming success.
+  let slow = true;
+  // After that, every feed keeps a production-like 250 ms delay: a feed sent while Rajesh is away then lands after he
+  // is back, which must not cost him his catch-up.
+  await page.route("**/api/replay/*/feed", async (r) => { await new Promise((ok) => setTimeout(ok, slow ? 6_000 : 250)); await r.continue(); });
+  await openSimulation(page);
+  await page.getByRole("button", { name: /Quick highlights/ }).click();
+  await page.getByRole("button", { name: /^Stop 4:/ }).click();
+  await expect.poll(async () => (await ws(page)).position, { timeout: 30_000 }).toBe(108);
+  const panel = page.getByRole("region", { name: "Walkthrough" }).first();
+  await expect(panel).toContainText("Loading both fans' insights");
+  await expect(panel).not.toContainText("Done.");
+  slow = false;
+  await expect(panel).toContainText("Done. Same score on both phones", { timeout: 30_000 });
+  for (const ph of await phones(page).all()) await expect(ph.locator("[data-feed-position='108']")).toBeVisible();
+
+  await next(page);                                                      // step away, come back at 5×
+  const started = Date.now();
+  await expect(panel).toContainText("is back. His catch-up is at the top", { timeout: 60_000 });
+  expect(Date.now() - started).toBeLessThan(40_000);
+  expect((await ws(page)).position).toBe(453);
+  await expect(phones(page).first()).toContainText("33 balls (5.3 overs)");
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("creaseiq-workspace-r") ?? "{}").state.speed)).toBe(1000);
+});

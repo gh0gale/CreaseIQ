@@ -63,7 +63,7 @@ export default function Companion({ personaId }: { personaId: string }) {
   const [seenSeq, setSeenSeq] = useState(0);
   if (requested && requested.seq !== seenSeq) { setSeenSeq(requested.seq); setTab(requested.tab as Tab); }
   const [centre, setCentre] = useState<{ unread: number; focus: string | null } | null>(null);
-  const { feed, error } = useFeed(personaId, matchId, position);
+  const { feed, error, retry } = useFeed(personaId, matchId, position);
   const away = hist?.awayFrom !== null && hist?.awayFrom !== undefined && !hist.returning;
   if (!prefs) return <Empty>This profile no longer exists. Choose another fan.</Empty>;
   const openAlert = (n: Notification) => { setCentre({ unread: hist?.unread ?? 0, focus: n.id }); usePersonas.getState().markRead(personaId, matchId); };
@@ -78,7 +78,7 @@ export default function Companion({ personaId }: { personaId: string }) {
         </header>
         <NotificationBanner personaId={personaId} matchId={matchId} onOpen={openAlert} />
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 py-2.5">
-          {error && <ErrorNote message={error} />}
+          {error && <ErrorNote message={error} onRetry={retry} />}
           {away ? (
             <div className="flex flex-col items-center gap-2 py-20 text-center">
               <Moon className="text-muted" size={28} aria-hidden />

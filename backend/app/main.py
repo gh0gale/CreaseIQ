@@ -6,6 +6,7 @@ Endpoints are sync `def`: DuckDB is a blocking in-process engine, so FastAPI run
 """
 import datetime as dt
 import os
+import threading
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
@@ -71,6 +72,7 @@ from shared.history.scope import COMPETITION_FORMAT, InvalidScope, Scope
 from shared.history.service import EvidenceNotFound, HistoryService
 
 MAX_PAGE_SIZE = 100
+MAX_STEP_EVENTS = 12      # recorded events one playback update may advance (fast playback over a slow link)
 
 
 def get_db(request: Request) -> Database:
@@ -119,6 +121,8 @@ def create_app(db: Database | None = None, ai: AIProvider | None = None, limits:
         app.state.events = EventLog()
         app.state.ai = ai or AIProvider()
         app.state.ai.dataset = app.state.db.info.get("build_version") or ""
+        if (spec := os.environ.get("WARM_REPLAY", "").strip()) and app.state.db.ready:
+            threading.Thread(target=app.state.intel.warm, args=(app.state.replay, spec), daemon=True).start()
         yield
         app.state.db.close()
 
@@ -188,9 +192,10 @@ def create_app(db: Database | None = None, ai: AIProvider | None = None, limits:
 
     @app.get("/api/replay/{match_id}/step", response_model=ReplayState)
     def replay_step(request: Request, tl: TL, position: Position, unit: ReplayUnit = "event",
-                    direction: Literal["forward", "back"] = "forward"):
+                    direction: Literal["forward", "back"] = "forward",
+                    count: Annotated[int, Query(ge=1, le=MAX_STEP_EVENTS)] = 1):
         svc: ReplayService = request.app.state.replay
-        return svc.state(tl, svc.step(tl, checked(tl, position), unit, direction == "forward"))
+        return svc.state(tl, svc.step(tl, checked(tl, position), unit, direction == "forward", count))
 
     @app.get("/api/replay/{match_id}/seek", response_model=ReplayState)
     def replay_seek(request: Request, tl: TL, innings: Annotated[int, Query(ge=1, le=2)],

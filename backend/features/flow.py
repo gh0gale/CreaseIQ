@@ -13,6 +13,7 @@ active groups, and evidence ids are keyed by analytical context, so routine deli
 """
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from collections import OrderedDict
@@ -32,6 +33,8 @@ from shared.ai.provider import AIProvider
 from shared.cricket.state import replay
 
 # trigger-group category -> builder (F3 match.*, F4 player.*)
+log = logging.getLogger("flow")
+
 BUILDERS = {
     "match.preview": f3.b_preview, "match.target": f3.b_target, "match.checkpoint": f3.b_checkpoint,
     "match.first_innings_outlook": f3.b_outlook, "match.chase": f3.b_chase, "match.final_over": f3.b_final_over,
@@ -67,15 +70,52 @@ class IntelligenceService:
         self.hist = history
         self._cache: OrderedDict[tuple[str, int], dict] = OrderedDict()
         self._lock = threading.Lock()
+        self._inflight: dict[tuple[str, int], threading.Lock] = {}
         self.hits = self.misses = 0
 
-    def generate(self, tl, position: int) -> dict:
-        key = (tl.data.match["match_id"], position)
+    def _cached(self, key: tuple[str, int]) -> dict | None:
         with self._lock:
-            if key in self._cache:
-                self._cache.move_to_end(key)
-                self.hits += 1
-                return {**self._cache[key], "cached": True}
+            if key not in self._cache:
+                return None
+            self._cache.move_to_end(key)
+            self.hits += 1
+            return {**self._cache[key], "cached": True}
+
+    def generate(self, tl, position: int) -> dict:
+        """Single-flight per (match, position): concurrent requests for the same moment (two fans' feeds, the
+        explanations) wait for one computation instead of repeating it, which matters on a 0.1-CPU host (M9.2)."""
+        key = (tl.data.match["match_id"], position)
+        if (hit := self._cached(key)) is not None:
+            return hit
+        with self._lock:
+            gate = self._inflight.setdefault(key, threading.Lock())
+        with gate:
+            if (hit := self._cached(key)) is not None:
+                return hit
+            try:
+                return self._generate(tl, position, key)
+            finally:
+                with self._lock:
+                    self._inflight.pop(key, None)
+
+    def warm(self, replay, spec: str) -> None:
+        """Precompute moments named by WARM_REPLAY ("match:pos,pos;match:pos"), in order, in a background thread at
+        startup. Server-side cache only: nothing reaches a browser before its replay cursor gets there. On a
+        sleeping free host the first visitor otherwise pays each match's cold evidence queries (M9.2, KI-054)."""
+        t0 = time.perf_counter()
+        try:
+            for part in filter(None, (p.strip() for p in spec.split(";"))):
+                match_id, _, positions = part.partition(":")
+                tl = replay.get(match_id.strip())
+                for p in (int(x) for x in positions.split(",") if x.strip()):
+                    if tl is not None and 0 <= p < len(tl.events):
+                        self.generate(tl, p)
+            log.warning("warm-up done in %.1f s", time.perf_counter() - t0)
+        except Exception:                                   # a bad spec must never affect serving
+            log.exception("warm-up stopped")
+
+    def _generate(self, tl, position: int, key: tuple[str, int]) -> dict:
+        with self._lock:
             self.misses += 1
         t0, q0 = time.perf_counter(), self.hist.misses
         tr = trace(tl, position)

@@ -81,3 +81,16 @@ def test_validation_and_eligibility(client):
     assert client.get(f"/api/replay/{IPL}/state", params={"position": 4_000}).status_code == 422
     assert client.get(f"/api/replay/{IPL}/step", params={"position": 0, "unit": "ball"}).status_code == 422
     assert client.get(f"/api/replay/{IPL}/seek", params={"innings": 2, "over": 21}).status_code == 422
+
+
+def test_step_count_advances_several_events_clamped_and_bounded(client):
+    """M9.2: fast playback advances several recorded events per request, never past the last one."""
+    one = client.get(f"/api/replay/{IPL}/step", params={"position": 100}).json()
+    five = client.get(f"/api/replay/{IPL}/step", params={"position": 100, "count": 5}).json()
+    assert (one["position"], five["position"]) == (101, 105)
+    assert five == client.get(f"/api/replay/{IPL}/state", params={"position": 105}).json()
+    last = client.get(f"/api/replay/{IPL}/step", params={"position": 0, "unit": "innings", "direction": "forward"}).json()
+    end = client.get(f"/api/replay/{IPL}/step", params={"position": 505, "count": 12}).json()
+    assert end["is_final"] and end["position"] >= last["position"]
+    assert client.get(f"/api/replay/{IPL}/step", params={"position": 100, "count": 13}).status_code == 422
+    assert client.get(f"/api/replay/{IPL}/step", params={"position": 100, "count": 0}).status_code == 422

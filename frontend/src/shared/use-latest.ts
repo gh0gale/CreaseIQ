@@ -6,10 +6,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export type Latest<T> = { data: T | null; key: string | null; error: string | null; busy: boolean };
+export type Latest<T> = { data: T | null; key: string | null; error: string | null; busy: boolean; retry: () => void };
 
 export function useLatest<T>(key: string | null, load: (key: string) => Promise<T>): Latest<T> {
-  const [state, setState] = useState<Latest<T>>({ data: null, key: null, error: null, busy: false });
+  const [state, setState] = useState<Omit<Latest<T>, "retry">>({ data: null, key: null, error: null, busy: false });
+  const [attempt, setAttempt] = useState(0);   // retry: request the current key again after a failure
   const busy = useRef(false);
   const pending = useRef<string | null>(null);
   const loader = useRef(load);
@@ -41,7 +42,7 @@ export function useLatest<T>(key: string | null, load: (key: string) => Promise<
         .finally(() => { busy.current = false; run(); });
     };
     run();
-  }, [key]);
+  }, [key, attempt]);
 
-  return state;
+  return { ...state, retry: () => setAttempt((n) => n + 1) };
 }

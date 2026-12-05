@@ -40,7 +40,8 @@ type Store = {
   leave: (personaId: string, matchId: string, position: number) => void;
   comeBack: (personaId: string, matchId: string) => void;
   dismissCatchUp: (personaId: string, matchId: string) => void;
-  applyFeed: (personaId: string, r: FeedResponse) => void;
+  /** asked: the request was the return from an absence (sent while `returning`), so it carries the catch-up. */
+  applyFeed: (personaId: string, r: FeedResponse, asked?: boolean) => void;
   resetHistory: (personaId: string, matchId: string) => void;
 };
 
@@ -119,8 +120,10 @@ export const usePersonas = create<Store>()(persist((set) => ({
   resetHistory: (personaId, matchId) => set((s) => ({ history: { ...s.history, [historyKey(personaId, matchId)]: EMPTY } })),
 
   // Applies one feed response to this persona's history: seek back drops later notifications; new notifications
-  // are deduplicated against delivered event ids; a return from absence keeps its catch-up until dismissed.
-  applyFeed: (personaId, r) => set((s) => {
+  // are deduplicated against delivered event ids; a return from absence keeps its catch-up until dismissed. Only the
+  // response to the return request ends the absence: a response requested while still away that lands after the fan
+  // came back must not consume the return, or the catch-up would never be requested (M9.2, seen at 250 ms latency).
+  applyFeed: (personaId, r, asked = false) => set((s) => {
     const k = historyKey(personaId, r.match_id);
     const h = s.history[k] ?? EMPTY;
     const pos = r.position;
@@ -137,7 +140,8 @@ export const usePersonas = create<Store>()(persist((set) => ({
     tray = [...fresh.reverse(), ...tray].slice(0, MAX_TRAY);
     const entries = Object.entries(delivered);
     if (entries.length > MAX_DELIVERED) delivered = Object.fromEntries(entries.sort((a, b) => b[1] - a[1]).slice(0, MAX_DELIVERED));
-    const away = h.awayFrom !== null && !h.returning;
+    const answered = h.returning && asked;
+    const away = h.awayFrom !== null && !answered;
     return {
       history: {
         ...s.history,
@@ -146,9 +150,9 @@ export const usePersonas = create<Store>()(persist((set) => ({
           unread: back ? 0 : Math.min(MAX_TRAY, (h.unread ?? 0) + fresh.length),
           lastSeen: away ? h.lastSeen : pos,
           awayFrom: away ? Math.min(h.awayFrom ?? pos, pos) : null,
-          returning: false,
+          returning: h.returning && !answered,
           // First visit keeps the match-so-far overview; a return keeps its catch-up until dismissed.
-          catchUp: h.returning || (h.since === null && h.lastSeen === null) ? r.catch_up : back ? null : h.catchUp,
+          catchUp: answered || (h.since === null && h.lastSeen === null) ? r.catch_up : back ? null : h.catchUp,
         },
       },
     };

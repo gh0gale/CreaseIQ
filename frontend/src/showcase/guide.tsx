@@ -13,14 +13,19 @@
 // notification id, candidate id or player id), so a step never rings whichever card happens to sit in that place.
 
 import { ArrowLeft, ArrowRight, LogOut, Moon, Play, RotateCcw, Sun } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { type History, historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import { showNewInsight } from "@/features/f5_feed/for-you";
 import { type Mode, type Tour, useWorkspace } from "./store";
 
 const GUIDE_MATCH = "1473458";
 const AUTOPLAY_DELAY_MS = 900;
-const AWAY_SPEED_MS = 200;
+const AWAY_SPEED_MS = 200;   // 5×: the absence plays on quickly
+const PLAY_SPEED_MS = 1000;  // 1×: alert stops play at normal pace
+/** How long a stop waits for its content after the replay reaches the stop's moment before offering a retry. */
+const READY_LIMIT_MS = 45_000;
+/** Pace of a stop that plays by itself; the visitor's own speed setting is kept for free play. */
+export const stopSpeed = (c: { absence?: unknown }) => (c.absence ? AWAY_SPEED_MS : PLAY_SPEED_MS);
 
 // What the visitor was doing before a tour started: fans, view, match and cursor, and their own alert/catch-up history
 // for the tour's fans on the tour match (the tour resets those). Leaving on purpose puts all of it back.
@@ -146,8 +151,7 @@ export function goToCheckpoint(i: number) {
   if (c.absence) usePersonas.getState().leave(c.active, GUIDE_MATCH, c.absence.from);
   const to = c.play?.to ?? c.absence?.to;
   if (to !== undefined) {
-    const speed = c.absence ? AWAY_SPEED_MS : 1000;
-    setTimeout(() => { if (useWorkspace.getState().guide === i) useWorkspace.getState().playTo(to, speed); }, AUTOPLAY_DELAY_MS);
+    setTimeout(() => { if (useWorkspace.getState().guide === i) useWorkspace.getState().playTo(to, stopSpeed(c)); }, AUTOPLAY_DELAY_MS);
   }
 }
 
@@ -185,22 +189,47 @@ export function leaveGuide(restore = false) {
   before = null;
 }
 
-/** Step away, come back: the stop puts the fan's phone down and plays on by itself; when the replay reaches the end of
- * the absence the fan comes back and the catch-up is ringed. */
+/** True once `waiting` has lasted READY_LIMIT_MS (a stop's content has not arrived): the stop then offers a retry
+ * instead of a skeleton or a "Done" that is not true. */
+function useOverdue(waiting: boolean): boolean {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setOver(true), READY_LIMIT_MS);
+    return () => { clearTimeout(t); setOver(false); };
+  }, [waiting]);
+  return waiting && over;
+}
+
+function Waiting({ text, overdue }: { text: string; overdue: boolean }) {
+  if (!overdue) return <p className="flex items-center gap-2 text-[13px] font-medium text-accent" role="status"><span className="live-dot" aria-hidden />{text}</p>;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-danger" role="alert">
+      The demo server is taking longer than usual.
+      <button className="btn btn-sm" onClick={() => { const g = useWorkspace.getState().guide; if (g !== null) goToCheckpoint(g); }}>Retry this stop</button>
+    </p>
+  );
+}
+
+/** Step away, come back: the stop puts the fan's phone down and plays on by itself at 5×; when the replay reaches the
+ * end of the absence the fan comes back, and the stop reports him back only once his catch-up has arrived. */
 function AwayStory({ c }: { c: Checkpoint & { absence: { from: number; to: number } } }) {
   const position = useWorkspace((s) => s.position);
   const playing = useWorkspace((s) => s.playing);
   const h = usePersonas((s) => s.history[historyKey(c.active, GUIDE_MATCH)]);
   const label = usePersonas((s) => s.personas[c.active]?.label ?? c.active);
   const away = h?.awayFrom !== null && h?.awayFrom !== undefined && !h.returning;
+  const caughtUp = !away && (h?.catchUp?.to_position ?? -1) >= c.absence.to;
+  const overdue = useOverdue(position >= c.absence.to && !caughtUp);
   useEffect(() => {
     if (!away || position < c.absence.to) return;
     usePersonas.getState().comeBack(c.active, GUIDE_MATCH);
     useWorkspace.getState().setSpot("summary");
   }, [away, position, c]);
-  if (away && playing) return <p className="flex items-center gap-2 text-[13px] font-medium text-accent"><Moon size={14} aria-hidden />{label} is away. The match plays on without him…</p>;
-  if (away) return <button className="btn btn-dark w-full" onClick={() => useWorkspace.getState().playTo(c.absence.to, AWAY_SPEED_MS)}><Moon size={14} aria-hidden />Play on while {label} is away</button>;
-  if (position >= c.absence.to) return <p className="flex items-center gap-2 text-[13px] font-medium text-success"><Sun size={14} aria-hidden />{label} is back. His catch-up is at the top of the phone.</p>;
+  if (away && playing) return <p className="flex items-center gap-2 text-[13px] font-medium text-accent"><Moon size={14} aria-hidden />{label} is away. The match plays on at 5× without him…</p>;
+  if (away && position < c.absence.to) return <button className="btn btn-dark w-full" onClick={() => useWorkspace.getState().playTo(c.absence.to, stopSpeed(c))}><Moon size={14} aria-hidden />Play on while {label} is away</button>;
+  if (caughtUp) return <p className="flex items-center gap-2 text-[13px] font-medium text-success"><Sun size={14} aria-hidden />{label} is back. His catch-up is at the top of the phone.</p>;
+  if (position >= c.absence.to) return <Waiting text={`${label} is back. Loading his catch-up…`} overdue={overdue} />;
   return null;
 }
 
@@ -208,6 +237,9 @@ function PlayTo({ c }: { c: Checkpoint & { play: { to: number; label: string; do
   const position = useWorkspace((s) => s.position);
   const playing = useWorkspace((s) => s.playing);
   const fed = useWorkspace((s) => s.feeds[c.active]?.position);
+  // Every phone of the stop must have its feed for the end position before the stop says "Done".
+  const ready = useWorkspace((s) => [c.active, c.compare].every((id) => !id || (s.feeds[id]?.match_id === GUIDE_MATCH && s.feeds[id]?.position === s.position)));
+  const overdue = useOverdue(position >= c.play.to && !playing && !ready);
   // Bounded readiness: reveal only once the fan's feed for the end position has arrived (the reveal is the fan's own
   // "New insight" control, so it does nothing when no newer insight is offered).
   useEffect(() => {
@@ -215,9 +247,10 @@ function PlayTo({ c }: { c: Checkpoint & { play: { to: number; label: string; do
     showNewInsight(c.active, GUIDE_MATCH);
     useWorkspace.getState().setSpot(c.reveal.spot);
   }, [c, playing, position, fed]);
-  if (position >= c.play.to) return <p className="text-[13px] font-medium text-success">{c.play.done}</p>;
+  if (position >= c.play.to && ready) return <p className="text-[13px] font-medium text-success">{c.play.done}</p>;
+  if (position >= c.play.to && !playing) return <Waiting text={c.compare ? "Loading both fans' insights…" : "Loading the insight…"} overdue={overdue} />;
   if (playing) return <p className="flex items-center gap-2 text-[13px] font-medium text-accent"><span className="live-dot" aria-hidden />Playing the match…</p>;
-  return <button className="btn btn-dark w-full" onClick={() => useWorkspace.getState().playTo(c.play.to, 1000)}><Play size={14} aria-hidden />{c.play.label}</button>;
+  return <button className="btn btn-dark w-full" onClick={() => useWorkspace.getState().playTo(c.play.to, stopSpeed(c))}><Play size={14} aria-hidden />{c.play.label}</button>;
 }
 
 /** The current stop: what it shows, what to try, Back / Next and progress. */

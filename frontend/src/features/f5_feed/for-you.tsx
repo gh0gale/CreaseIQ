@@ -101,10 +101,11 @@ export function useFeed(personaId: string, matchId: string, position: number) {
   const r = useLatest<FeedResponse>(key, async () => {
     const s = usePersonas.getState();
     const hk = historyKey(personaId, matchId);
+    const asked = s.history[hk]?.returning ?? false;
     const body = requestBody(s.history[hk], s.personas[personaId], position);
     const f = await apiPost<FeedResponse>(`/api/replay/${encodeURIComponent(matchId)}/feed`, body);
     const before = new Set((usePersonas.getState().history[hk]?.tray ?? []).map((n) => n.id));
-    usePersonas.getState().applyFeed(personaId, f);
+    usePersonas.getState().applyFeed(personaId, f, asked);
     const tray = usePersonas.getState().history[hk]?.tray ?? [];
     clearBanner(personaId, matchId, f.position);
     pushBanner(personaId, matchId, tray.filter((n) => !before.has(n.id) && n.position <= f.position));
@@ -113,7 +114,7 @@ export function useFeed(personaId: string, matchId: string, position: number) {
     return f;
   });
   const feed = r.data?.match_id === matchId && r.data.persona_id === personaId ? r.data : null;
-  return { feed, busy: r.busy, error: r.error, stale: feed !== null && feed.position !== position };
+  return { feed, busy: r.busy, error: r.error, retry: r.retry, stale: feed !== null && feed.position !== position };
 }
 
 function useExplanations(personaId: string, matchId: string, position: number, cards: FeedCard[], prefs: Preferences | undefined,
