@@ -91,41 +91,65 @@ export class ApiError extends Error {
 
 type Params = Record<string, string | number | boolean | string[] | undefined | null>;
 
+// Availability (M9.1). A sleeping or restarting host answers with a network error or 502/503/504: every request then
+// waits on one shared readiness poll (bounded, WAKE_LIMIT_MS) and retries once. 429 is never retried automatically.
+const WAKE_LIMIT_MS = 90_000;
+const WAKE_POLL_MS = 3_000;
+const STARTING = new Set([0, 502, 503, 504]);
+let waking: Promise<boolean> | null = null;
+
+function waitForBackend(): Promise<boolean> {
+  waking ??= (async () => {
+    const until = Date.now() + WAKE_LIMIT_MS;
+    while (Date.now() < until) {
+      try {
+        const r = await fetch(new URL("/api/ready", API_URL));
+        if (r.ok) return true;
+      } catch { /* still starting */ }
+      await new Promise((ok) => setTimeout(ok, WAKE_POLL_MS));
+    }
+    return false;
+  })().finally(() => { waking = null; });
+  return waking;
+}
+
+function failure(status: number, data: unknown, retryAfter: string | null): ApiError {
+  const detail = typeof (data as { detail?: unknown } | null)?.detail === "string" ? (data as { detail: string }).detail : null;
+  if (status === 0) return new ApiError(0, "The demo server is unreachable or still starting. Retry in a minute.");
+  if (status === 429) return new ApiError(429, `Too many requests right now; retry in ${retryAfter ?? "a few"} s.`);
+  if (status === 502 || status === 504) return new ApiError(status, "The demo server is starting or busy. Retry shortly.");
+  return new ApiError(status, detail ?? `HTTP ${status}`);
+}
+
+async function send(url: URL, init: RequestInit, okStatus?: number, retried = false): Promise<unknown> {
+  let res: Response | null = null;
+  try {
+    res = await fetch(url, init);
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+  }
+  const status = res?.status ?? 0;
+  if (res && (res.ok || status === okStatus)) return res.json().catch(() => null);
+  if (!retried && STARTING.has(status) && !init.signal?.aborted && await waitForBackend()) {
+    return send(url, init, okStatus, true);
+  }
+  throw failure(status, res ? await res.json().catch(() => null) : null, res?.headers.get("Retry-After") ?? null);
+}
+
 export async function api<T>(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> {
   const url = new URL(path, API_URL);
   for (const [k, v] of Object.entries(params)) {
     if (v === undefined || v === null || v === "") continue;
     for (const item of Array.isArray(v) ? v : [v]) url.searchParams.append(k, String(item));
   }
-  let res: Response;
-  try {
-    res = await fetch(url, { signal });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, `Backend unreachable at ${API_URL}`);
-  }
-  const body = await res.json().catch(() => null);
-  if (!res.ok && !(path === "/api/ready" && res.status === 503)) {
-    const detail = typeof body?.detail === "string" ? body.detail : `HTTP ${res.status}`;
-    throw new ApiError(res.status, detail);
-  }
-  return body as T;
+  return (await send(url, { signal }, path === "/api/ready" ? 503 : undefined)) as T;
 }
 
 /** POST a JSON body (evidence recovery queries, personalised feed and event requests). */
 export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(new URL(path, API_URL), {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
-    });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, `Backend unreachable at ${API_URL}`);
-  }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, typeof data?.detail === "string" ? data.detail : `HTTP ${res.status}`);
-  return data as T;
+  return (await send(new URL(path, API_URL), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
+  })) as T;
 }
 
 // ---- Replay (M2). Mirrors ReplayMeta / ReplayState in backend/app/schemas.py. ----------------------------------
@@ -381,6 +405,25 @@ export type AIStatus = {
   enabled: boolean; provider: string; model: string; configured: boolean; mock: boolean; timeout_seconds: number;
   max_concurrency: number; cache_size: number; cached: number; calls: number; cache_hits: number; failures: number;
   input_tokens: number; output_tokens: number; regenerations: number; failure_kinds: Record<string, number>;
+  /** Whether new AI text can be written now (M9.1); saved AI text is served in every state. */
+  generation?: "enabled" | "disabled" | "unconfigured" | "ephemeral_storage" | "budget_exhausted" | "budget_unavailable";
+  budget?: { attempts_used: number; attempts_limit: number; exhausted: boolean; resets: string };
+  store?: { runtime: number; prepared: number; persistent: boolean };
 };
+
+/** One plain line on what the AI can do right now; verified facts are always shown. */
+export function aiStatusText(ai: AIStatus | null): string {
+  if (!ai) return "status unknown, verified facts shown";
+  if (ai.mock) return "mock (tests only)";
+  const state = ai.generation ?? (ai.enabled && ai.configured ? "enabled" : ai.enabled ? "unconfigured" : "disabled");
+  switch (state) {
+    case "enabled": return `${ai.provider} ${ai.model}, grounded in verified facts`;
+    case "budget_exhausted": return `today's AI allowance is used up (resets ${ai.budget?.resets ?? "00:00 UTC"}); saved AI text and verified facts shown`;
+    case "disabled": return "switched off; saved AI text and verified facts shown";
+    case "ephemeral_storage": return "new AI text paused on this host; saved AI text and verified facts shown";
+    case "budget_unavailable": return "paused (usage ledger unavailable); saved AI text and verified facts shown";
+    default: return "not configured; saved AI text and verified facts shown";
+  }
+}
 
 export type Recommendations ={ items: (MatchSummary & { reason: string })[]; unmatched: { players: string[]; teams: string[] }; note: string };

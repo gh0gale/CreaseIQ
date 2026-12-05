@@ -44,3 +44,24 @@ review/
 
 # Screen recordings (too large for GitHub; keep locally)
 *.mp4
+
+# Local walkthrough recordings
+/docs/*.mp4
+
+# Runtime AI state (budget ledger, runtime cache): SQLite, per host
+backend/var/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Browser test outputs
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+
+# Packaged dataset artefacts (built by tools/package_dataset)
+/dist/
+
+# Playwright production build
+/frontend/.next-e2e/

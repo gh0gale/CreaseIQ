@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { api, type AIStatus, type DatasetInfo, type IntelCandidate, type IntelligenceResponse } from "@/lib/api";
+import { aiStatusText, api, type AIStatus, type DatasetInfo, type IntelCandidate, type IntelligenceResponse } from "@/lib/api";
 import { useLatest } from "@/shared/use-latest";
 import EvidenceExplorer, { TierBadge } from "@/shared/evidence-explorer";
 import { eventText, human } from "@/shared/cricket";
@@ -215,7 +215,7 @@ export default function Behind() {
               )}
               <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                 {top && <span className="font-semibold text-fg">{topAi?.explanation ? SOURCE[topAi.source] ?? topAi.source : "Verified text (no AI explanation for this card yet)"}</span>}
-                {ai && <span>{ai.configured && !ai.mock ? `${ai.provider[0].toUpperCase()}${ai.provider.slice(1)} · ${ai.model}` : "AI not configured"}</span>}
+                {ai && <span>AI: {aiStatusText(ai)}</span>}
                 {ai && <span>{ai.calls} written · {ai.cache_hits} reused · {ai.failures} fell back to verified text</span>}
               </p>
             </div>

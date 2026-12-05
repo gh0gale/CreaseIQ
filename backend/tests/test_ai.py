@@ -355,3 +355,24 @@ def test_standard_evidence_is_not_described_as_limited(client):
     assert not grounding.check(["The sample is limited here."], set(), **args)            # check skipped
     assert grounding.check(["Mounting pressure on MI."], set(), supplied_text="{}", **args)
     assert not grounding.check(["Bowling pressure index."], set(), supplied_text='{"x": "pressure"}', **args)
+
+
+def test_stored_explanation_is_served_when_ai_is_off(client, tmp_path):
+    """M9.1: with no provider, a validated stored record is still used (the F5 path must not skip the cache)."""
+    seen = []
+    m = use(client, grounded)
+    first = client.app.state.ai.generate
+    client.app.state.ai.generate = lambda req: seen.append(req) or first(req)
+    produced = explain(client, [KOHLI_BUMRAH])[0]
+    assert produced["source"] == "mock" and m.calls == 1
+    off = AIProvider(AIConfig(enabled=False, state_path=str(tmp_path / "s.db"), cache_size=64))
+    off.dataset = client.app.state.ai.dataset
+    req = seen[0]
+    off.store.put(off.key(req), {"task": req.task, "prompt_version": req.prompt_version, "provider": off.cfg.provider,
+                                 "model": off.cfg.model, "dataset": off.dataset, "source": "ai",
+                                 "output": {k: produced[k] for k in ("headline", "explanation", "observations",
+                                                                     "evidence_ids", "focus")}, "meta": {}})
+    client.app.state.ai = off
+    again = explain(client, [KOHLI_BUMRAH])[0]
+    assert again["source"] == "ai_cached" and again["meta"]["cache"] == "runtime"
+    assert off.status()["budget"]["attempts_used"] == 0

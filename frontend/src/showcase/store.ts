@@ -17,6 +17,13 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { ExplanationsResponse, FeedResponse, ReplayState } from "@/lib/api";
 
 export type Mode = "single" | "compare" | "traditional" | "stream";
+
+/** CSS selector for one walkthrough spot target: "name" or "name#ref" (data-ref contains ref: a notification, candidate
+ * or player id). */
+export const spotSelector = (target: string) => {
+  const [name, ref] = target.split("#");
+  return `[data-tour="${name}"]${ref ? `[data-ref*="${ref}"]` : ""}`;
+};
 export type Tour = "full" | "quick";
 export const FEATURED = ["1473458", "1473489", "1512772", "1466426"] as const;
 

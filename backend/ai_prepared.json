@@ -1,0 +1,582 @@
+{
+ "about": "Prepared grounded AI narration for the CreaseIQ guided tours (genuine provider output, validated at generation and again before each use). Built by tools/prepare_ai.py.",
+ "dataset": "cricsheet-2026-12-03.s3",
+ "provider": "gemini",
+ "model": "gemini-3.5-flash-lite",
+ "prompt_versions": [
+  "f5.explain.5",
+  "f6.summary.6"
+ ],
+ "records": [
+  {
+   "key": "df94538f03240f5e6d353e37ab32d8e9",
+   "task": "catch_up",
+   "prompt_version": "f6.summary.6",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Mumbai Indians chase update",
+    "what_happened": "Scoring slowed for Mumbai Indians in overs 9 to 11. SA Yadav was dismissed caught by LS Livingstone off Yash Dayal for 28 off 26. HH Pandya came to the crease. Mumbai Indians later scored 48 runs in overs 12 to 14, including 22 runs from over 14 bowled by JR Hazlewood and 19 runs from over 15 bowled by KH Pandya. Tilak Varma and HH Pandya formed a 52-run partnership from 15 balls.",
+    "what_mattered_to_you": "Mumbai Indians reached 159/4 by 15.4 overs with 6 wickets in hand.",
+    "situation_change": "Mumbai Indians needed 88 runs from 38 balls, and later needed 63 runs from 26 balls.",
+    "what_matters_now": "Mumbai Indians need 63 runs from 26 balls with 6 wickets in hand.",
+    "evidence_ids": [
+     "i2-b67:situation:inn2:prog:restriction:5",
+     "i2-b73:wicket:271f83cd",
+     "i2-b86:big_over:13",
+     "i2-b98:situation:inn2:chase:5"
+    ]
+   },
+   "meta": {
+    "task": "catch_up",
+    "prompt_version": "f6.summary.6",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 8214.0,
+    "usage": {
+     "input_tokens": 3395,
+     "output_tokens": 325,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:13:56Z"
+   }
+  },
+  {
+   "key": "ea0ececb3facba3399de7875981e966b",
+   "task": "post_match",
+   "prompt_version": "f6.summary.6",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Royal Challengers Bengaluru win by 12 runs against Mumbai Indians",
+    "what_happened": "Royal Challengers Bengaluru v Mumbai Indians at Wankhede Stadium, Mumbai. Mumbai Indians won the toss and chose to field. Royal Challengers Bengaluru scored 221/5 in 20.0 overs. V Kohli reached 50 (51 off 29), and finished with 67 off 42 before being caught by Naman Dhir off HH Pandya. JJ Bumrah bowled for the first time at 33/1 (3.0 ov), taking 0 wickets and conceding 29 runs in 24 legal balls. Mumbai Indians scored 209/9 in 20.0 overs. Royal Challengers Bengaluru won by 12 runs.",
+    "what_mattered_to_you": "V Kohli and D Padikkal formed a 50-run partnership in 29 balls. V Kohli moved to 45, approaching 50, and reached 50 (51 off 29) before getting out as WICKET: V Kohli c Naman Dhir b HH Pandya (67 off 42). JJ Bumrah bowled for the first time, took 0 wickets for 29 runs, and took a catch to dismiss LS Livingstone off HH Pandya.",
+    "situation_change": "In innings 1, Royal Challengers Bengaluru closed at 221/5 (20.0 ov). In innings 2, Mumbai Indians reached 209/9 (20.0 ov), resulting in Royal Challengers Bengaluru winning by 12 runs.",
+    "what_matters_now": "Royal Challengers Bengaluru won by 12 runs against Mumbai Indians.",
+    "evidence_ids": [
+     "start:match_start",
+     "i1-b87:wicket:ba607b88",
+     "i1-b90:wicket:50c6bc2b",
+     "end:result"
+    ]
+   },
+   "meta": {
+    "task": "post_match",
+    "prompt_version": "f6.summary.6",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 8221.8,
+    "usage": {
+     "input_tokens": 3375,
+     "output_tokens": 451,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:16:09Z"
+   }
+  },
+  {
+   "key": "d6276076d2418121c534c1da52b68220",
+   "task": "post_match",
+   "prompt_version": "f6.summary.6",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Royal Challengers Bengaluru won by 12 runs against Mumbai Indians",
+    "what_happened": "Royal Challengers Bengaluru scored 221/5 in 20.0 overs. In response, Mumbai Indians scored 209/9 in 20.0 overs. PD Salt scored 4 off 2. D Padikkal scored 37 off 22, caught by WG Jacks and bowled by V Puthur. V Kohli scored 67 off 42, caught by Naman Dhir and bowled by HH Pandya. LS Livingstone scored 0 off 2, caught by JJ Bumrah and bowled by HH Pandya. RM Patidar scored 64 off 32, caught by RD Rickelton and bowled by TA Boult. RG Sharma scored 17 off 9 and was bowled by Yash Dayal. RD Rickelton scored 17 off 10 and was leg before wicket to JR Hazlewood.",
+    "what_mattered_to_you": "Mumbai Indians played in the match and scored 209/9 in 20.0 overs.",
+    "situation_change": "Royal Challengers Bengaluru closed innings 1 at 221/5. Mumbai Indians closed innings 2 at 209/9.",
+    "what_matters_now": "Royal Challengers Bengaluru won by 12 runs.",
+    "evidence_ids": [
+     "i1-b2:wicket:3d284ca3",
+     "i1-b55:wicket:2c25d4f5",
+     "i2-b114:wicket:dbe50b21",
+     "end:result"
+    ]
+   },
+   "meta": {
+    "task": "post_match",
+    "prompt_version": "f6.summary.6",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 9157.5,
+    "usage": {
+     "input_tokens": 3115,
+     "output_tokens": 471,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:16:20Z",
+    "trimmed": [
+     "$.what_happened"
+    ]
+   }
+  },
+  {
+   "key": "03a9e4e0d6ea16320ad4c4a2180acbcb",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Royal Challengers Bengaluru v Mumbai Indians Preview",
+    "explanation": "Mumbai Indians won the toss and chose to field at Wankhede Stadium, Mumbai. Looking at historical first-innings totals across 119 innings in IPL matches completed before 2025-04-07 at this venue, the median total is 171, with the middle half falling between 152 and 189, and a p10 to p90 range of 129 to 213. Second-innings totals stop when the target is reached, so they are not comparable with first-innings totals.",
+    "observations": [
+     {
+      "text": "Venue history from 119 completed first innings shows a median total of 171 in IPL matches before 2025-04-07.",
+      "evidence_ids": [
+       "ev_4b564b3df8dc19701165513b"
+      ]
+     },
+     {
+      "text": "The middle half of historical first-innings totals at this venue ranges from 152 to 189.",
+      "evidence_ids": [
+       "ev_4b564b3df8dc19701165513b"
+      ]
+     },
+     {
+      "text": "The wider p10 to p90 range for first-inning scores at this venue spans from 129 to 213.",
+      "evidence_ids": [
+       "ev_4b564b3df8dc19701165513b"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_4b564b3df8dc19701165513b"
+    ],
+    "focus": "As you follow V Kohli and JJ Bumrah, these venue scoring patterns set the baseline for today's contest."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 8852.3,
+    "usage": {
+     "input_tokens": 1381,
+     "output_tokens": 461,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:17:49Z"
+   }
+  },
+  {
+   "key": "3bdd3918f17cc6236dc5ff52455f9898",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "V Kohli begins at position 2 for Royal Challengers Bengaluru against Mumbai Indians",
+    "explanation": "You are watching V Kohli take the crease as an opening batter during the early phase of the innings. In IPL matches completed before 2025-04-07 and spanning IPL 2023 onwards, V Kohli recorded 32 innings at position 2±1. Across those 32 innings, V Kohli scored 1477 runs from 1008 balls faced with 26 dismissals, yielding an average of 56.81 and a strike rate of 146.53. During the first 10 balls faced of each innings across the same 32 innings and scope, V Kohli scored 421 runs from 291 balls faced with 6 dismissals, maintaining a strike rate of 144.67 and a dismissal rate of 18.8%.",
+    "observations": [
+     {
+      "text": "In IPL matches completed before 2025-04-07 from IPL 2023 onwards, V Kohli played 32 innings at position 2±1 with an average of 56.81 and a strike rate of 146.53.",
+      "evidence_ids": [
+       "ev_7654d72b46a062bb7e4fa1b0",
+       "ev_03dfb0a4252d729166598c0a"
+      ]
+     },
+     {
+      "text": "Across the first 10 balls faced of each innings within the same scope, V Kohli recorded a strike rate of 144.67 and was dismissed within those opening balls in 18.8% of 32 innings.",
+      "evidence_ids": [
+       "ev_0f3446f887d1361ea8d03dd1"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_7654d72b46a062bb7e4fa1b0",
+     "ev_03dfb0a4252d729166598c0a",
+     "ev_0f3446f887d1361ea8d03dd1"
+    ],
+    "focus": "As a fan who follows V Kohli, you can watch how his historical opening average of 56.81 unfolds right from ball one."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 9263.9,
+    "usage": {
+     "input_tokens": 3065,
+     "output_tokens": 593,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:17:58Z"
+   }
+  },
+  {
+   "key": "36c212551b82a047d83058679dc2ef3a",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Royal Challengers Bengaluru reached 81/1 after 7 overs",
+    "explanation": "Royal Challengers Bengaluru holds 81 runs after 7 overs in the first innings against Mumbai Indians. In past IPL meetings at this venue, 98.3 percent of innings at this point stood at or below this score.",
+    "observations": [
+     {
+      "text": "In 119 past IPL innings at this venue, the median score at this point was 52, and 98.3 percent were at or below 81.",
+      "evidence_ids": [
+       "ev_56e51d01426ef85181bd77d2"
+      ]
+     },
+     {
+      "text": "In 125 past IPL innings from 2023 onwards with 1 wicket down, 88.0 percent stood at or below 81.",
+      "evidence_ids": [
+       "ev_0b12aae24fc1dce387d8bf82"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_56e51d01426ef85181bd77d2",
+     "ev_0b12aae24fc1dce387d8bf82"
+    ],
+    "focus": "As you follow Mumbai Indians, seeing how Royal Challengers Bengaluru compares to past scores helps you gauge this phase."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 8528.9,
+    "usage": {
+     "input_tokens": 4730,
+     "output_tokens": 297,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:18:09Z"
+   }
+  },
+  {
+   "key": "b1820f598ed62d7293b76e2138933452",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Royal Challengers Bengaluru reach 81/1 after 7 overs in the first innings",
+    "explanation": "At the end of over 7, Royal Challengers Bengaluru hold a score of 81/1. In IPL matches completed before 2025-04-07 at this venue, 98.3 percent of the 119 innings that reached over 7 were at or below this score, where the median was 52. When looking at IPL matches from 2023 onwards with 1 wicket down, 88.0 percent of 125 innings were at or below 81, with a median of 62. During the middle phase across IPL matches from 2023 onwards, the historical team run rate was 8.61.",
+    "observations": [
+     {
+      "text": "In IPL matches at this venue completed before 2025-04-07, 98.3 percent of 119 innings reaching over 7 were at or below the current score of 81.",
+      "evidence_ids": [
+       "ev_56e51d01426ef85181bd77d2"
+      ]
+     },
+     {
+      "text": "In IPL matches from 2023 onwards with 1 wicket down, 88.0 percent of 125 innings were at or below 81.",
+      "evidence_ids": [
+       "ev_0b12aae24fc1dce387d8bf82"
+      ]
+     },
+     {
+      "text": "In IPL matches from 2023 onwards, the historical team run rate in the middle phase was 8.61.",
+      "evidence_ids": [
+       "ev_f5abcd2911dd6892f71062a7"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_56e51d01426ef85181bd77d2",
+     "ev_0b12aae24fc1dce387d8bf82",
+     "ev_f5abcd2911dd6892f71062a7"
+    ],
+    "focus": "As you follow V Kohli and JJ Bumrah, this data frames the scoring pace against historical benchmarks for your team."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 9022.4,
+    "usage": {
+     "input_tokens": 4761,
+     "output_tokens": 571,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:18:09Z"
+   }
+  },
+  {
+   "key": "6d88ada3f06fc5d82ee5a1740d16b4c4",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "V Kohli scores 51 off 29 with a strike rate of 175.86",
+    "explanation": "You are watching V Kohli bat at 94/1 in 8.4 overs. His current innings shows a strike rate of 175.86, outpacing population benchmarks for equivalent early and middle phase exposures in the IPL from 2023 onwards, where historical strike rates stood at 141.89 and 137.34 respectively. In standard historical records at this venue in the IPL, V Kohli registered a middle phase strike rate of 131.53 and an average of 44.50 across 203 balls faced. Furthermore, in IPL matches from 2023 onwards, historical usage data across 32 innings shows a 100.0% opening rate.",
+    "observations": [
+     {
+      "text": "V Kohli maintains an opening role usage of 100.0% across 32 innings in the IPL from 2023 onwards.",
+      "evidence_ids": [
+       "ev_7654d72b46a062bb7e4fa1b0"
+      ]
+     },
+     {
+      "text": "Population benchmarks for the early phase in the IPL from 2023 onwards show a batting strike rate of 141.89.",
+      "evidence_ids": [
+       "ev_49a8de57735b3eaf72fed9f9"
+      ]
+     },
+     {
+      "text": "In the middle phase at this venue in the IPL, V Kohli recorded a strike rate of 131.53 over 203 balls faced.",
+      "evidence_ids": [
+       "ev_578d11b68d77f1d327d538b6"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_49a8de57735b3eaf72fed9f9",
+     "ev_f5abcd2911dd6892f71062a7",
+     "ev_578d11b68d77f1d327d538b6",
+     "ev_7654d72b46a062bb7e4fa1b0"
+    ],
+    "focus": "See how V Kohli's current scoring rate compares against historical benchmarks as you follow his innings."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 7817.8,
+    "usage": {
+     "input_tokens": 3072,
+     "output_tokens": 598,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:18:17Z"
+   }
+  },
+  {
+   "key": "9aa3b2729edd2e74c091b44780f30546",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Mumbai Indians chase down a demanding target with 84 runs needed from 36 balls",
+    "explanation": "At the end of over 14, Mumbai Indians reached 138/4, placing them above the historical median score of 110 at this venue. In comparable historical chase states across IPL matches, chasing sides won 8 of 48 decisive results.",
+    "observations": [
+     {
+      "text": "In 115 innings reaching over 14 at this venue, the median score was 110, and 86.1% of those innings were at or below the current score of 138.",
+      "evidence_ids": [
+       "ev_2f260b1724c61968d89bc38e"
+      ]
+     },
+     {
+      "text": "In comparable past chase states needing 84 runs from 36 balls with 6 wickets in hand, the chasing side won 8 out of 48 decisive results in IPL matches.",
+      "evidence_ids": [
+       "ev_559ae27dfa5611e4d52cddf8"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_2f260b1724c61968d89bc38e",
+     "ev_559ae27dfa5611e4d52cddf8"
+    ],
+    "focus": "As you follow Mumbai Indians, this context helps you evaluate their current position in this tense chase."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 7137.3,
+    "usage": {
+     "input_tokens": 5317,
+     "output_tokens": 379,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:18:35Z"
+   }
+  },
+  {
+   "key": "6bacf61d20f6a80740539f73f8302f13",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "JJ Bumrah opens spell 1 in the early phase",
+    "explanation": "JJ Bumrah begins spell 1 at over 4 during the early phase. In IPL matches completed before 2025-04-07 at this venue, historical records across 348 legal balls show an economy of 6.38 and 11 wickets. Furthermore, across 133 past bowling innings in the IPL, JJ Bumrah operated as an early-phase bowler in 95.5% of those innings.",
+    "observations": [
+     {
+      "text": "JJ Bumrah records an economy of 6.38 and a strike rate of 31.6 over 348 legal balls in the early phase in IPL matches at this venue.",
+      "evidence_ids": [
+       "ev_80e7e9d0f257f8ff88cf580f"
+      ]
+     },
+     {
+      "text": "Across 133 past bowling innings in the IPL, JJ Bumrah bowled in the early phase in 95.5% of innings.",
+      "evidence_ids": [
+       "ev_c3f3756c180231ec51f88cb6"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_80e7e9d0f257f8ff88cf580f",
+     "ev_c3f3756c180231ec51f88cb6"
+    ],
+    "focus": "See how JJ Bumrah handles the early phase as you follow his bowling."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 2,
+    "regenerated": true,
+    "latency_ms": 18713.5,
+    "usage": {
+     "input_tokens": 2669,
+     "output_tokens": 391,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:18:52Z",
+    "rejected": [
+     "$.focus: longer than 120 characters"
+    ]
+   }
+  },
+  {
+   "key": "9638d4eeeab35dfb5573c5839c0ab898",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "V Kohli v JJ Bumrah Historical Matchup Analysis",
+    "explanation": "You follow V Kohli and JJ Bumrah, making their head-to-head history crucial as this match unfolds. Across IPL matches completed before 2025-04-07, V Kohli has faced JJ Bumrah across 16 matches, scoring 140 runs from 95 balls and being dismissed 5 times. The historical data shows a strike rate of 147.37 and an average of 28.0. Combining IPL and T20I matches completed before 2025-04-07 yields the exact same total of 140 runs from 95 balls and 5 dismissals, with T20I contributing 0 balls. These observations are clustered within matches, and dismissals reflect bowler-credited dismissals rather than run-outs.",
+    "observations": [
+     {
+      "text": "In IPL matches completed before 2025-04-07, V Kohli faced JJ Bumrah across 16 matches.",
+      "evidence_ids": [
+       "ev_10ea011a9dec85424bf407c0"
+      ]
+     },
+     {
+      "text": "In IPL and T20I matches combined completed before 2025-04-07, V Kohli recorded 5 dismissals against JJ Bumrah.",
+      "evidence_ids": [
+       "ev_cc81b55d046cd1c3e93ff245"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_10ea011a9dec85424bf407c0",
+     "ev_cc81b55d046cd1c3e93ff245"
+    ],
+    "focus": "Track how Kohli handles Bumrah using their 16-match history."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 2,
+    "regenerated": true,
+    "latency_ms": 18048.4,
+    "usage": {
+     "input_tokens": 1933,
+     "output_tokens": 454,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:20:52Z",
+    "rejected": [
+     "$.focus: longer than 120 characters"
+    ]
+   }
+  },
+  {
+   "key": "8dc8c64562bee85f9fd07d7019fe06d2",
+   "task": "explanation",
+   "prompt_version": "f5.explain.5",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "dataset": "cricsheet-2026-12-03.s3",
+   "source": "ai",
+   "output": {
+    "headline": "Virat Kohli and Jasprit Bumrah Face Off",
+    "explanation": "In past IPL meetings, V Kohli has scored 140 runs off 95 balls against JJ Bumrah.",
+    "observations": [
+     {
+      "text": "Across past IPL matches, JJ Bumrah has dismissed V Kohli 5 times.",
+      "evidence_ids": [
+       "ev_10ea011a9dec85424bf407c0"
+      ]
+     }
+    ],
+    "evidence_ids": [
+     "ev_10ea011a9dec85424bf407c0"
+    ],
+    "focus": "See how this historic duel affects Mumbai Indians as the match unfolds."
+   },
+   "meta": {
+    "task": "explanation",
+    "prompt_version": "f5.explain.5",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "attempts": 1,
+    "regenerated": false,
+    "latency_ms": 7193.1,
+    "usage": {
+     "input_tokens": 1874,
+     "output_tokens": 179,
+     "thinking_tokens": null,
+     "model_version": "gemini-3.5-flash-lite"
+    },
+    "generated_at": "2026-12-05T06:21:02Z"
+   }
+  }
+ ]
+}

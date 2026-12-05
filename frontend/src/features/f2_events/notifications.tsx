@@ -11,14 +11,14 @@
 //   NotificationBell    unread count; opens the centre
 //   NotificationCentre  newest first; new items marked; full text on demand; why it was sent; alert mode editable
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell, BellOff, ChevronDown, X } from "lucide-react";
 import { create } from "zustand";
 import type { AlertMode, Notification } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
 import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import { Empty, Segmented } from "@/shared/ui";
-import { useWorkspace } from "@/showcase/store";
+import { spotSelector, useWorkspace } from "@/showcase/store";
 
 export const ALERT_MODES: { value: AlertMode; label: string; hint: string }[] = [
   { value: "minimal", label: "Minimal", hint: "Only critical moments" },
@@ -76,10 +76,29 @@ export function NotificationBanner({ personaId, matchId, onOpen }: { personaId: 
     const t = setTimeout(() => clearBanner(personaId, matchId), BANNER_MS);
     return () => clearTimeout(t);
   }, [seq, personaId, matchId, held]);
+  // A walkthrough step that points at something else on this phone (the match report, a tab) must not have it hidden
+  // under the banner: the banner yields as soon as it covers that target. The alert stays in the notification centre.
+  const box = useRef<HTMLDivElement>(null);
+  const spot = useWorkspace((s) => s.spot);
+  useEffect(() => {
+    const targets = (spot ?? "").split("|").filter((x) => x && !x.startsWith("banner") && x !== "bell");
+    if (seq === undefined || held || !targets.length) return;
+    const t = setInterval(() => {
+      const el = box.current, phone = el?.closest(".phone-screen");
+      if (!el || !phone) return;
+      const r = el.getBoundingClientRect();
+      const covers = targets.some((n) => {
+        const q = phone.querySelector(spotSelector(n))?.getBoundingClientRect();
+        return !!q && q.top < r.bottom && q.bottom > r.top;
+      });
+      if (covers) clearBanner(personaId, matchId);
+    }, 300);
+    return () => clearInterval(t);
+  }, [seq, spot, held, personaId, matchId]);
   if (!b || hidden) return null;
   const detail = b.n.items.length > 1 ? b.n.items.at(-1)?.text : b.n.items[0]?.text !== b.n.title ? b.n.items[0]?.text : null;
   return (
-    <div className="pointer-events-none absolute inset-x-2 top-1 z-40" role="status" aria-live="polite">
+    <div ref={box} className="pointer-events-none absolute inset-x-2 top-1 z-40" role="status" aria-live="polite">
       <div key={b.seq} data-tour="banner" data-ref={b.n.id} className="drop-in pointer-events-auto flex items-start gap-2 rounded-2xl border border-white/10 bg-raised/95 p-2.5 shadow-xl shadow-black/50 backdrop-blur">
         <button className="flex min-w-0 flex-1 items-start gap-2 text-left" onClick={() => { onOpen(b.n); clearBanner(personaId, matchId); }}>
           <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pitch"><BrandGlyph /></span>

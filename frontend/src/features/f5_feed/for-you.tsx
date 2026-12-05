@@ -146,8 +146,8 @@ const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The default (glanceable) form of one card, built only from its own deterministic output; the text is never
  * reworded. now: the first headline sentence. history: the historical comparison (rest of the headline). stats: up to
- * three figures whose values are not already written in now or history, so no number is shown twice. scope: sample and
- * size of the first usable evidence. Everything else (all figures, the full AI explanation, every limitation and the
+ * three figures whose values are not already written in now or history, so no number is shown twice. scope: sample
+ * size of the primary evidence and its competition, period and venue scope. Everything else (all figures, the full AI explanation, every limitation and the
  * evidence) stays in Details. */
 export function cardSummary(c: FeedCard, maxStats = 3) {
   const [now = c.headline, ...rest] = sentences(c.headline);
@@ -155,8 +155,10 @@ export function cardSummary(c: FeedCard, maxStats = 3) {
   const text = `${now} ${history ?? ""}`;
   const stats = c.facts.filter((f) => f.value !== null && f.value !== ""
     && !new RegExp(`(^|[^\\d.])${escape(String(f.value))}($|[^\\d])`).test(text)).slice(0, maxStats);
-  const ev = c.evidence.find((e) => e.observations > 0);
-  const scope = ev ? `Based on ${ev.observations} ${ev.observation_unit ?? "observations"} in ${ev.distinct_matches} matches` : null;
+  // The sample and its scope (competition, period, venue) stay on the card: a combined IPL + T20I scope must be visible.
+  const ev = c.evidence.find((e) => e.role === "primary" && e.observations > 0) ?? c.evidence.find((e) => e.observations > 0);
+  const where = c.scope ?? ev?.scope ?? null;
+  const scope = ev ? `Based on ${ev.observations} ${ev.observation_unit ?? "observations"} in ${ev.distinct_matches} matches${where ? ` (${where})` : ""}` : null;
   return { now, history, stats, scope };
 }
 

@@ -143,6 +143,13 @@ These are not installed yet. Each will be added in the milestone that first need
   - a clean build takes about 28 s;
   - API queries take 2–35 ms locally.
 - **Deployment options:** ship the prebuilt read-only DuckDB file with the backend image, or rebuild it from Parquet at deploy time. Either way, no runtime writes are needed.
+- **M9.1 preparation (implemented, not deployed; D-057):**
+  - prepared configuration: Vercel for the frontend, one Render Docker web service for the backend (`render.yaml`, `backend/Dockerfile`) with a 1 GB disk at `/state` for the AI ledger and cache; nothing is provisioned;
+  - the DuckDB build (172 MB) is packaged as `dist/cricsheet-2026-12-03.s3.zip` (40 MB) and verified by checksum at container start (`tools.package_dataset verify`, `dataset.artifact.json`);
+  - measured in Docker at 512 MB / 1 CPU: 64 MiB at start, 320 MiB peak under a mixed load of 2,922 requests with no errors, p95 1.6 s;
+  - the API is single-instance by design: the daily AI budget (SQLite), the persistent cache and the rate limiter (`app/protection.py`) live on that instance;
+  - without persistent storage, dynamic AI generation is disabled and the prepared narration (`ai_prepared.json`) plus verified fallbacks are served;
+  - procedures: [deployment_runbook.md](deployment_runbook.md).
 
 ## M6 grounded AI and summaries (implemented)
 

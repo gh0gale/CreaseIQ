@@ -67,7 +67,7 @@ The showcase is one page at `/` (`/start` and `/experience` redirect to its sect
 
 **Free exploration:** pick a fan and a match (**Change**), then use previous ball / play-pause / next ball and the speed control; the remote also has **Restart**; **More** adds steps by event, over and innings and jump to an over. Play and the walkthrough never run together: pressing Play leaves the walkthrough, starting the walkthrough pauses play. In the app: Home (live score, one top insight, More for you, recent moments, earlier insights), Matches, Following, Profile and the bell. The top insight stays put while the score updates; a newer one is offered as **New insight · Show**. Open any insight for every figure, **Why am I seeing this?** and **Evidence**.
 
-After changing AI prompts (M7–M8-R: f5.explain.4, f6.summary.6), restart the API so new explanations use them; older cached text is keyed by prompt version and is not reused.
+After changing AI prompts (current: f5.explain.5, f6.summary.6), restart the API so new explanations use them; older cached text is keyed by prompt version and is not reused.
 
 The result appears only at the final event. Playback timing is synthetic; all match facts come from the backend.
 
@@ -82,6 +82,15 @@ cd backend && uv run python -m pytest -q && uv run python -m ruff check .
 cd backend && uv run python -m shared.cricket.consistency      # replays every match; compares with SQL-derived tables and source targets/margins (~2.5 min)
 cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
+
+Browser tests (Playwright, M9.1): the config starts its own backend on port 8100 (AI off, fresh state) and a production build on 3200 in `.next-e2e`, so they do not touch a running dev server.
+
+```bash
+cd frontend && npx playwright install chrome   # once
+cd frontend && npx playwright test             # 19 tests
+```
+
+Deployment preparation (not deployed): `backend/Dockerfile`, `render.yaml` and [docs/deployment_runbook.md](docs/deployment_runbook.md). Operator tools: `python -m tools.package_dataset package|verify` (dataset artifact and checksum) and `python -m tools.prepare_ai export --state <sqlite>` (prepared guided-tour narration).
 
 ## API
 
@@ -152,6 +161,12 @@ In the UI: For You shows the AI explanation under the primary card (others on de
 | `GET /api/replay/{id}/participants?position=N` | Players revealed in this match at N (temporary watchlist) |
 | `GET /api/ai/status` | Provider, model, configured/mock flags, counters; no secrets |
 
-## AI usage limits (local showcase) and M9 controls
+## AI usage limits and M9.1 controls
 
-Current limits: 12 s timeout, bounded retries, at most 2 concurrent provider calls, an in-memory cache of 512 outputs keyed by inputs, one bounded regeneration after a grounding failure, then the verified fallback. The interface never retries automatically: a failed explanation shows the verified facts and a reason (rate limited, unavailable or disabled), and the evaluator can press **Explain with AI** again. Before a public deployment (M9, KI-043) add: a per-client rate limit on the AI routes, a daily call and token budget that switches to fallbacks when spent, a persistent shared cache (so evaluators reuse each other's genuine output), and precomputed narration for the guided checkpoints.
+- **Per call:** 12 s timeout, bounded retries, at most 2 concurrent provider calls, one bounded regeneration after a grounding failure, then the verified fallback. The interface never retries AI automatically.
+- **Daily budget (application-wide):** `AI_DAILY_ATTEMPTS` (300) and `AI_DAILY_TOKENS` (600,000) in a SQLite ledger at `AI_STATE_PATH`; every attempt, retry and regeneration reserves before the call; resets at 00:00 UTC. When spent, or when the ledger cannot be written, the app shows verified facts labelled "AI limit reached" instead of calling the provider.
+- **Persistent cache:** validated genuine AI output is stored in the same file and reused after restarts with no budget use; every stored record is re-checked against task, prompt version, model, dataset build and today's grounding rules. Mock output is never stored as genuine.
+- **Prepared narration:** `backend/ai_prepared.json` ships the guided-tour explanations and summaries, so a fresh host shows them without a provider call.
+- **Ephemeral storage:** with `AI_STATE_PERSISTENT=false` (or no state path) dynamic generation is disabled; prepared and verified content still works.
+- **API protection:** per-client rate limits (429 with `Retry-After`), a 32 KB body limit and a bound on concurrent heavy requests (`app/protection.py`); `TRUSTED_PROXIES` must list the host's proxy range before per-client limits are relied on.
+- `GET /api/ai/status` reports the state, budget counters and cache sizes; it never returns the key.

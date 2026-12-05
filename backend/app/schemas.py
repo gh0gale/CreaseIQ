@@ -957,3 +957,9 @@ class AIStatus(BaseModel):
     output_tokens: int
     regenerations: int = 0
     failure_kinds: dict[str, int] = {}
+    max_output_tokens: int | None = None
+    max_input_chars: int | None = None
+    # enabled | disabled | unconfigured | ephemeral_storage | budget_exhausted | budget_unavailable
+    generation: str = "enabled"
+    budget: dict = {}                # today's attempts and tokens (measured and estimated) against the limits; no secrets
+    store: dict = {}                 # runtime and prepared cache record counts

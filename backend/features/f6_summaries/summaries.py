@@ -225,7 +225,9 @@ def narrate(provider: AIProvider, summary: dict, candidates: list[dict], hist, c
             "meta": r.meta}
     if not r.ok:
         return {**base, "source": "fallback", "status": r.status, "narrative": None, "evidence_ids": [],
-                "reason": "AI narration unavailable; the factual summary above is complete", "errors": r.errors[:3]}
+                "reason": "Today's AI allowance is used up; the factual summary above is complete"
+                if r.status == "budget_exhausted" else "AI narration unavailable; the factual summary above is complete",
+                "errors": r.errors[:3]}
     return {**base, "source": r.source, "status": "ok", "narrative": {k: r.output[k] for k in (
         "headline", "what_happened", "what_mattered_to_you", "situation_change", "what_matters_now")},
         "evidence_ids": r.output["evidence_ids"], "reason": None, "errors": []}

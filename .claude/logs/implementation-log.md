@@ -239,3 +239,33 @@ Append one entry per meaningful task. Newest last.
   - The development indicator is absent in the production build; no change was needed.
   - Familiar player names deferred (KI-050).
 - **Status:** implemented; pending review. Not committed.
+
+## M9.1 Final production readiness and deployment preparation (2026-12-05)
+
+- **Records:** D-055 approval, product freeze, P-024, P-028 and P-027 recorded as D-056; M9.1 as D-057. KI-047 closed; KI-041, KI-044, KI-046, KI-048, KI-049 and KI-050 accepted. KI-045 resolved by the Playwright suite. KI-043 mitigated but open. New: KI-051 (AI wording), KI-052 (Playwright flake), KI-053 (single instance; Render specifics unverified).
+- **Focused checks fixed:**
+  - the alert banner yields when it covers a guided-tour target (`f2_events/notifications.tsx`);
+  - the generic insight spot fallback was removed (`showcase/guide.tsx`);
+  - leaving a tour restores the visitor's match, position, personas and history;
+  - the condensed card keeps the sample line and the combined-competition scope (`f5_feed/for-you.tsx`).
+- **AI controls:** new `shared/ai/store.py` (SQLite budget ledger and persistent cache) and provider changes:
+  - daily attempt and token limits, reserved before every attempt;
+  - fail-safe when the store is unavailable;
+  - ephemeral storage disables generation;
+  - input size bound;
+  - stored and prepared records re-validated;
+  - `budget_exhausted` status.
+  
+  Prompt `f5.explain.5` stops historical scope being attached to the card's live figures. Explanations now serve stored answers when generation is off (`may_answer`).
+- **API protection:** new `app/protection.py` (rate limits, body cap, expensive concurrency, trusted-proxy address resolution); CORS exposes `Retry-After`.
+- **Frontend availability:** `api.ts` waits for `/api/ready` once on cold start and retries; 429 text; `aiStatusText()`.
+- **Tools and artifacts:**
+  - `tools/prepare_ai.py` and `backend/ai_prepared.json` (12 records);
+  - `tools/package_dataset.py` and `backend/dataset.artifact.json`;
+  - `backend/Dockerfile`, `.dockerignore`, `render.yaml`;
+  - `frontend/e2e/` (19 tests), `playwright.config.ts`, `NEXT_DIST_DIR`.
+- **Docs:**
+  - new `docs/deployment_runbook.md`;
+  - README, code_flow, system_architecture, implementation_roadmap, CLAUDE.md, `.env.example`.
+- **Hygiene:** `.gitignore` covers `/docs/*.mp4`, AI state, Playwright output, `/dist/` and `.next-e2e`.
+- **Status:** implemented; pending review. Not deployed. Not committed.

@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.protection import Limits, Protection
 from app.schemas import (
     AIStatus,
     AnalysisResponse,
@@ -107,7 +108,7 @@ def checked(tl: Timeline, position: int) -> int:
     return position
 
 
-def create_app(db: Database | None = None, ai: AIProvider | None = None) -> FastAPI:
+def create_app(db: Database | None = None, ai: AIProvider | None = None, limits: Limits | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.db = db or Database(default_db_path())
@@ -117,12 +118,15 @@ def create_app(db: Database | None = None, ai: AIProvider | None = None) -> Fast
         app.state.intel = IntelligenceService(app.state.history)
         app.state.events = EventLog()
         app.state.ai = ai or AIProvider()
+        app.state.ai.dataset = app.state.db.info.get("build_version") or ""
         yield
         app.state.db.close()
 
     app = FastAPI(title="Cricket Companion API", version="0.1.0", lifespan=lifespan)
     origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+    app.add_middleware(Protection, limits=limits)       # inner: rate, body-size and concurrency limits (KI-043)
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
+                       expose_headers=["Retry-After"])  # outer, so 429/413/503 answers still carry CORS headers
 
     @app.get("/api/health", response_model=Health)
     def health():

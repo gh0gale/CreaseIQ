@@ -8,7 +8,7 @@
 
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { BatteryFull, Signal, Wifi } from "lucide-react";
-import { useWorkspace } from "./store";
+import { spotSelector, useWorkspace } from "./store";
 
 function StatusBar() {
   return (
@@ -27,11 +27,6 @@ const FALLBACK_MS = 2500;
 /** Stop bringing a target into view once it has been seen this many ticks, so the fan can scroll away freely. */
 const SETTLED_TICKS = 3;
 
-/** CSS selector for one spot target: "name" or "name#ref" (data-ref contains ref: a notification, candidate or player id). */
-const selector = (target: string) => {
-  const [name, ref] = target.split("#");
-  return `[data-tour="${name}"]${ref ? `[data-ref*="${ref}"]` : ""}`;
-};
 
 /** Walkthrough spotlight: rings the app element named by the current step and scrolls it into view inside the app,
  * never the page. Re-measured while active, since the app re-renders as the replay moves. Readiness is bounded: a
@@ -54,7 +49,7 @@ function TourSpot({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
       let b: Box | null = null;
       for (const [k, name] of spot.split("|").entries()) {
         if (k > 0 && Date.now() - started < FALLBACK_MS) break;
-        const el = root?.querySelector<HTMLElement>(selector(name));
+        const el = root?.querySelector<HTMLElement>(spotSelector(name));
         if (!root || !el) continue;
         const feedAt = el.closest<HTMLElement>("[data-feed-position]")?.dataset.feedPosition;
         if (feedAt !== undefined && feedAt !== position) continue;

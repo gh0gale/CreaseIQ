@@ -14,7 +14,7 @@
 
 import { ArrowLeft, ArrowRight, LogOut, Moon, Play, RotateCcw, Sun } from "lucide-react";
 import { useEffect } from "react";
-import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
+import { type History, historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import { showNewInsight } from "@/features/f5_feed/for-you";
 import { type Mode, type Tour, useWorkspace } from "./store";
 
@@ -22,8 +22,9 @@ const GUIDE_MATCH = "1473458";
 const AUTOPLAY_DELAY_MS = 900;
 const AWAY_SPEED_MS = 200;
 
-// The fan selection before the walkthrough started; leaving the walkthrough on purpose returns to it.
-let before: { active: string; compare: string; mode: Mode } | null = null;
+// What the visitor was doing before a tour started: fans, view, match and cursor, and their own alert/catch-up history
+// for the tour's fans on the tour match (the tour resets those). Leaving on purpose puts all of it back.
+let before: { active: string; compare: string; mode: Mode; matchId: string; position: number; history: Record<string, History | undefined> } | null = null;
 
 type Checkpoint = {
   part: number; chapter: string; title: string; purpose: string; look: string; position: number; mode: Mode; active: string; compare?: string;
@@ -38,7 +39,6 @@ type Checkpoint = {
  * different needs, and full time. Each part opens with a sentence that links it to the one before. */
 export const PARTS = ["", "Following a match", "Why it is different", "Different fans", "Full time"];
 const VIEW: Record<Mode, string> = { single: "one phone", compare: "two phones", traditional: "score app vs CreaseIQ", stream: "simulated stream" };
-const ALERT = "banner|bell";
 // Kohli (Cricsheet ba607b88) and Bumrah (462411b3), Aarav's two follows.
 const KOHLI = "ba607b88", BUMRAH = "462411b3";
 const KOHLI_ARRIVES = `banner#batter_arrival:${KOHLI}|bell`;
@@ -55,7 +55,7 @@ export const CHECKPOINTS: Checkpoint[] = [
     play: { to: 3, label: "Play the first ball", done: "Done. Tap the alert, or the bell, to see why it was sent." },
     purpose: "The match starts. Kohli walks out to open the batting, and because Aarav follows him, an alert drops in at the top of his phone.",
     look: "Tap the alert, or the bell, to see each alert and why it was sent." },
-  { part: 1, chapter: "Insight", title: "One insight that stays put", position: 40, mode: "single", active: "aarav", spot: `insight#${BUMRAH}|insight`,
+  { part: 1, chapter: "Insight", title: "One insight that stays put", position: 40, mode: "single", active: "aarav", spot: `insight#${BUMRAH}`,
     purpose: "A few overs later Bumrah, the other player Aarav follows, comes on to bowl. Below the score, Aarav gets one insight: what is happening now, the history behind it and what it means for him.",
     look: "Step a few balls with the controls: the score updates every ball, the top insight does not jump around." },
   { part: 1, chapter: "Evidence", title: "Every figure, with its evidence", position: 40, mode: "single", active: "aarav", spot: "details",
@@ -153,9 +153,13 @@ export function goToCheckpoint(i: number) {
 
 export function startGuide(tour: Tour = useWorkspace.getState().tour) {
   const ws = useWorkspace.getState();
-  if (ws.guide === null) before = { active: ws.active, compare: ws.compare, mode: ws.mode };
-  ws.setTour(tour);
   const p = usePersonas.getState();
+  if (ws.guide === null) {
+    const keys = [...new Set([...CHECKPOINTS, ...QUICK].flatMap((c) => [c.active, c.compare ?? c.active]))].map((id) => historyKey(id, GUIDE_MATCH));
+    before = { active: ws.active, compare: ws.compare, mode: ws.mode, matchId: ws.matchId, position: ws.position,
+      history: Object.fromEntries(keys.map((k) => [k, p.history[k]])) };
+  }
+  ws.setTour(tour);
   for (const id of new Set(stopsOf(tour).flatMap((c) => [c.active, c.compare ?? c.active]))) p.resetHistory(id, GUIDE_MATCH);
   goToCheckpoint(0);
 }
@@ -166,7 +170,18 @@ export function leaveGuide(restore = false) {
   const ws = useWorkspace.getState();
   ws.setGuide(null);
   ws.setSpot(null);
-  if (restore && before) { ws.setPlaying(false); ws.setPersonas(before.active, before.compare); ws.setMode(before.mode); }
+  if (restore && before) {
+    const saved = before.history;
+    ws.setPlaying(false);
+    usePersonas.setState((s) => {
+      const history = { ...s.history };
+      for (const [k, h] of Object.entries(saved)) { if (h) history[k] = h; else delete history[k]; }
+      return { history };
+    });
+    ws.setMatch(before.matchId, before.position);
+    ws.setPersonas(before.active, before.compare);
+    ws.setMode(before.mode);
+  }
   before = null;
 }
 

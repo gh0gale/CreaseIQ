@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronsLeft, ChevronsRight, Moon, Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward, Sun } from "lucide-react";
-import { api, type AIStatus, type ReplayUnit } from "@/lib/api";
+import { aiStatusText, api, type AIStatus, type ReplayUnit } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
 import { eventText } from "@/shared/cricket";
 import { ErrorNote, ScreenContext, Segmented, Sheet, TeamBadge } from "@/shared/ui";
@@ -247,7 +247,7 @@ function AIStatusNote() {
   useEffect(() => { api<AIStatus>("/api/ai/status").then(setAi).catch(() => setAi(null)); }, []);
   return (
     <p className="text-xs text-muted">
-      AI: {ai ? (!ai.enabled ? "off, verified facts only" : ai.mock ? "mock (tests only)" : ai.configured ? `${ai.provider} ${ai.model}, grounded in verified facts` : "not configured, verified facts only") : "…"}.{" "}
+      AI: {ai ? aiStatusText(ai) : "…"}.{" "}
       <a className="link" href="#behind" onClick={() => useWorkspace.getState().setBehind(true)}>How it works</a>
     </p>
   );

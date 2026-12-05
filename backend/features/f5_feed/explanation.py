@@ -24,7 +24,7 @@ from shared.ai import grounding
 from shared.ai.provider import AIProvider, GenerationRequest
 from shared.history.policy import POLICY_VERSION
 
-PROMPT_VERSION = "f5.explain.4"
+PROMPT_VERSION = "f5.explain.5"
 MAX_CARDS = 4
 RELATED_CONTEXT = 2
 EXPLANATION_CHARS = {"simple": 300, "balanced": 520, "advanced": 800}
@@ -41,6 +41,9 @@ Rules:
 - Never claim causes (a bowler did not cause past wins), tactics, intentions, pitch or weather conditions, or player
   attributes that are not supplied. Never mention events after the supplied position.
 - Mention only players and teams named in the facts.
+- The card's own figures (score, runs, balls, strike rate, wickets in this match) describe THIS match only. Never
+  attach a historical scope to them (no "in past matches", "before <date>", "from 2023 onwards", "at this venue"
+  history). Historical scope phrases belong only to evidence items, and each evidence figure keeps its own scope.
 - Each evidence item names its subject and metric. Attribute every number only to that subject, metric and event;
   never move a figure to a different player, team, metric or dismissal.
 - Say the sample is limited only when an evidence item's tier is "limited". Describe standard or stronger evidence
@@ -90,7 +93,7 @@ def explain(provider: AIProvider, intel, hist, tl, ctx, card_ids: list[str], pos
                    if c["quality"] == "insufficient" else "factual card: no historical evidence to interpret")
             out.append(_fallback(c, why, "not_applicable"))
             continue
-        if not provider.ready:                        # no model: skip the trigger-position package entirely
+        if not provider.may_answer:                   # no model and no stored text: skip building the package
             out.append(_fallback(c, _reason("unavailable"), "unavailable"))
             continue
         anchor_key, anchor_pos = anchor(tl, c, position)
@@ -223,5 +226,6 @@ def _reason(status: str) -> str:
             "busy": "AI is busy; showing the verified factual explanation",
             "timeout": "AI timed out; showing the verified factual explanation",
             "rate_limited": "AI rate limit reached; showing the verified factual explanation",
+            "budget_exhausted": "Today's AI allowance is used up; showing the verified factual explanation",
             "invalid_output": "AI output failed grounding checks; showing the verified factual explanation",
             }.get(status, "AI unavailable; showing the verified factual explanation")

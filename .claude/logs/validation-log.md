@@ -197,3 +197,34 @@ Record only commands actually run and results actually observed.
 - Full walkthrough: all 15 stops ring their intended targets. The Result stop at 511 rings the report on Aarav's phone; on Rajesh's phone it can sit under a banner, as before. Rewinding from 511 to 40 shows no result or report.
 - Two phones, viewport after browser chrome: 1920×951, 1440×789 and 1366×657 fit; at 1280×609 the bezel extends 19 px below the fold and the tab bar stays visible. No horizontal overflow; 390×844 and 820×1180 have no overflow.
 - AI: only cached explanations and narration were used (sources showed "reused"). Screenshots: `review/final-pre-m9/1–6`.
+
+## M9.1 consolidated validation (2026-12-05)
+
+- **Backend:**
+  - `PYTHONPATH=. .venv/Scripts/python -m pytest -q`: 102 passed, 1 warning.
+  - `python -m ruff check .`: all checks passed.
+- **Frontend:**
+  - `npx tsc --noEmit`: clean.
+  - `npm run lint`: clean. The first run reported 194 errors from the generated `.next-e2e/` build. ESLint now ignores `.next-e2e`, `playwright-report` and `test-results`. One unused constant left from the removed insight fallback was deleted.
+  - `npx next build`: success; 4 static routes.
+  - Next rewrote `tsconfig.json` to include `.next-e2e` types when building with `NEXT_DIST_DIR`.
+- **Playwright:**
+  - `npx playwright test`: 19/19, passed twice consecutively after the last functional change. One earlier run had a flake (KI-052).
+  - Not rerun after the dead-constant deletion and the lint-ignore change. Neither affects runtime behaviour.
+- **Genuine AI (isolated backend 8001, scratch state):**
+  - 20 provider attempts and 78,283 tokens; the ledger equals the reported usage.
+  - The ledger and stored summaries survived a restart.
+  - With AI disabled, the prepared artifact served the tour narration with 0 attempts.
+  - The browser quick tour with AI off made 9 cache hits and 0 provider calls.
+  - A different model's records were not reused.
+- **Docker (512 MB, 1 CPU):**
+  - Memory: 64 MiB at start, 320 MiB peak.
+  - Load: 2,922 requests with 0 errors and no OOM.
+  - Latency: p50 112 ms, p95 1.6 s, max 3.6 s.
+- **Dataset:**
+  - `tools.package_dataset verify --db`: size, sha256 and build_info match.
+  - Raw archive checksums match `dataset.lock.json`.
+- **Hygiene:**
+  - `git check-ignore -v` confirms these are ignored: the recording (`/docs/*.mp4`), `backend/.env`, `backend/var/`, `data/`, `dist/`, `.next-e2e/` and `test-results/`.
+  - A key-pattern scan of the working-tree changes, untracked files and full git history found no match.
+- **Not run:** `shared.cricket.consistency`. No replay or engine code changed in M9.1.

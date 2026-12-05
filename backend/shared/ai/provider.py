@@ -7,13 +7,19 @@ classified error and uses its deterministic fallback.
 
 Entry point:
   AIProvider.generate(GenerationRequest) -> GenerationResult
-      1. disabled / unconfigured        -> status "unavailable" (no network call)
-      2. cache lookup by request key    -> source "ai_cached" (or "mock_cached")
-      3. in-flight deduplication        -> a concurrent identical request waits for the first one
-      4. concurrency slot (bounded)     -> status "busy" if no slot frees within the timeout
-      5. transport call + bounded retry -> timeout / rate_limited / server_error / auth_error / blocked
-      6. JSON parse + caller validation -> one regeneration with the validation errors, else "invalid_output"
-      7. cache store, metadata          -> source "ai" (or "mock" when a test transport produced the text)
+      1. memory cache by request key    -> source "ai_cached" (or "mock_cached")
+      2. persistent cache, then the prepared artifact (store.py); each record is re-validated against the current
+         request (identity, schema and the caller's grounding check) -> source "ai_cached"
+      3. disabled / unconfigured / no persistent state -> status "unavailable" (no network call)
+      4. input size bound               -> status "error" (no network call)
+      5. in-flight deduplication        -> a concurrent identical request waits for the first one
+      6. concurrency slot (bounded)     -> status "busy" if no slot frees within the timeout
+      7. per attempt: budget reservation (store.Budget) -> status "budget_exhausted" when the daily limit is reached
+         or the ledger is unavailable; then transport call + bounded retry -> timeout / rate_limited / server_error /
+         auth_error / blocked
+      8. JSON parse + caller validation -> one regeneration with the validation errors, else "invalid_output"
+      9. memory and persistent cache store, metadata -> source "ai" (or "mock" when a test transport produced the text)
+Cache hits never consume budget. Retries and regenerations each reserve their own attempt.
 
 Configuration comes from environment variables (documented in backend/.env.example); `backend/.env` is read if
 present and never overrides the real environment. The API key stays on the backend and is never logged or returned.
@@ -35,9 +41,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from shared.ai.store import Budget, CacheStore
+
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 RETRYABLE = frozenset({"timeout", "rate_limited", "server_error"})
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+BACKEND = Path(__file__).resolve().parents[2]
+ENV_FILE = BACKEND / ".env"
+DEFAULT_STATE = BACKEND / "var" / "ai_state.sqlite3"
+DEFAULT_PREPARED = BACKEND / "ai_prepared.json"
+CHARS_PER_TOKEN = 3                     # conservative input-token estimate before the provider reports usage
 log = logging.getLogger("ai")
 
 
@@ -68,6 +80,13 @@ class AIConfig:
     max_concurrency: int = 2
     slot_wait_s: float = 2.0
     cache_size: int = 512
+    state_path: str = ""                   # SQLite budget ledger + runtime cache; "" = in memory (tests only)
+    state_persistent: bool = True          # false on hosts with ephemeral disks: dynamic generation is disabled
+    prepared_path: str = ""                # read-only prepared artifact; "" = none
+    daily_attempts: int = 300              # provider attempts per UTC day (retries and regenerations count)
+    daily_tokens: int = 600_000            # input + output + thinking tokens per UTC day
+    max_input_chars: int = 40_000          # system + prompt characters per request
+    store_rows: int = 5_000                # runtime cache rows kept in the state file
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> AIConfig:
@@ -85,7 +104,14 @@ class AIConfig:
             max_retries=min(2, int(e.get("AI_MAX_RETRIES", d.max_retries))),
             max_concurrency=max(1, int(e.get("AI_MAX_CONCURRENCY", d.max_concurrency))),
             slot_wait_s=float(e.get("AI_SLOT_WAIT_SECONDS", d.slot_wait_s)),
-            cache_size=max(16, int(e.get("AI_CACHE_SIZE", d.cache_size))))
+            cache_size=max(16, int(e.get("AI_CACHE_SIZE", d.cache_size))),
+            state_path=e.get("AI_STATE_PATH", str(DEFAULT_STATE)),
+            state_persistent=e.get("AI_STATE_PERSISTENT", "true").lower() not in ("0", "false", "no", "off"),
+            prepared_path=e.get("AI_PREPARED_PATH", str(DEFAULT_PREPARED)),
+            daily_attempts=max(0, int(e.get("AI_DAILY_ATTEMPTS", d.daily_attempts))),
+            daily_tokens=max(0, int(e.get("AI_DAILY_TOKENS", d.daily_tokens))),
+            max_input_chars=max(1_000, int(e.get("AI_MAX_INPUT_CHARS", d.max_input_chars))),
+            store_rows=max(100, int(e.get("AI_CACHE_STORE_ROWS", d.store_rows))))
 
     @property
     def ready(self) -> bool:
@@ -95,7 +121,8 @@ class AIConfig:
         """Safe description for the status endpoint (never the key)."""
         return {"enabled": self.enabled, "provider": self.provider, "model": self.model, "configured": self.ready,
                 "timeout_seconds": self.timeout_s, "max_concurrency": self.max_concurrency,
-                "cache_size": self.cache_size}
+                "cache_size": self.cache_size, "max_output_tokens": self.max_output_tokens,
+                "max_input_chars": self.max_input_chars}
 
 
 # ---- contracts -------------------------------------------------------------------------------------------------
@@ -185,6 +212,11 @@ class AIProvider:
         self.cfg = cfg or AIConfig.from_env()
         self.mock = transport is not None             # tests inject a transport; its output is labelled "mock"
         self._transport = transport or gemini_transport
+        self.dataset = ""                             # dataset build version, set by the app; part of every key
+        self.budget = Budget(self.cfg.state_path or ":memory:", self.cfg.daily_attempts, self.cfg.daily_tokens)
+        # Mock output is never persisted, and mock runs never read genuine prepared output.
+        self.store = CacheStore(None if self.mock else self.cfg.state_path or None, self.cfg.store_rows,
+                                None if self.mock or not self.cfg.prepared_path else Path(self.cfg.prepared_path))
         self._cache: OrderedDict[str, dict] = OrderedDict()
         self._inflight: dict[str, threading.Event] = {}
         self._lock = threading.Lock()
@@ -196,19 +228,36 @@ class AIProvider:
     def ready(self) -> bool:
         return self.mock or self.cfg.ready
 
+    @property
+    def may_answer(self) -> bool:
+        """True when a request could be answered at all: a provider is ready, or stored text may match."""
+        return self.ready or bool(self._cache) or self.store.has_records()
+
+    def generation(self) -> str:
+        """Whether a new provider call could be made now: enabled | disabled | unconfigured | ephemeral_storage |
+        budget_exhausted | budget_unavailable."""
+        if self.mock:
+            return "enabled"
+        if not self.cfg.enabled:
+            return "disabled"
+        if not self.cfg.ready:
+            return "unconfigured"
+        if self.cfg.state_path in ("", ":memory:") or not self.cfg.state_persistent:
+            return "ephemeral_storage"
+        u = self.budget.usage()
+        return "budget_unavailable" if not u["store_ok"] else "budget_exhausted" if u["exhausted"] else "enabled"
+
     def status(self) -> dict:
         with self._lock:
-            return {**self.cfg.public(), "configured": self.ready, "mock": self.mock, "cached": len(self._cache),
+            base = {**self.cfg.public(), "configured": self.ready, "mock": self.mock, "cached": len(self._cache),
                     **self.counters, "failure_kinds": dict(self.counters["failure_kinds"])}
+        return {**base, "generation": self.generation(), "budget": self.budget.usage(), "store": self.store.size()}
 
     def key(self, req: GenerationRequest) -> str:
-        ident = [req.task, req.prompt_version, self.cfg.provider, self.cfg.model, req.cache_key]
+        ident = [req.task, req.prompt_version, self.cfg.provider, self.cfg.model, self.dataset, req.cache_key]
         return hashlib.sha256(json.dumps(ident).encode()).hexdigest()[:32]
 
     def generate(self, req: GenerationRequest) -> GenerationResult:
-        if not self.ready:
-            reason = "AI disabled (AI_ENABLED)" if not self.cfg.enabled else "no provider credentials configured"
-            return GenerationResult("unavailable", "none", errors=[reason], meta=self._meta(req, None))
         k = self.key(req)
         while True:
             with self._lock:
@@ -217,6 +266,21 @@ class AIProvider:
                     self._cache.move_to_end(k)
                     self.counters["cache_hits"] += 1
                     return GenerationResult("ok", hit["source"] + "_cached", hit["output"], meta=hit["meta"])
+            stored = self._stored(req, k)
+            if stored is not None:
+                return stored
+            state = self.generation()
+            if state != "enabled":
+                reason = {"disabled": "AI disabled (AI_ENABLED)", "unconfigured": "no provider credentials configured",
+                          "ephemeral_storage": "dynamic AI disabled: AI state storage is not persistent",
+                          "budget_exhausted": "daily AI budget reached; resets 00:00 UTC",
+                          "budget_unavailable": "AI budget ledger unavailable"}[state]
+                status = "budget_exhausted" if state.startswith("budget") else "unavailable"
+                return GenerationResult(status, "none", errors=[reason], meta=self._meta(req, None))
+            if len(req.system) + len(req.prompt) > self.cfg.max_input_chars:
+                return GenerationResult("error", "none", errors=["request exceeds AI_MAX_INPUT_CHARS"],
+                                        meta=self._meta(req, None))
+            with self._lock:
                 waiter = self._inflight.get(k)
                 if waiter is None:
                     self._inflight[k] = threading.Event()
@@ -241,7 +305,8 @@ class AIProvider:
                 except ProviderError as e:
                     self._fail(req, e.kind, [e.detail])
                     return GenerationResult(e.kind if e.kind in ("timeout", "rate_limited", "server_error", "auth_error",
-                                                                 "blocked", "invalid_output") else "error",
+                                                                 "blocked", "invalid_output", "budget_exhausted")
+                                            else "error",
                                             "none", errors=[e.kind + (f": {e.detail}" if e.detail else "")],
                                             meta=self._meta(req, t0, attempts + 1, usage))
                 out, trimmed = _fit(out, req.schema)
@@ -253,10 +318,11 @@ class AIProvider:
                     if regen:
                         meta["rejected"] = feedback[:4]       # why the first answer failed (audit, KI-041)
                     source = "mock" if self.mock else "ai"
-                    with self._lock:
-                        self._cache[k] = {"output": out, "meta": meta, "source": source}
-                        while len(self._cache) > self.cfg.cache_size:
-                            self._cache.popitem(last=False)
+                    self._remember(k, {"output": out, "meta": meta, "source": source})
+                    if not self.mock:
+                        self.store.put(k, {"task": req.task, "prompt_version": req.prompt_version,
+                                           "provider": self.cfg.provider, "model": self.cfg.model,
+                                           "dataset": self.dataset, "source": source, "output": out, "meta": meta})
                     return GenerationResult("ok", source, out, meta=meta)
                 feedback = errors
                 if not regen:
@@ -266,17 +332,49 @@ class AIProvider:
         finally:
             self._slots.release()
 
+    def _remember(self, k: str, entry: dict) -> None:
+        with self._lock:
+            self._cache[k] = entry
+            self._cache.move_to_end(k)
+            while len(self._cache) > self.cfg.cache_size:
+                self._cache.popitem(last=False)
+
+    def _stored(self, req: GenerationRequest, k: str) -> GenerationResult | None:
+        """A persisted or prepared record, used only if its identity matches and it passes the same schema and
+        grounding validation as fresh output against the current request's facts."""
+        found = self.store.get(k)
+        if found is None:
+            return None
+        rec, origin = found
+        ident = (req.task, req.prompt_version, self.cfg.provider, self.cfg.model, self.dataset, "ai")
+        out = rec.get("output")
+        if (tuple(rec.get(x) for x in ("task", "prompt_version", "provider", "model", "dataset", "source")) != ident
+                or not isinstance(out, dict) or _schema_errors(out, req.schema) or req.validate(out)):
+            log.warning("AI %s: %s cache record rejected (identity or validation mismatch)", req.task, origin)
+            return None
+        meta = {**(rec.get("meta") or {}), "cache": origin}
+        self._remember(k, {"output": out, "meta": meta, "source": "ai"})
+        self._count("cache_hits")
+        return GenerationResult("ok", "ai_cached", out, meta=meta)
+
     def _call(self, req: GenerationRequest, feedback) -> tuple[dict, dict, int]:
         body = gemini_body(req, self.cfg, feedback)
+        estimate = (len(req.system) + len(body["contents"][0]["parts"][0]["text"])) // CHARS_PER_TOKEN \
+            + self.cfg.max_output_tokens
         for attempt in range(self.cfg.max_retries + 1):
+            reservation = self.budget.reserve(estimate)
+            if reservation is None:
+                raise ProviderError("budget_exhausted", self.budget.error or "daily AI budget reached")
             try:
                 self._count("calls")
                 out, usage = self._transport(body, self.cfg)
+                self.budget.settle(reservation, usage)
                 with self._lock:
                     self.counters["input_tokens"] += usage.get("input_tokens") or 0
                     self.counters["output_tokens"] += usage.get("output_tokens") or 0
                 return out, usage, attempt + 1
             except ProviderError as e:
+                self.budget.settle(reservation, None)          # no reported usage: the estimate stays charged
                 if e.kind not in RETRYABLE or attempt == self.cfg.max_retries:
                     raise
                 time.sleep(min(2.0, 0.4 * 2 ** attempt) + random.uniform(0, 0.2))

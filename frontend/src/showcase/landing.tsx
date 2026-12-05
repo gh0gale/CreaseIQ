@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Play, UserPlus } from "lucide-react";
-import { api, type AIStatus, type DatasetInfo, type PresetPersona } from "@/lib/api";
+import { aiStatusText, api, type AIStatus, type DatasetInfo, type PresetPersona } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
 import { ErrorNote, Sheet, Wordmark } from "@/shared/ui";
 import { usePersonas } from "@/features/f1_tracking/personas";
@@ -43,7 +43,7 @@ const millions = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : 
  * engine behind it is real, with figures read live from the running backend (/api/dataset, /api/ai/status). */
 function AboutDemo({ ds, ai, onTour, onPipeline }: { ds: DatasetInfo | null; ai: AIStatus | null; onTour: () => void; onPipeline: () => void }) {
   const years = ds?.competitions.map((c) => `${c.competition_id === "ipl" ? "IPL" : c.competition_id.toUpperCase()} ${c.first_match.slice(0, 4)}–${c.last_match.slice(0, 4)}`).join(" · ");
-  const aiOn = !!ai && ai.enabled && ai.configured && !ai.mock;
+  const aiOn = !!ai && ai.enabled && ai.configured && !ai.mock && (ai.generation ?? "enabled") === "enabled";
   const facts: [string, string][] = ds ? [
     [ds.counts.matches.toLocaleString(), "Matches"],
     [millions(ds.counts.deliveries), "Balls"],
@@ -78,7 +78,7 @@ function AboutDemo({ ds, ai, onTour, onPipeline }: { ds: DatasetInfo | null; ai:
             </dl>
             <p className="max-w-md text-xs leading-relaxed text-muted">
               Cricsheet ball-by-ball data{years ? `: ${years}` : ""}. Every figure is computed live
-              {ai ? (aiOn ? `; ${ai.provider[0].toUpperCase()}${ai.provider.slice(1)} words the explanations from those facts.` : "; AI is off, so verified text is shown.") : "."}
+              {ai ? (aiOn ? `; ${ai.provider[0].toUpperCase()}${ai.provider.slice(1)} words the explanations from those facts.` : `; AI ${aiStatusText(ai)}.`) : "."}
             </p>
           </div>
         </div>
@@ -200,7 +200,7 @@ export default function Landing() {
           <h2 id="pick-title" className="rail-title flex items-center gap-1">Pick a fan<ChevronRight size={24} className="text-accent" aria-hidden /></h2>
           <div className="flex items-center gap-3"><p className="text-sm text-muted">Fictional fans, real recorded matches. No account needed.</p><button className="btn btn-sm" onClick={create}><UserPlus size={14} aria-hidden />Create your own</button></div>
         </div>
-        {error && <ErrorNote message={`${error}. Start the backend and reload.`} />}
+        {error && <ErrorNote message={`${error.replace(/.$/, "")}. Reload the page to try again.`} />}
         <FanCards onCreate={create} onEdit={setSetup} />
       </section>
 

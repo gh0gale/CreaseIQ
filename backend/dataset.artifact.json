@@ -1,0 +1,14 @@
+{
+ "build_version": "cricsheet-2026-12-03.s3",
+ "schema_version": 3,
+ "snapshot_id": "cricsheet-2026-12-03",
+ "file": "cricket.duckdb",
+ "bytes": 171978752,
+ "sha256": "aaf1dc6923b9ecc25c642cf2874208c3a7f9de00a08c3de637977e41e9512f4d",
+ "counts": {
+  "matches": 7530,
+  "deliveries": 2512539,
+  "players": 5699
+ },
+ "licence": "Open Data Commons Attribution License (ODC-By) v1.0"
+}

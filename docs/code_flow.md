@@ -16,6 +16,7 @@ No folders exist for the features that are not built yet.
 backend/
   app/                    HTTP layer only
     main.py               create_app(): routes, input validation, dependency wiring
+    protection.py         Protection ASGI middleware (M9.1): per-client rate limits, body cap, expensive-route concurrency
     schemas.py            Pydantic response and request contracts
   f0_data/                F0 data foundation (offline, CLI)
     sources.py            Cricsheet sources, dataset lock, snapshot verification
@@ -44,6 +45,7 @@ backend/
       provider.py         AIConfig (environment), AIProvider.generate(): cache, de-duplication, concurrency,
                           timeouts, bounded retries, schema check, one regeneration; Gemini REST transport
       grounding.py        check(): numbers, evidence ids, names, forbidden claims, future outcomes, caution wording
+      store.py            Budget (SQLite daily ledger, UTC reset) and CacheStore (persistent cache + prepared artifact) (M9.1)
   features/               product features built on the shared foundations
     flow.py               IntelligenceService.generate(): entry point for F3 + F4
     triggers.py           trace(): trigger detection and lifecycle from one reducer pass
@@ -66,8 +68,14 @@ backend/
       explanation.py      F5: explain(): evidence package, grounded AI explanation, deterministic fallback
     f6_summaries/
       summaries.py        F6: catch_up(), match_so_far(), post_match() (deterministic), narrate() (grounded AI)
-  tests/                  pytest suites (engine, normalise, API, replay API, history, intelligence)
+  tests/                  pytest suites (engine, normalise, API, replay API, history, intelligence, AI budget, protection)
+  tools/                  M9.1 operator CLIs
+    prepare_ai.py         export validated AI records into ai_prepared.json (guided-tour narration)
+    package_dataset.py    package / verify the built DuckDB artifact against dataset.artifact.json
   dataset.lock.json       pinned Cricsheet archives (committed)
+  dataset.artifact.json   checksum and counts of the packaged DuckDB build (M9.1)
+  ai_prepared.json        prepared, re-validated AI narration shipped with the image (M9.1)
+  Dockerfile              backend image (dataset verified at start, single worker)
 
 frontend/src/
   app/                    Next.js routing only (all pages static)
@@ -112,7 +120,11 @@ frontend/src/
     source-badge.tsx      AI explanation / reused / verified facts, no AI / mock labels
     use-latest.ts         non-starving latest-wins request hook
   lib/
-    api.ts                typed API client and response types
+    api.ts                typed API client and response types; send() waits once for /api/ready on 0/502/503/504 (cold start)
+                          and retries, 429 shows Retry-After; aiStatusText() (enabled, disabled, budget used, reused only)
+
+frontend/e2e/             Playwright suite (M9.1, KI-045): landing, tours, replay, availability states, responsive;
+                          playwright.config.ts starts its own backend (port 8100, AI off) and production build (3200, .next-e2e)
 
 research/p2/              P2 exploratory scripts (unchanged, standalone)
 data/                     git-ignored: raw/<snapshot>/ and builds/<build_version>/
@@ -283,6 +295,8 @@ Team outcome evidence is described as a historical frequency, never as a win pro
 5. transport call (Gemini `generateContent`, JSON schema output, timeout); retryable errors (timeout, 429, 5xx) retried up to `AI_MAX_RETRIES` with backoff; authentication and bad-request errors are not retried;
 6. schema check, then the caller's `validate` (grounding); on failure, one regeneration with the errors as feedback; a second failure gives `invalid_output`;
 7. a valid result is cached (bounded LRU) with metadata (latency, attempts, tokens, model).
+
+M9.1 order (supersedes the list above where they differ): memory cache, then the persistent store and the prepared artifact (`shared/ai/store.py`; every record is re-validated against task, prompt version, provider, model, dataset build, source `ai`, the schema and the caller's grounding check), then `generation()` (unavailable when disabled, unconfigured or when the state file is not persistent), the input-size bound, in-flight de-duplication, the concurrency slot, and before each attempt (retries and regenerations included) an atomic `Budget.reserve`; `settle` swaps the estimate for reported usage. A denied reservation gives `budget_exhausted` and the deterministic fallback. Only genuine `ai` results are written to the store; mock output never is. `explain()` asks `provider.may_answer` so stored answers are served while generation is off.
 M6-V: before validation, an overlong string is cut back to its last whole sentence within `maxLength` (`_fit`; Gemini does not enforce `maxLength`); a successful regeneration keeps the first rejection reasons in `meta.rejected`; failures are counted by kind (`failure_kinds`) and logged with the task and reason only.
 
 **Grounding** (`shared/ai/grounding.py`): `check()` rejects numbers absent from the package (allowing rounding and percentage forms), unknown evidence ids, match players not in the package, pitch, weather, prediction, probability and causal language, references to later outcomes before the result, and limited evidence without cautious wording.
@@ -305,6 +319,8 @@ M6-V: before validation, an overlong string is cut back to its last whole senten
 **Why these files:** the provider and grounding are shared by F1, F5 and F6, so they live in `shared/ai/`. Each feature keeps its own prompt, schema, package and fallback beside its logic (`explanation.py`, `summaries.py`, `tracking.interpret`). Catch-up moved from F5 to F6, its approved module.
 
 ## API layer
+
+Every `/api` request first passes `app/protection.py` (inside CORS): token bucket per client and route class (general, heavy analytics, AI), 429 with `Retry-After`, 413 above `MAX_BODY_BYTES`, a shared concurrency bound for heavy and AI routes (503 with `Retry-After`). `X-Forwarded-For` is used only when the peer is in `TRUSTED_PROXIES`.
 
 `app/main.py` validates the path and query parameters (`MatchId`, `Position`, `EvidenceId` and the Pydantic bodies), resolves the timeline with `get_timeline`, and calls one entry point:
 

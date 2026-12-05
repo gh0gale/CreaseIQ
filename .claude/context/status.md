@@ -1,6 +1,6 @@
 # Status and Current Handoff
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## Milestones
 
@@ -22,8 +22,9 @@ Last updated: 2026-12-04
 | M7–M8-R — Product experience and UI/UX redesign | Implemented and validated 2026-12-04; pending review (D-052) |
 | M7–M8-R2 — Dark sports-media visual revision | Direction approved 2026-12-04 (D-054) |
 | Final product polish before M9 | Accepted 2026-12-05 (D-054) |
-| Final guided-experience corrections (A–E) | Implemented 2026-12-05; pending review (D-055) |
-| M9 | Not started |
+| Final guided-experience corrections (A–E) | Approved 2026-12-05 (D-056); frontend and product frozen |
+| M9.1 — Production readiness and deployment preparation | Implemented 2026-12-05; pending review (D-057). Not deployed |
+| M9.2 / M9.3 | Not started (explicit authorisation required) |
 
 ## Implemented features (M1)
 
@@ -114,3 +115,4 @@ None.
 - **Final polish before M9 (D-054):** quick highlights tour, glanceable insight cards, readable catch-up, compact two-phone score, replay wording; screenshots `review/m7-m8-r2/p-*.png`. 
 - **Final guided-experience corrections (D-055):** semantic, readiness-gated tour highlights; genuine two-fan insight difference; evidence-rich Behind checkpoint (position 40); at-a-glance catch-up; replay wording; responsive two-phone height. Screenshots `review/final-pre-m9/`. Next: M9 on instruction only.
 - **Status:** M7–M8-R and R2 implemented and validated; pending review. Not committed.
+- **M9.1 (D-057):** AI budget ledger and persistent/prepared cache (`shared/ai/store.py`, `backend/ai_prepared.json`), API protection (`app/protection.py`), prompt f5.explain.5, availability states, four focused fixes, Playwright suite (`frontend/e2e/`), dataset packaging (`tools/package_dataset.py`, `dataset.artifact.json`), `backend/Dockerfile`, `render.yaml`, `docs/deployment_runbook.md`. Validation: 102 backend tests, ruff, tsc, ESLint, build, 19 Playwright tests, 512 MB container load test. Not committed; not deployed. Next: review, then M9.2 only on explicit authorisation.
