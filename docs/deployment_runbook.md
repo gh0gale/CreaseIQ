@@ -3,8 +3,8 @@
 Status: **deployed** (owner, 2026-12-05). Frontend https://creaseiq-live.vercel.app (Vercel Hobby), backend
 https://creaseiq-api.onrender.com (Render Free), dataset
 https://github.com/gh0gale/creaseiq-data/releases/download/cricsheet-2026-12-03.s3/cricsheet-2026-12-03.s3.zip.
-Verified release: commit `596254e` (playback corrections, D-060). The root redirect and HEAD on `/api/health` (D-061)
-are local until the next deploy. Total hosting and monitoring cost: zero (P-013, D-058). §4 records the account steps
+Verified release: commit `68f89b2` (closure: root redirect, HEAD on `/api/health`, D-061, D-062), on top of the
+playback corrections verified at `596254e` (D-060). M9.2 complete (D-062). Total hosting and monitoring cost: zero (P-013, D-058). §4 records the account steps
 as they were run; §17 the deployed verification.
 
 ## 1. Architecture
@@ -176,7 +176,8 @@ Deploys are manual (`autoDeployTrigger: off`) to save pipeline minutes; use Rend
 
 ### External availability monitoring (UptimeRobot Free, owner action)
 
-Status: **awaiting the owner**; not configured or verified until the owner reports the monitor UP.
+Status: **created by the owner** (2026-12-05, D-062), as configured below. Claude has no access to the UptimeRobot
+dashboard; the monitor's state is the owner's to check.
 
 | Setting | Value |
 |---|---|
@@ -231,7 +232,11 @@ Results on the deployed site (Playwright in Chrome and direct API calls, 2026-12
   the other 4 differ by design (prepared AI is served in production, and clicks faster than the 250 ms round trip
   collapse, KI-056, KI-057) and passed with human-paced clicks. Custom fan by manual search, recommendations, the IPL,
   T20I and ODI scenarios, evidence with source matches (all before the replay match), mobile 390×844: passed.
-- Cold start after idle: not verified (step 5).
+- Commit `68f89b2` (D-062): GET and HEAD `/` 307 with `location: https://creaseiq-live.vercel.app/`; GET and HEAD
+  `/api/health` 200; `/api/ready` 200 ready with `cricsheet-2026-12-03.s3`; the app origin gets
+  `access-control-allow-origin`, another origin does not; preflight 200; frontend 200; `/api/ai/status` generation
+  disabled, not configured, 12 prepared records, 0 calls and attempts; `count=999` on `/step` rejected with 422.
+- Cold start after idle: not verified (step 5); accepted as a known limitation (D-062).
 
 ## 18. Browser tests
 

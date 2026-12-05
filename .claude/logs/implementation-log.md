@@ -316,3 +316,7 @@ Append one entry per meaningful task. Newest last.
 - `backend/app/main.py`: `/` (GET, HEAD, not in the schema) answers 307 to the first `CORS_ORIGINS` entry that is a bare http(s) origin; 404 when none. No new environment variable: production already sets `CORS_ORIGINS=https://creaseiq-live.vercel.app`, local development redirects to `http://localhost:3000`. The target never comes from the request. `/api/health` now answers HEAD as well as GET (UptimeRobot sends HEAD by default; the deployed API answered 405). `/api/ready` unchanged.
 - `backend/tests/test_api.py`: redirect target and status for GET and HEAD with hostile Host, X-Forwarded-Host and query; HEAD health; readiness, docs and unknown API paths unaffected; no target configured gives 404.
 - Docs: runbook status, health vs readiness vs root, UptimeRobot Free setup and Render free-hour warning, deployed results, security rows; README, CLAUDE.md, system_architecture, code_flow, decisions (D-061), known issues (KI-043 final assessment, KI-056 accepted, KI-057 new), status.
+
+## 2026-12-05 — M9.2 closed (D-062)
+
+- Owner committed, pushed and deployed the closure (commit `68f89b2`) and created the UptimeRobot Free monitor. Deployed checks passed (validation log). Records updated: KI-057 accepted, KI-043 accepted as partially mitigated, D-062, status, runbook, CLAUDE.md, README. No code change.

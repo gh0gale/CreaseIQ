@@ -280,3 +280,14 @@ Production (Render Free + Vercel Hobby), Playwright in Chrome and direct API cal
 - Browser suite against the deployed site (temporary config, no local servers): 16/20 passed as written, including the full 15-stop walkthrough, landing, recommendations, report and rewind, Behind the intelligence, availability states, four viewports, accessibility. 4 differ by design: AI-off label expected where production serves prepared AI ("AI explanation (reused)"); fast clicks collapse over the round trip (KI-057) and a pause lands the in-flight step (KI-056). The three click-based tests passed with clicks 0.9 s apart (pause holds after the in-flight step; Kohli's fifty alerts Aarav, not Rajesh; Silent mode; quick highlights ring targets and leaving restores the visitor's alerts).
 - Production flow script: custom fan by manual player and team search stored with its follows; IPL 1473489@322 (Neha, Jadeja entry), T20I 1512772@300 (chase), ODI 1466426@283 (checkpoint) load (first visit 11–14 s, then 0.8 s); ODI evidence opens "Full record and source matches", source matches listed, latest 2025-03-02 before the replay match (2025-03-04); mobile 390×844 at position 108: no horizontal overflow, tour starts. No non-2xx responses, no console errors.
 - Not run: idle cold start (stopped at the owner's request); Render metrics and logs (no access); root redirect and HEAD health on the deployed API (not deployed yet).
+
+## 2026-12-05 — M9.2 final deployed checks (commit `68f89b2`)
+
+- `curl` against https://creaseiq-api.onrender.com: GET `/` 307, redirect https://creaseiq-live.vercel.app/; HEAD `/` 307, same `location`; GET `/api/health` 200 `{"status":"ok"}`; HEAD `/api/health` 200; `/api/ready` 200 `{"ready":true,"build_version":"cricsheet-2026-12-03.s3"}`; `/api/nope` 404; POST `/api/health` 405.
+- CORS: Origin https://creaseiq-live.vercel.app gets `access-control-allow-origin` for it; Origin https://evil.example gets none; preflight 200.
+- Headers: nosniff, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
+- `/api/ai/status`: enabled false, configured false, generation disabled, prepared 12, calls 0, attempts_used 0, failures 0.
+- Protection: `/step?count=999` 422 (limit 12). Rate limiting enabled per `render.yaml` (`RATE_LIMIT_ENABLED=true`); not load-tested by design.
+- Frontend https://creaseiq-live.vercel.app 200, title "CreaseIQ: Your match, understood."; `/experience` 307 to `/#simulation`.
+- UptimeRobot: created by the owner; not independently checked. Not run (by instruction): idle cold start, browser suite, playback measurements.
+- Git: working tree clean, `main` level with `origin/main` at `68f89b2`.

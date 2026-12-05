@@ -1,7 +1,7 @@
 # Personalised AI Cricket Companion
 
 Dream11 internship assignment. A replay-based product showcase of a personalised, proactive cricket companion for
-IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M9.2 deployed** at https://creaseiq-live.vercel.app (Vercel Hobby; API
+IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M9.2 complete**, deployed at https://creaseiq-live.vercel.app (Vercel Hobby; API
 https://creaseiq-api.onrender.com on Render Free; public AI cache-only). See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
 The interface uses the provisional name **CreaseIQ** (set in `frontend/src/shared/brand.ts`). It is an independent showcase with no
 affiliation to Dream11, the IPL, the BCCI or the ICC.
