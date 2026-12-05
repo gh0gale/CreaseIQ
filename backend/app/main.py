@@ -6,13 +6,14 @@ Endpoints are sync `def`: DuckDB is a blocking in-process engine, so FastAPI run
 """
 import datetime as dt
 import os
+import re
 import threading
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.protection import Limits, Protection, SecurityHeaders
 from app.schemas import (
@@ -133,7 +134,19 @@ def create_app(db: Database | None = None, ai: AIProvider | None = None, limits:
                        expose_headers=["Retry-After"])  # outer, so 429/413/503 answers still carry CORS headers
     app.add_middleware(SecurityHeaders)                 # outermost: nosniff, no framing, no referrer
 
-    @app.get("/api/health", response_model=Health)
+    # The API root sends a person who opens it to the app: the first configured CORS origin (server configuration,
+    # never the request), temporarily (307) so a later domain change is not cached. 404 when no web origin is set.
+    home = next((o.rstrip("/") for o in origins if re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\d+)?/?", o)), None)
+
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+    def root():
+        if home is None:
+            raise HTTPException(status_code=404, detail="Not Found")
+        return RedirectResponse(home + "/", status_code=307)
+
+    # HEAD as well as GET: uptime monitors (UptimeRobot) send HEAD by default. Liveness only: no data, AI or replay
+    # work. Readiness (dataset open) stays /api/ready, which is also the host's health check.
+    @app.api_route("/api/health", methods=["GET", "HEAD"], response_model=Health)
     def health():
         return {"status": "ok"}
 

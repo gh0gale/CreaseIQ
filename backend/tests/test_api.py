@@ -71,3 +71,20 @@ def test_search_and_validation(client):
     assert client.get("/api/players", params={"q": "a"}).status_code == 422
     assert client.get("/api/matches", params={"competition": "test"}).status_code == 422
     assert client.get("/api/matches/bad id!").status_code in (404, 422)
+
+
+def test_root_redirects_to_the_configured_app_and_health_answers_head(tmp_path, monkeypatch):
+    """M9.2: the API root sends people to the app (first CORS origin, never request data, temporary); uptime monitors
+    may use HEAD on /api/health; API routes are not redirected."""
+    monkeypatch.setenv("CORS_ORIGINS", "https://creaseiq-live.vercel.app, http://localhost:3000")
+    with TestClient(create_app(Database(tmp_path / "missing.duckdb")), follow_redirects=False) as c:
+        for method in ("GET", "HEAD"):
+            r = c.request(method, "/", headers={"Host": "evil.example", "X-Forwarded-Host": "evil.example"})
+            assert (r.status_code, r.headers["location"]) == (307, "https://creaseiq-live.vercel.app/")
+        assert c.get("/?next=https://evil.example").headers["location"] == "https://creaseiq-live.vercel.app/"
+        assert c.head("/api/health").status_code == 200 and c.get("/api/health").json() == {"status": "ok"}
+        assert c.get("/api/ready").status_code == 503                      # readiness unchanged, never redirected
+        assert c.get("/docs").status_code == 200 and c.get("/api/nope").status_code == 404
+    monkeypatch.setenv("CORS_ORIGINS", "")
+    with TestClient(create_app(Database(tmp_path / "missing.duckdb")), follow_redirects=False) as c:
+        assert c.get("/").status_code == 404

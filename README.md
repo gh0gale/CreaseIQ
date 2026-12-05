@@ -1,8 +1,8 @@
 # Personalised AI Cricket Companion
 
 Dream11 internship assignment. A replay-based product showcase of a personalised, proactive cricket companion for
-IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M9.2 free deployment prepared (Vercel Hobby + Render Free,
-public AI cache-only); not yet deployed**. See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
+IPL, men's T20I and men's ODI. The product is described in [docs/](docs/). Current state: **M9.2 deployed** at https://creaseiq-live.vercel.app (Vercel Hobby; API
+https://creaseiq-api.onrender.com on Render Free; public AI cache-only). See [docs/implementation_roadmap.md](docs/implementation_roadmap.md).
 The interface uses the provisional name **CreaseIQ** (set in `frontend/src/shared/brand.ts`). It is an independent showcase with no
 affiliation to Dream11, the IPL, the BCCI or the ICC.
 
@@ -90,7 +90,7 @@ cd frontend && npx playwright install chrome   # once
 cd frontend && npx playwright test             # 19 tests
 ```
 
-Deployment (completely free, prepared, not deployed): `backend/Dockerfile`, `render.yaml` (Render Free, no disk, public AI off) and [docs/deployment_runbook.md](docs/deployment_runbook.md), which lists the owner's account steps and the exact environment variables. Operator tools: `python -m tools.package_dataset package|install|verify` (dataset archive, build-time install and checksum) and `python -m tools.prepare_ai export --state <sqlite>` (prepared guided-tour narration).
+Deployment (completely free, deployed; app https://creaseiq-live.vercel.app, API https://creaseiq-api.onrender.com, whose root redirects to the app; uptime monitoring on `/api/health` via UptimeRobot Free, see the runbook): `backend/Dockerfile`, `render.yaml` (Render Free, no disk, public AI off) and [docs/deployment_runbook.md](docs/deployment_runbook.md), which lists the owner's account steps and the exact environment variables. Operator tools: `python -m tools.package_dataset package|install|verify` (dataset archive, build-time install and checksum) and `python -m tools.prepare_ai export --state <sqlite>` (prepared guided-tour narration).
 
 ## API
 

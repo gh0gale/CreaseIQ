@@ -15,7 +15,7 @@ No folders exist for the features that are not built yet.
 ```text
 backend/
   app/                    HTTP layer only
-    main.py               create_app(): routes, input validation, dependency wiring
+    main.py               create_app(): routes, input validation, dependency wiring; `/` redirects to the app (first CORS origin)
     protection.py         Protection ASGI middleware (M9.1): per-client rate limits, body cap, expensive-route concurrency;
                           SecurityHeaders (M9.2); opt-in LOG_CLIENT_ADDRESSES proxy-chain logging
     schemas.py            Pydantic response and request contracts

@@ -1,6 +1,11 @@
 # Deployment Runbook (M9.2, completely free deployment)
 
-Status: **configuration prepared and validated locally; not deployed.** No account, service, release or URL exists yet. Every step that needs the owner's GitHub, Render or Vercel account is listed in §4, in order. Total hosting cost must stay zero (P-013, D-058).
+Status: **deployed** (owner, 2026-12-05). Frontend https://creaseiq-live.vercel.app (Vercel Hobby), backend
+https://creaseiq-api.onrender.com (Render Free), dataset
+https://github.com/gh0gale/creaseiq-data/releases/download/cricsheet-2026-12-03.s3/cricsheet-2026-12-03.s3.zip.
+Verified release: commit `596254e` (playback corrections, D-060). The root redirect and HEAD on `/api/health` (D-061)
+are local until the next deploy. Total hosting and monitoring cost: zero (P-013, D-058). §4 records the account steps
+as they were run; §17 the deployed verification.
 
 ## 1. Architecture
 
@@ -151,7 +156,13 @@ Deploys are manual (`autoDeployTrigger: off`) to save pipeline minutes; use Rend
 
 ## 13. Health checks
 
-- `/api/health`: process up. `/api/ready`: dataset open (503 until then); Render's health check path.
+- `/api/health` (GET or HEAD): liveness only. Returns `{"status":"ok"}` from the process with no database, replay,
+  AI or warm-up work and no operational detail; for external uptime monitoring.
+- `/api/ready` (GET): readiness. 200 once the dataset is open and verified, 503 with a reason before; Render's health
+  check path (`render.yaml`) and the frontend's wake poll. Not changed by the root redirect.
+- `/` (GET or HEAD): 307 to the app, the first `CORS_ORIGINS` entry (server configuration only; 404 if none is set).
+  Temporary, so a later domain change is not cached. Only the root is redirected; `/api/*`, `/docs`, `/redoc` and
+  `/openapi.json` are unchanged.
 
 ## 14. Emergency stop
 
@@ -161,6 +172,38 @@ Deploys are manual (`autoDeployTrigger: off`) to save pipeline minutes; use Rend
 
 - Render's log view shows the uvicorn access log and the start-up verification. AI failures (none expected with AI off) are logged by kind only.
 - `/api/ai/status` shows `generation: disabled`, `calls: 0` and the prepared count (12).
+- `WARM_REPLAY` logs `warm-up done in N s` once after each start (§3).
+
+### External availability monitoring (UptimeRobot Free, owner action)
+
+Status: **awaiting the owner**; not configured or verified until the owner reports the monitor UP.
+
+| Setting | Value |
+|---|---|
+| Plan | Free (50 monitors, 5-minute interval, no card) |
+| Monitor type | HTTP(s) |
+| Friendly name | CreaseIQ Backend |
+| URL | `https://creaseiq-api.onrender.com/api/health` (not `/`, not the Vercel site) |
+| Monitoring interval | 5 minutes |
+| Request method | default (HEAD) works once D-061 is deployed; GET also works (Advanced settings) |
+| Alert contact | the owner's account email |
+| Everything else | defaults (2xx/3xx count as up; 30 s timeout; retries before a down alert) |
+
+Facts behind it (official pages read 2026-12-05):
+- UptimeRobot HTTP monitors send HEAD by default and switch to GET on the first retry; 2xx and 3xx count as up; the
+  Free plan allows commercial use (help.uptimerobot.com, uptimerobot.com/pricing).
+- Render spins a free web service down after 15 minutes without inbound HTTP traffic; waking takes about a minute;
+  750 free instance hours per workspace per calendar month, shared by all free services in the workspace; when they
+  run out, Render suspends all free web services until the next month; Render may restart a free service at any time
+  (render.com/docs/free). Render's free-tier page and acceptable-use policy say nothing about uptime monitors; the
+  policy forbids unreasonable load. One request every 5 minutes is ordinary monitoring traffic.
+- A 5-minute monitor keeps this service awake, so it uses about 720–744 hours a month on its own: close to the
+  workspace's 750. **Any other free Render web service in the same workspace would then run out of hours**, and all of
+  them would be suspended until the next month. Use the monitor only if this is the workspace's only free web service,
+  or pause it when another free service is needed.
+- Monitoring is not a dependency: the app still handles a sleeping or restarting backend with the startup notice,
+  the bounded 90 s readiness poll and Retry (§12). Restarts and suspension stay possible. No self-pinging, scheduled
+  keep-alive job or traffic generator is used, and rate limits apply to the monitor like any client.
 
 ## 16. Rollback
 
@@ -172,9 +215,23 @@ Deploys are manual (`autoDeployTrigger: off`) to save pipeline minutes; use Rend
 2. Response headers: `x-content-type-options`, `x-frame-options`, `referrer-policy`; `access-control-allow-origin` only for the Vercel origin.
 3. Quick highlights end to end, with the catch-up and match reports labelled "AI explanation (reused)".
 4. Full walkthrough, custom fan, other formats, evidence, stream, two phones, score app, mobile.
-5. A cold start after 15 idle minutes: time to first page data, then another tour.
+5. A cold start after 15 idle minutes: time to first page data, then another tour. **Not yet verified** (stopped at
+   the owner's request): with no visit for 16 minutes or more, open the site and time the startup notice, read
+   `warm-up done in N s` and the memory graph in Render, then run Quick highlights.
 6. Probe: `python <probe> https://<api> https://<frontend>` (the M9.2 probe script; no load test).
 7. Afterwards `/api/ai/status` still shows `calls: 0`.
+
+Results on the deployed site (Playwright in Chrome and direct API calls, 2026-12-05):
+- Commit `3104dfa` + CORS correction: initial requests, readiness, dataset, presets and replay load; no CORS errors.
+- Commit `596254e` (D-060): replay events per second 0.50 / 1.00 / 2.00 / 4.90 at 0.5× / 1× / 2× / 5×, speed changes
+  apply while playing; two-phone stop Done at 9.8 s (both 94/1 after 8.4 overs; Aarav Kohli 51 off 29, Rajesh the
+  8-over checkpoint; Aarav alerted at 45 and 50, Rajesh not); absence 379→453 in 17.4 s with the 33-ball catch-up
+  (84/3 → 159/4) and its reused AI narration; visitor speed restored; `calls: 0`; no failed requests or console errors.
+- The browser suite run against the deployed site: 16 of 20 passed as written, including the full 15-stop walkthrough;
+  the other 4 differ by design (prepared AI is served in production, and clicks faster than the 250 ms round trip
+  collapse, KI-056, KI-057) and passed with human-paced clicks. Custom fan by manual search, recommendations, the IPL,
+  T20I and ODI scenarios, evidence with source matches (all before the replay match), mobile 390×844: passed.
+- Cold start after idle: not verified (step 5).
 
 ## 18. Browser tests
 
@@ -197,4 +254,7 @@ Deploys are manual (`autoDeployTrigger: off`) to save pipeline minutes; use Rend
 | Non-root container, one worker, proxy headers not trusted by uvicorn | Verified (`uid=10001(app)`) |
 | No stack traces or future replay information in responses | Error handlers return short messages; the API never exposes the final position or later deliveries |
 | Dependency audit | `npm audit`: 0 vulnerabilities; `pip-audit` on the exported runtime requirements: no known vulnerabilities |
-| Not covered | WAF or DDoS protection beyond Render's and Vercel's defaults; per-visitor rate limits until §8 is done |
+| Root redirect | Target from server configuration only; Host, forwarded headers and query strings are ignored (tested) |
+| Monitoring endpoint | `/api/health` returns only `{"status":"ok"}` |
+| Proxy logging | `LOG_CLIENT_ADDRESSES` is not in `render.yaml` and defaults off; owner to confirm it is absent in the dashboard |
+| Not covered | WAF or DDoS protection beyond Render's and Vercel's defaults; per-visitor rate limits (KI-043: the API is reached through Cloudflare and Render's proxy, whose addresses are undocumented and were not observed) |
