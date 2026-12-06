@@ -61,8 +61,9 @@ function ChaseChange({ f, ballsLeft }: { f: CatchUp; ballsLeft: number | null })
   );
 }
 
-function Narration({ matchId, prefs, kind, position, lastSeen, full }: {
+function Narration({ matchId, prefs, kind, position, lastSeen, full, shown }: {
   matchId: string; prefs: Preferences; kind: CatchUp["kind"]; position: number; lastSeen: number | null; full: boolean;
+  shown: [number, number] | null;   // runs needed and balls left, when the chase box above already says them
 }) {
   const key = `${matchId}|${kind}|${lastSeen}|${position}|${JSON.stringify(prefs)}`;
   const r = useLatest<SummaryResponse>(key, () => apiPost<SummaryResponse>(`/api/replay/${encodeURIComponent(matchId)}/summary`,
@@ -73,7 +74,9 @@ function Narration({ matchId, prefs, kind, position, lastSeen, full }: {
   if (!n.narrative) return <SourceBadge source={n.source} reason={n.reason} />;
   if (!full) {
     // One takeaway, not a second summary: the AI's "what matters now" (its headline repeats the figures above).
+    // When it only restates the chase figures shown just above, it waits in Full catch-up (text never edited).
     const line = n.narrative.what_matters_now ?? n.narrative.headline;
+    if (line && shown && shown.every((v) => new RegExp(`(^|\\D)${v}(\\D|$)`).test(line))) return <div className="space-y-0.5"><p className="text-xs text-muted">What matters now, in the AI summary: open Full catch-up.</p><SourceBadge source={n.source} reason={n.reason} /></div>;
     return (
       <div className="arrive space-y-1">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-accent">What matters now</p>
@@ -123,7 +126,7 @@ export function SummaryCard({ f, matchId, prefs, position, onDismiss, onRefresh,
           <p className="text-[11px] text-muted">{subtitle}</p>
         </button>
         {older && open && onRefresh && <button className="btn btn-sm" onClick={refresh} disabled={busy} aria-label="Refresh match so far"><RefreshCw size={12} aria-hidden />{busy ? "…" : "Update"}</button>}
-        {onDismiss && <button className="btn btn-sm btn-ghost" onClick={onDismiss} aria-label="Dismiss summary"><X size={14} /></button>}
+        {onDismiss && <button className="btn btn-sm btn-ghost max-sm:h-10 max-sm:w-10 max-sm:px-0" onClick={onDismiss} aria-label="Dismiss summary"><X size={14} /></button>}
       </div>
       {open && (
         <div className="space-y-2.5 p-3 pt-2">
@@ -156,7 +159,8 @@ export function SummaryCard({ f, matchId, prefs, position, onDismiss, onRefresh,
             <p className="text-xs"><span className="text-muted">Your players while away: </span>{mine.map((p) => `${p.name} ${interval(p.kind, p.interval)}`).join(" · ")}</p>
           )}
           {narrate
-            ? <Narration matchId={matchId} prefs={prefs} kind={f.kind} position={f.to_position} lastSeen={f.kind === "catch_up" ? f.from_position : null} full={full} />
+            ? <Narration matchId={matchId} prefs={prefs} kind={f.kind} position={f.to_position} lastSeen={f.kind === "catch_up" ? f.from_position : null} full={full}
+                shown={away && f.required_then !== null && f.required_now !== null && ballsLeft !== null ? [f.required_now, ballsLeft] : null} />
             : <button className="btn btn-sm" onClick={() => setNarrate(true)}><Sparkles size={12} aria-hidden />Summarise with AI</button>}
           <div className="flex items-center gap-2 border-t border-line pt-2">
             <button className="flex flex-1 items-center gap-1 text-left text-xs font-semibold text-muted hover:text-fg" aria-expanded={full} onClick={() => setFull(!full)}>

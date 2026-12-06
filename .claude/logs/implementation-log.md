@@ -336,3 +336,55 @@ Append one entry per meaningful task. Newest last.
 ## 2026-12-05 — Final social preview refinement (owner-approved, D-064)
 
 - `frontend/public/og.png` replaced by the owner-chosen editorial composition (option B of two, refined: thinner and dimmer crease line, larger "Personalised cricket intelligence" kicker, fainter outlined "Every fan counts"). Built from the landing page's fonts, colours, texture and wordmark; rendered with the installed Playwright Chrome; 1200x630 PNG, 242 KB. No phones, cards or statistics. The Open Graph and Twitter alt text in `app/layout.tsx` now describes the new image. Review images in `review/og-refine/`.
+
+## 2026-12-06 — M9.4 Mobile experience and attention-aware intelligence (D-066)
+
+- Audit: owner's recording (62 s, 384x848) and code; baseline and root causes in `docs/ui_ux_design.md` (M9.4 section).
+- `shared/cricket.ts`: `shortName`, `shortSubject`, `brief` (glance text cut at clause boundaries; word-bearing parentheticals dropped, numeric kept; `figure` mode keeps the first number in a history line). `shared/ui.tsx`: `useNarrow`, full-screen sheets on phones, `Segmented` short labels and fill.
+- `features/f5_feed/for-you.tsx`: `glance` (replaces `cardSummary`; depth density table), `InsightCard` with three layers (glance; Why it matters, frozen while open with Show latest; Full analysis opens InsightDetail), `Folded` lists (More insights, Earlier insights, Background context; force-open while the tour points inside), calm empty state, `usePinnedInsight`.
+- `features/f2_events/notifications.tsx`: banner title cut to its first clause, score in the detail line, one-line `strip` variant for the stream; full title kept in the centre.
+- `showcase/`: `phone.tsx` flow mode below 640 px and page-mode spotlight scrolling; `companion.tsx` mobile header (fan name and bell), sticky banner and tab bar above the dock and safe area; `simulation.tsx` one-row controls with speed cycle and More, short view labels, compact fan header, mobile comparison below 768 px; new `compare.tsx` (SharedMoment, FanColumn, ScoreAppColumn); `stream.tsx` full-bleed field, alert strip, insight below the field; `guide.tsx` GuideDock and compact GuideStart; `fans.tsx` vertical fan list on phones; `landing.tsx` non-sticky nav and smaller stats on phones.
+- Correction cycle 1 (after the viewport sweep): phone tap targets raised to 40 px for the walkthrough stop list, Change (match), the fan header button, Match details and Dismiss summary.
+- Correction cycle 2 (after the browser suite): Full analysis shows the complete past-record scope, including the "matches completed before" cutoff that the glance source omits. Two test assertions updated for the intended change: the card's source wording (`Past record · N … in M matches · IPL`), and the landing test now looks for a visible fan name (phones and desktop render different fan lists).
+- `frontend/e2e/glance.spec.ts`: pure tests for the glance text helpers.
+- Unchanged: backend, dataset, ranking, prompts, prepared AI cache; no new dependency.
+
+## 2026-12-06 — M9.4 owner-review correction cycle (D-067)
+
+- Investigation, two fans: at positions 100–106 Aarav and Rajesh both rank the 8-over checkpoint first (S about 0.77 and 0.89). At 107 Aarav's primary becomes `player.batting.current` (Kohli 51 off 29). The pinned-insight rule keeps the checkpoint pinned and offers the new primary as "New insight · Show"; the guided stop presses it. No rendering defect and no faked difference. The broken line "In 119 innings that reached over 9." came from clause cutting.
+- Backend `features/f5_feed/feed.py` `_card`: evidence `values` are sent at every depth; `uncertainty` stays Advanced-only. Test `test_feed_layout_ranking_and_depth` asserts that Simple and Advanced carry the same values.
+- `frontend/src/features/f5_feed/glance.ts` (new): type-aware glance builders (matchup; batting phase, entry, current and role; bowling phase, spell, opening over and pressure; checkpoint; outlook; chase and final over; target) plus a whole-first-sentence fallback; `where(scope)`; `MORE_ON_CARD` by depth. Live "1 runs" and "1 wickets" read in the singular.
+- `for-you.tsx`:
+  - the card uses `glance()`;
+  - "Why it matters" shows the remaining record, the takeaway (AI observations folded), "Why {fan} sees this" and the limitations; the "In full" block was removed;
+  - the New insight pill is about 40 px on phones;
+  - labels are 11 px.
+- `shared/cricket.ts`: `brief` replaced by `alertTitle`.
+- `notifications.tsx`: compact banner above the score and an about 40 px strip.
+- `companion.tsx`: "Whose app?" FanSwitch sheet; the banner sits before the header.
+- `simulation.tsx`:
+  - phone layout is remote plus app in one block, so stickiness ends after the app;
+  - the fan card is hidden on phones;
+  - the status uses short names;
+  - the How it works link is 44 px.
+- `compare.tsx`: "Why for {fan}", PairLine below 360 px, TourSpot ring and `data-tour` targets.
+- `guide.tsx`: `narrow` copy and spot overrides (KI-059); GuideStart buttons no longer wrap.
+- `stream.tsx`: overlay shows the glance takeaway.
+- `ui.tsx`: Segmented fill tabs do not wrap.
+- `summaries.tsx`: in the initial catch-up, an AI "what matters now" that restates the chase runs and balls points to Full catch-up instead; the text itself is unchanged.
+- e2e:
+  - `glance.spec.ts` rewritten (9 pure tests);
+  - `replay.spec.ts` source assertion split into sample and scope.
+- `.gitignore`: `*.mp4` and `/docs/*.mp4` rules restored, identical to HEAD; recordings kept.
+- Attention audit (scratchpad script against the AI-off backend): see KI-061 and the validation log. No ranking or alert-policy change.
+- Unchanged: dataset, prompts, prepared AI cache, ranking, alert policy; no new dependency.
+
+## 2026-12-06 — M9.4 owner acceptance and release preparation (D-068)
+
+- Owner approval recorded. The owner tested the production review build on their iPhone in Safari (owner-reported; Claude did not observe it).
+- Known-issue decisions recorded: KI-058 resolved, KI-059 resolved, KI-060 accepted limitation, KI-061 accepted limitation. No code changes in this step.
+- Review environment cleaned up:
+  - servers on 3300 and 8100 stopped, including the orphan `next start` process;
+  - `frontend/.next-phone/` and the temporary AI state deleted;
+  - no "CreaseIQ" firewall rule present (read without admin rights);
+  - the owner's 3000 and 8000 servers left running.

@@ -5,12 +5,16 @@
 // drawn ground: outfield, 30-yard circle, pitch and an illustrative field (fielder positions are a standard drawing, not
 // data). Everything else is real and live at the replay cursor: the broadcast score bar from the same replay state the
 // phone shows, the fan's alert banner and the fan's top insight (useFeed). Entry point: StreamView.
+// M9.4: the match stays visible. From 640 px the alert sits top left and the glance form of the top insight top right,
+// each in a small box; below 640 px only a one-line alert strip sits over the ground (it times out like the banner) and
+// the insight renders below the stream, in a slot of fixed minimum height so arrivals never move the page.
 
-import { Sparkles } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import type { InningsView, ReplayState } from "@/lib/api";
 import { teamStyle } from "@/shared/brand";
 import { Kind } from "@/shared/ui";
-import { cardSummary, useFeed } from "@/features/f5_feed/for-you";
+import { useFeed, usePinnedInsight } from "@/features/f5_feed/for-you";
+import { glance } from "@/features/f5_feed/glance";
 import { NotificationBanner } from "@/features/f2_events/notifications";
 import { usePersonas } from "@/features/f1_tracking/personas";
 import { BallStrip } from "@/features/f3_match/match-overview";
@@ -90,47 +94,65 @@ function ScoreBar({ s, inn }: { s: ReplayState; inn: InningsView | null }) {
   );
 }
 
+/** The fan's top insight in glance form, below the stream on a phone (and the source of the overlay from 640 px). */
+function StreamInsight({ personaId, label }: { personaId: string; label: string }) {
+  const matchId = useWorkspace((s) => s.matchId);
+  const card = usePinnedInsight(personaId, matchId);
+  const g = card ? glance(card) : null;
+  const open = () => { const ws = useWorkspace.getState(); ws.setGuide(null); ws.setMode("single"); };
+  return (
+    <section className="min-h-[7.5rem] space-y-1 rounded-2xl bg-panel p-3 sm:hidden" aria-label={`Insight for ${label}`}>
+      <p className="flex items-center gap-1 text-[11px] font-semibold text-accent"><Sparkles size={12} aria-hidden />CreaseIQ for {label}</p>
+      {g ? (
+        <div key={card?.id} className="arrive space-y-1">
+          <p className="text-[15px] font-bold leading-tight">{g.title}</p>
+          <p className="text-[13px] leading-snug">{g.take}</p>
+          {g.source && <p className="text-[11px] text-muted">{g.source}</p>}
+        </div>
+      ) : <p className="text-[13px] text-muted">Nothing stands out for {label} right now. Enjoy the match.</p>}
+      <button className="inline-flex min-h-9 items-center gap-0.5 text-[13px] font-semibold text-accent" onClick={open}>Open {label}&apos;s app<ChevronRight size={14} aria-hidden /></button>
+    </section>
+  );
+}
+
 export default function StreamView() {
   const active = useWorkspace((s) => s.active);
   const matchId = useWorkspace((s) => s.matchId);
   const position = useWorkspace((s) => s.position);
   const replay = useWorkspace((s) => s.replay);
   const label = usePersonas((s) => s.personas[active]?.label ?? active);
-  const { feed } = useFeed(active, matchId, position);
+  useFeed(active, matchId, position);
+  const card = usePinnedInsight(active, matchId);
   const s = replay?.match_id === matchId ? replay : null;
   const inn = s?.innings.at(-1) ?? null;
-  const card = feed?.primary ?? null;
-  const sum = card ? cardSummary(card, 2) : null;
+  const g = card ? glance(card) : null;
   return (
     <div className="space-y-2">
-      <figure className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#0b1a12] shadow-[0_40px_90px_-30px_rgba(255,90,31,0.45)]" aria-label="Simulated live stream: CreaseIQ over a match replay">
+      <figure className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#0b1a12] shadow-[0_40px_90px_-30px_rgba(255,90,31,0.45)] max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:rounded-none" aria-label="Simulated live stream: CreaseIQ over a match replay">
         {/* Stands and sky behind the ground. */}
         <div className="absolute inset-x-0 top-0 h-[34%] bg-[linear-gradient(180deg,#0d1424_0%,#1b2333_55%,#2a2f3a_100%)]" aria-hidden />
         <div className="absolute inset-x-0 top-[18%] h-[16%] opacity-60 [background:radial-gradient(circle,#ffffff22_1px,transparent_1.5px)_0_0/7px_7px]" aria-hidden />
         <Ground bat={inn ? teamStyle(inn.batting_team.team_id).color : "#e5e7eb"} bowl={inn ? teamStyle(inn.bowling_team.team_id).color : "#9ca3af"} />
-        <span className="tag absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-white">Simulated stream · Match replay</span>
-        <span className="absolute bottom-[calc(15%+0.5rem)] left-3 rounded bg-black/50 px-2 py-0.5 text-[10px] text-white/80">Illustrative field: not recorded positions</span>
+        <span className="tag absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white sm:right-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">Simulated stream<span className="max-sm:hidden"> · Match replay</span></span>
+        <span className="absolute bottom-[calc(15%+0.5rem)] left-3 rounded bg-black/50 px-2 py-0.5 text-[10px] text-white/80 max-sm:hidden">Illustrative field: not recorded positions</span>
 
-        <div className="absolute left-3 top-3 w-[min(22rem,46%)]"><div className="relative">
-          <NotificationBanner personaId={active} matchId={matchId} onOpen={() => {}} />
+        <div className="absolute left-2 top-2 w-[min(22rem,62%)] sm:left-3 sm:top-3 sm:w-[min(22rem,46%)]"><div className="relative">
+          <NotificationBanner personaId={active} matchId={matchId} onOpen={() => {}} variant="strip" />
         </div></div>
 
-        {card && (
-          <aside className="arrive absolute right-3 top-12 w-[min(19rem,40%)] space-y-1.5 rounded-xl bg-black/75 p-2.5 text-white backdrop-blur" key={card.id} aria-label={`Insight for ${label}`}>
+        {card && g && (
+          <aside className="arrive absolute right-3 top-12 hidden w-[min(18rem,38%)] space-y-1 rounded-xl bg-black/75 p-2.5 text-white backdrop-blur sm:block" key={card.id} aria-label={`Insight for ${label}`}>
             <p className="flex items-center gap-1 text-[10px] font-semibold text-accent"><Sparkles size={11} aria-hidden />CreaseIQ for {label}</p>
-            <p className="text-[12.5px] font-semibold leading-snug">{sum?.now}</p>
-            <dl className="flex flex-wrap gap-1">
-              {sum?.stats.map((f) => (
-                <div key={f.label} className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10.5px]"><dt className="inline text-white/70">{f.label} </dt><dd className="inline font-bold">{f.value ?? "—"}</dd> <Kind kind={f.kind} /></div>
-              ))}
-            </dl>
-            <p className="text-[10px] text-white/60">{sum?.scope ? `${sum.scope} · ` : ""}full analysis in the app</p>
+            <p className="text-[13px] font-bold leading-tight">{g.title}</p>
+            <p className="text-[12px] leading-snug text-white/90">{g.take}</p>
+            <p className="text-[10px] text-white/60">{g.source ? `${g.source} · ` : ""}full analysis in the app</p>
           </aside>
         )}
 
         {s && <ScoreBar s={s} inn={inn} />}
       </figure>
-      <p className="text-[13px] leading-snug text-muted">
+      <StreamInsight personaId={active} label={label} />
+      <p className="text-[13px] leading-snug text-muted max-sm:text-xs">
         <span className="font-semibold text-fg">Simulated live stream.</span> In a streaming app, CreaseIQ&apos;s alerts and top insight would sit over live video. Here the match is a replay: the score bar, alert and insight are real for {label} at this ball; the ground and fielders are an illustration, not video or recorded positions.
       </p>
     </div>

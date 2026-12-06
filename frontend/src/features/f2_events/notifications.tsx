@@ -8,6 +8,10 @@
 //   NotificationBanner  in-app banner at the top of the phone screen: app identity, title, brief detail; dismissible,
 //                       auto-hides, groups arrivals during fast playback ("+2 more"); tap opens the centre on that alert.
 //                       Not shown while the fan is away or in Silent mode. An in-app simulation, not OS push delivery.
+//                       M9.4: the banner is event-focused and compact: the event title without word-only notes and
+//                       trailing score (alertTitle()), and the moment it happened; it covers the app header, not the
+//                       score. The full text, every grouped item and why it was sent stay in the centre.
+//                       variant "strip" is a one-line form for the simulated stream, so the alert never hides the ground.
 //   NotificationBell    unread count; opens the centre
 //   NotificationCentre  newest first; new items marked; full text on demand; why it was sent; alert mode editable
 
@@ -16,6 +20,7 @@ import { Bell, BellOff, ChevronDown, X } from "lucide-react";
 import { create } from "zustand";
 import type { AlertMode, Notification } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
+import { alertTitle } from "@/shared/cricket";
 import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import { Empty, Segmented } from "@/shared/ui";
 import { spotSelector, useWorkspace } from "@/showcase/store";
@@ -62,7 +67,7 @@ function meta(n: Notification): string {
   return first ? `at ${first}` : "";
 }
 
-export function NotificationBanner({ personaId, matchId, onOpen }: { personaId: string; matchId: string; onOpen: (n: Notification) => void }) {
+export function NotificationBanner({ personaId, matchId, onOpen, variant = "card" }: { personaId: string; matchId: string; onOpen: (n: Notification) => void; variant?: "card" | "strip" }) {
   const b = useBanners((s) => s.banners[historyKey(personaId, matchId)]);
   const hidden = usePersonas((s) => {
     const h = s.history[historyKey(personaId, matchId)];
@@ -96,22 +101,28 @@ export function NotificationBanner({ personaId, matchId, onOpen }: { personaId: 
     return () => clearInterval(t);
   }, [seq, spot, held, personaId, matchId]);
   if (!b || hidden) return null;
-  const detail = b.n.items.length > 1 ? b.n.items.at(-1)?.text : b.n.items[0]?.text !== b.n.title ? b.n.items[0]?.text : null;
+  const title = alertTitle(b.n.title);
+  if (variant === "strip") return (
+    <div ref={box} role="status" aria-live="polite">
+      <button key={b.seq} data-tour="banner" data-ref={b.n.id} onClick={() => { onOpen(b.n); clearBanner(personaId, matchId); }} title={b.n.title}
+        className="drop-in flex min-h-9 max-w-full items-center gap-1.5 rounded-full bg-black/75 py-1 pl-1 pr-2.5 text-left text-[12px] font-semibold text-white shadow-lg backdrop-blur">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pitch"><BrandGlyph /></span>
+        <span className="line-clamp-2 leading-tight">{title}</span>{b.extra > 0 && <span className="shrink-0 font-normal text-white/70">+{b.extra}</span>}
+      </button>
+    </div>
+  );
   return (
-    <div ref={box} className="pointer-events-none absolute inset-x-2 top-1 z-40" role="status" aria-live="polite">
-      <div key={b.seq} data-tour="banner" data-ref={b.n.id} className="drop-in pointer-events-auto flex items-start gap-2 rounded-2xl border border-white/10 bg-raised/95 p-2.5 shadow-xl shadow-black/50 backdrop-blur">
-        <button className="flex min-w-0 flex-1 items-start gap-2 text-left" onClick={() => { onOpen(b.n); clearBanner(personaId, matchId); }}>
-          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pitch"><BrandGlyph /></span>
+    <div ref={box} className="pointer-events-none absolute inset-x-1.5 top-1 z-40" role="status" aria-live="polite">
+      <div key={b.seq} data-tour="banner" data-ref={b.n.id} className="drop-in pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/10 bg-raised/95 px-2.5 py-1.5 shadow-xl shadow-black/50 backdrop-blur">
+        <button className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left" onClick={() => { onOpen(b.n); clearBanner(personaId, matchId); }} title={b.n.title}
+          aria-label={`${BRAND.name} alert: ${b.n.title}. Open`}>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pitch"><BrandGlyph /></span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center justify-between gap-2 text-[10px] text-muted">
-              <span className="font-semibold uppercase tracking-wide">{BRAND.name}</span>
-              <span>{b.extra > 0 ? `+${b.extra} more` : "now"}</span>
-            </span>
-            <span className="block text-[13px] font-semibold leading-snug">{b.n.title}</span>
-            <span className="block truncate text-[11px] text-muted">{detail ?? meta(b.n)}</span>
+            <span className="line-clamp-2 text-[13px] font-semibold leading-tight">{title}</span>
+            <span className="block truncate text-[11px] text-muted">{[meta(b.n), b.extra > 0 ? `+${b.extra} more` : ""].filter(Boolean).join(" · ")}</span>
           </span>
         </button>
-        <button className="-m-1 p-1 text-muted hover:text-fg" onClick={() => clearBanner(personaId, matchId)} aria-label="Dismiss notification"><X size={14} /></button>
+        <button className="-my-1 -mr-1 flex h-10 w-9 shrink-0 items-center justify-center text-muted hover:text-fg" onClick={() => clearBanner(personaId, matchId)} aria-label="Dismiss notification"><X size={14} /></button>
       </div>
     </div>
   );

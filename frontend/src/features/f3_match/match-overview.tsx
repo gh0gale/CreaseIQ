@@ -141,7 +141,7 @@ export function LiveScore({ s, badge = "Match Replay" }: { s: ReplayState; badge
       </div>
       {live && (
         <div className="in-[.phone-compact]:hidden">
-          <button className="flex w-full items-center justify-between px-3 py-1.5 text-[11px] font-medium text-muted hover:text-fg" aria-expanded={more} onClick={() => setMore(!more)}>
+          <button className="flex w-full items-center justify-between px-3 py-1.5 text-[11px] max-sm:min-h-10 font-medium text-muted hover:text-fg" aria-expanded={more} onClick={() => setMore(!more)}>
             Match details<ChevronDown size={13} className={more ? "rotate-180" : ""} aria-hidden />
           </button>
           {more && <Details inn={live} />}

@@ -170,11 +170,13 @@ def _gate(c: dict) -> bool:
 
 # ---- 3. compact cards ------------------------------------------------------------------------------------------
 def _card(c: dict, parts: dict, reasons: list[str], level: str, members: list[dict], depth: str) -> dict:
-    """Same facts and limitations at every depth; depth sets the presentation (takeaway, explanation, comparisons)."""
+    """Same facts, limitations and evidence values at every depth; depth sets the presentation (takeaway,
+    explanation, uncertainty detail). Values are sent at every depth because the fan app builds its glance wording
+    from them (M9.4); they are the numbers the headline already states."""
     takeaway = c["explanation"].split(". ")[0].rstrip(".") + "." if c["explanation"] else None
     ev = [{k: e[k] for k in ("evidence_id", "metric_id", "analysis", "role", "status", "tier", "selected_label",
-                             "scope", "observations", "observation_unit", "distinct_matches", "recovery")}
-          | ({"values": e["values"], "uncertainty": e["uncertainty"]} if depth == "advanced" else {})
+                             "scope", "observations", "observation_unit", "distinct_matches", "recovery", "values")}
+          | ({"uncertainty": e["uncertainty"]} if depth == "advanced" else {})
           for e in c["evidence"]]
     return {"id": c["id"], "category": c["category"], "level": level, "depth": depth, "headline": c["headline"],
             "takeaway": takeaway, "explanation": None if depth == "simple" else c["explanation"],

@@ -70,8 +70,8 @@ function AboutDemo({ ds, ai, onTour, onPipeline }: { ds: DatasetInfo | null; ai:
           <div className="space-y-2">
             <dl className="flex divide-x divide-white/10" aria-label="Running on">
               {facts.map(([v, t]) => (
-                <div key={t} className="px-5 first:pl-0 last:pr-0">
-                  <dd className="display text-[2.6rem] text-fg sm:text-5xl">{v}</dd>
+                <div key={t} className="px-4 first:pl-0 last:pr-0 sm:px-5">
+                  <dd className="display text-[2rem] text-fg min-[400px]:text-[2.6rem] sm:text-5xl">{v}</dd>
                   <dt className="tag mt-1 text-muted">{t}</dt>
                 </div>
               ))}
@@ -149,7 +149,7 @@ export default function Landing() {
   return (
     <div className="min-h-dvh">
       <ServerStarting />
-      <nav className="sticky top-0 z-40 border-b border-white/5 bg-bg/85 backdrop-blur-md" aria-label="Page">
+      <nav className="top-0 z-40 border-b sm:sticky border-white/5 bg-bg/85 backdrop-blur-md" aria-label="Page">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4">
           <a href="#fans" aria-label={`${BRAND.name} home`}><Wordmark /></a>
           <span className="hidden h-full gap-7 whitespace-nowrap text-[15px] font-semibold text-muted lg:flex">
@@ -199,7 +199,7 @@ export default function Landing() {
       <section className="mx-auto max-w-7xl space-y-4 px-4 pb-14 pt-10" aria-labelledby="pick-title">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 id="pick-title" className="rail-title flex items-center gap-1">Pick a fan<ChevronRight size={24} className="text-accent" aria-hidden /></h2>
-          <div className="flex items-center gap-3"><p className="text-sm text-muted">Fictional fans, real recorded matches. No account needed.</p><button className="btn btn-sm" onClick={create}><UserPlus size={14} aria-hidden />Create your own</button></div>
+          <div className="flex items-center gap-3"><p className="text-sm text-muted">Fictional fans, real recorded matches. No account needed.</p><button className="btn btn-sm max-md:hidden" onClick={create}><UserPlus size={14} aria-hidden />Create your own</button></div>
         </div>
         {error && <ErrorNote message={`${error.replace(/.$/, "")}. Reload the page to try again.`} />}
         <FanCards onCreate={create} onEdit={setSetup} />

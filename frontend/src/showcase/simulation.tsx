@@ -8,30 +8,34 @@
 //   traditional  a fair conventional score app beside the fan's CreaseIQ phone at the same moment
 // Persona preferences and histories are independent per persona (personas.ts); switching or comparing never alters
 // another persona's state. Primary controls are always visible; finer stepping and jumps sit behind "More controls".
+// Below 768 px (M9.4) the two-phone views become one compact comparison (compare.tsx): one shared score, both fans side
+// by side. Below 640 px the remote is one row (speed and restart behind More) sticking to the top, and an active
+// walkthrough step docks at the bottom of the screen (guide.tsx), so the app between them gets the height.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronsLeft, ChevronsRight, Moon, Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward, Sun } from "lucide-react";
 import { aiStatusText, api, type AIStatus, type ReplayUnit } from "@/lib/api";
 import { BRAND } from "@/shared/brand";
 import { eventText } from "@/shared/cricket";
-import { ErrorNote, ScreenContext, Segmented, Sheet, TeamBadge } from "@/shared/ui";
+import { ErrorNote, ScreenContext, Segmented, Sheet, TeamBadge, useNarrow } from "@/shared/ui";
 import { historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import { ConventionalScoreboard, Scorecard } from "@/features/f3_match/match-overview";
 import Companion from "./companion";
+import MobileCompare from "./compare";
 import { Browse, Featured, Recommended } from "./catalogue";
 import { FAN_STORY, FanAvatar, fanSummary } from "./fans";
-import { currentStop, GuidePanel, GuideStart, leaveGuide, stopSpeed } from "./guide";
+import { currentStop, GuideDock, GuidePanel, GuideStart, leaveGuide, stopSpeed } from "./guide";
 import PhoneFrame from "./phone";
 import StreamView from "./stream";
 import { type Driver, useReplayDriver } from "./replay-driver";
 import { type Mode, useWorkspace } from "./store";
 
 const SPEEDS = [{ value: "2000", label: "0.5×" }, { value: "1000", label: "1×" }, { value: "500", label: "2×" }, { value: "200", label: "5×" }];
-const MODES: { value: Mode; label: string; hint: string }[] = [
-  { value: "stream", label: "Simulated stream", hint: "Integration concept on the match replay" },
-  { value: "single", label: "One fan", hint: "One fan's phone" },
-  { value: "compare", label: "Two fans", hint: "Same match, different fans" },
-  { value: "traditional", label: "Score app vs CreaseIQ", hint: "Traditional vs intelligent" },
+const MODES: { value: Mode; label: string; short: string; hint: string }[] = [
+  { value: "stream", label: "Simulated stream", short: "Stream", hint: "Integration concept on the match replay" },
+  { value: "single", label: "One fan", short: "One fan", hint: "One fan's phone" },
+  { value: "compare", label: "Two fans", short: "Two fans", hint: "Same match, different fans" },
+  { value: "traditional", label: "Score app vs CreaseIQ", short: "Score app", hint: "Traditional vs intelligent" },
 ];
 
 function Card({ title, children, right }: { title?: string; children: React.ReactNode; right?: React.ReactNode }) {
@@ -101,6 +105,16 @@ function Playback({ d }: { d: Driver }) {
   const speed = useWorkspace((x) => x.speed);
   const guide = useWorkspace((x) => x.guide);
   const [more, setMore] = useState(false);
+  const phone = useNarrow(639);
+  // Its height places the app's alert banner just below it on a phone (--remote-h).
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = box.current, root = document.documentElement;
+    if (!el) return;
+    const ro = new ResizeObserver(() => root.style.setProperty("--remote-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty("--remote-h"); };
+  }, []);
   const cur = s?.match_id === matchId ? s : null;
   const atStart = !cur || cur.position === 0;
   const atEnd = !cur || cur.is_final;
@@ -117,25 +131,30 @@ function Playback({ d }: { d: Driver }) {
     ws.setPlaying(true);
   };
   const restart = () => { leaveGuide(); useWorkspace.getState().setPlaying(false); useWorkspace.getState().setPosition(0); };
+  const speedLabel = SPEEDS.find((x) => x.value === String(speed))?.label ?? "1×";
+  const nextSpeed = () => { const i = SPEEDS.findIndex((x) => x.value === String(speed)); useWorkspace.getState().setSpeed(Number(SPEEDS[(i + 1) % SPEEDS.length].value)); };
   return (
-    <section className="space-y-2.5 rounded-2xl bg-panel/95 p-3 shadow-lg shadow-black/30 backdrop-blur" aria-label="Replay controls">
+    <section ref={box} className="space-y-2 rounded-2xl bg-panel/95 p-2 shadow-lg shadow-black/30 backdrop-blur sm:space-y-2.5 sm:p-3" aria-label="Replay controls">
       <div className="flex items-center gap-1">
-        <button className="btn btn-ghost h-9 w-9 shrink-0 px-0" disabled={atStart} onClick={restart} aria-label="Restart match" title="Restart match"><RotateCcw size={16} /></button>
-        <button className="btn btn-ghost h-9 w-9 shrink-0 px-0" disabled={atStart} onClick={() => ball("back")} aria-label="Previous ball" title="Previous ball"><SkipBack size={17} /></button>
-        <button className="btn btn-primary h-12 w-12 shrink-0 rounded-full px-0" onClick={toggle} disabled={atEnd && !playing} aria-label={playing ? "Pause" : "Play"}>
+        <button className="btn btn-ghost h-9 w-9 shrink-0 px-0 max-sm:hidden" disabled={atStart} onClick={restart} aria-label="Restart match" title="Restart match"><RotateCcw size={16} /></button>
+        <button className="btn btn-ghost h-10 w-10 shrink-0 px-0 sm:h-9 sm:w-9" disabled={atStart} onClick={() => ball("back")} aria-label="Previous ball" title="Previous ball"><SkipBack size={17} /></button>
+        <button className="btn btn-primary h-11 w-11 shrink-0 rounded-full px-0 sm:h-12 sm:w-12" onClick={toggle} disabled={atEnd && !playing} aria-label={playing ? "Pause" : "Play"}>
           {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="translate-x-px" />}
         </button>
-        <button className="btn btn-ghost h-9 w-9 shrink-0 px-0" disabled={atEnd} onClick={() => ball("forward")} aria-label="Next ball" title="Next ball"><SkipForward size={17} /></button>
-        <div className="min-w-0 flex-1 pl-1.5">
+        <button className="btn btn-ghost h-10 w-10 shrink-0 px-0 sm:h-9 sm:w-9" disabled={atEnd} onClick={() => ball("forward")} aria-label="Next ball" title="Next ball"><SkipForward size={17} /></button>
+        <div className="min-w-0 flex-1 pl-1 sm:pl-1.5">
           <p className="tag text-[11px] text-accent">{playing ? (guide !== null ? "Walkthrough playing" : "Playing") : "Paused"}</p>
-          <p className="text-[13px] font-medium leading-snug" title={cur ? eventText(cur) : undefined}>{cur ? eventText(cur) : "Loading…"}</p>
+          <p className="line-clamp-2 text-[12.5px] font-medium leading-snug sm:text-[13px]" title={cur ? eventText(cur) : undefined}>{cur ? eventText(cur, phone) : "Loading…"}</p>
         </div>
+        <button className="btn btn-ghost h-10 min-w-10 shrink-0 px-1.5 text-xs sm:hidden" onClick={nextSpeed} aria-label={`Playback speed ${speedLabel}, change`} title="Playback speed">{speedLabel}</button>
+        <button className="btn btn-ghost h-10 w-9 shrink-0 px-0 sm:hidden" aria-expanded={more} onClick={() => setMore(!more)} aria-label="More replay controls"><ChevronDown size={16} className={more ? "rotate-180" : ""} aria-hidden /></button>
       </div>
       <Progress d={d} />
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 max-sm:hidden">
         <Segmented label="Playback speed" size="sm" value={String(speed)} options={SPEEDS} onChange={(v) => useWorkspace.getState().setSpeed(Number(v))} />
         <button className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted hover:text-fg" aria-expanded={more} onClick={() => setMore(!more)}>More<ChevronDown size={13} className={more ? "rotate-180" : ""} aria-hidden /></button>
       </div>
+      {more && <button className="btn btn-sm w-full sm:hidden" disabled={atStart} onClick={restart}><RotateCcw size={13} aria-hidden />Restart match</button>}
       {more && <MoreControls d={d} />}
       {d.error && <ErrorNote message={d.error} />}
     </section>
@@ -182,7 +201,7 @@ function FanHeader({ personaId, slot, compact = false }: { personaId: string; sl
       <FanAvatar id={personaId} label={p.label} size="md" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2"><span className="text-base font-bold leading-tight">{p.label}</span><FanPicker slot={slot} /></div>
-        <p className="text-[11px] leading-snug text-muted first-letter:uppercase">{fanSummary(p, names)}</p>
+        <p className="text-[11px] leading-snug text-muted first-letter:uppercase max-sm:hidden">{fanSummary(p, names)}</p>
       </div>
     </div>
   );
@@ -206,7 +225,7 @@ function MatchCard({ d }: { d: Driver }) {
   const m = d.meta?.match;
   const pick = (id: string) => { useWorkspace.getState().setGuide(null); useWorkspace.getState().setMatch(id); setOpen(false); };
   return (
-    <Card title="Match" right={<button className="link text-xs" onClick={() => setOpen(true)}>Change</button>}>
+    <Card title="Match" right={<button className="link text-xs max-sm:-my-2 max-sm:px-2 max-sm:py-3" onClick={() => setOpen(true)}>Change</button>}>
       {m ? (
         <div className="flex items-center gap-2.5">
           <span className="flex flex-col gap-1"><TeamBadge id={m.team1.team_id} name={m.team1.name} /><TeamBadge id={m.team2.team_id} name={m.team2.name} /></span>
@@ -248,7 +267,7 @@ function AIStatusNote() {
   return (
     <p className="text-xs text-muted">
       AI: {ai ? aiStatusText(ai) : "…"}.{" "}
-      <a className="link" href="#behind" onClick={() => useWorkspace.getState().setBehind(true)}>How it works</a>
+      <a className="link inline-flex min-h-11 items-center sm:min-h-0" href="#behind" onClick={() => useWorkspace.getState().setBehind(true)}>How it works</a>
     </p>
   );
 }
@@ -287,19 +306,34 @@ function RestCards({ single, d }: { single: boolean; d: Driver }) {
  * sticky remote, phone, walkthrough, the rest. The walkthrough renders in one place per breakpoint. */
 function SingleLayout({ d }: { d: Driver }) {
   const active = useWorkspace((s) => s.active);
+  const phoneSized = useNarrow(639);
+  const stacked = useNarrow();
   const narrow = "mx-auto w-full max-w-xl md:max-w-none";
+  // Below 768 px: the remote sticks only while the app is on screen (it is bounded by the block it shares with the
+  // app), so it never pins over the demo controls further down. On a phone the app header is the fan's identity.
+  if (stacked) return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+      {!phoneSized && <Card><FanHeader personaId={active} slot="active" compact /></Card>}
+      <div>
+        <div className="sticky top-0 z-50 sm:top-[4.5rem]"><Playback d={d} /></div>
+        <div className="mt-3 flex justify-center"><PhoneFrame label="The fan's phone"><Companion key={active} personaId={active} /></PhoneFrame></div>
+      </div>
+      <span className="max-sm:hidden"><GuidePanel /></span><GuideStart />
+      <RestCards single d={d} />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] md:items-start md:gap-8 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-12">
       <div className="hidden [scrollbar-width:thin] xl:col-start-1 xl:row-start-1 xl:flex xl:flex-col xl:gap-3 xl:stage-h xl:overflow-y-auto xl:overscroll-contain">
         <GuidePanel /><GuideStart />
       </div>
-      <div className="flex justify-center max-md:order-3 max-sm:-mx-4 md:col-start-2 md:row-start-1">
+      <div className="flex justify-center max-md:order-3 md:col-start-2 md:row-start-1">
         <PhoneFrame label="The fan's phone"><Companion key={active} personaId={active} /></PhoneFrame>
       </div>
       <div className="flex flex-col gap-3 [scrollbar-width:thin] max-md:contents md:col-start-1 md:row-start-1 md:stage-h md:overflow-y-auto md:overscroll-contain md:pr-1 xl:col-start-3">
-        <div className={`max-md:order-1 ${narrow}`}><Card><FanHeader personaId={active} slot="active" /></Card></div>
-        <div className={`sticky top-[4.5rem] z-20 max-md:order-2 md:static ${narrow}`}><Playback d={d} /></div>
-        <div className={`max-md:order-4 xl:hidden ${narrow}`}><GuidePanel /><GuideStart /></div>
+        <div className={`max-md:order-1 ${narrow}`}><Card><FanHeader personaId={active} slot="active" compact={phoneSized} /></Card></div>
+        <div className={`sticky top-[4.5rem] z-50 max-sm:top-0 max-md:order-2 md:static ${narrow}`}><Playback d={d} /></div>
+        <div className={`max-md:order-4 xl:hidden ${narrow}`}><span className="max-sm:hidden"><GuidePanel /></span><GuideStart /></div>
         <div className={`space-y-3 max-md:order-5 ${narrow}`}><RestCards single d={d} /></div>
       </div>
     </div>
@@ -312,29 +346,38 @@ function SingleLayout({ d }: { d: Driver }) {
 function DualLayout({ d, mode }: { d: Driver; mode: "compare" | "traditional" | "stream" }) {
   const active = useWorkspace((s) => s.active);
   const compare = useWorkspace((s) => s.compare);
-  const [shown, setShown] = useState<0 | 1>(0);
+  const narrowScreen = useNarrow();
+  const phoneSized = useNarrow(639);
   const labelA = usePersonas((s) => s.personas[active]?.label ?? active);
   const labelB = usePersonas((s) => s.personas[compare]?.label ?? compare);
-  const left = mode === "compare" ? labelA : "Score app";
   const right = mode === "compare" ? labelB : labelA;
   const fanOf = (i: number) => (i === 0 || mode === "traditional" ? active : compare);
   const narrow = "mx-auto w-full max-w-xl lg:max-w-none";
+  if (narrowScreen) return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+      {mode === "stream" && <Card><FanHeader personaId={active} slot="active" compact /></Card>}
+      <div>
+        <div className="sticky top-0 z-50 sm:top-[4.5rem]"><Playback d={d} /></div>
+        <div className="mt-3">{mode === "stream" ? <StreamView /> : <MobileCompare mode={mode} />}</div>
+      </div>
+      <span className="max-sm:hidden"><GuidePanel /></span><GuideStart />
+      <RestCards single={false} d={d} />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start lg:gap-10 xl:gap-14">
       <div className="flex flex-col gap-3 max-lg:contents lg:stage-h lg:overflow-y-auto lg:overscroll-contain lg:pr-1 [scrollbar-width:thin]">
-        {mode === "stream" && <div className={`max-lg:order-1 ${narrow}`}><Card><FanHeader personaId={active} slot="active" /></Card></div>}
-        <div className={`sticky top-[4.5rem] z-20 max-lg:order-1 lg:static ${narrow}`}><Playback d={d} /></div>
-        <div className={`max-lg:order-2 ${narrow}`}><GuidePanel /><GuideStart /></div>
+        {mode === "stream" && <div className={`max-lg:order-1 ${narrow}`}><Card><FanHeader personaId={active} slot="active" compact={phoneSized} /></Card></div>}
+        <div className={`sticky top-[4.5rem] z-50 max-sm:top-0 max-lg:order-1 lg:static ${narrow}`}><Playback d={d} /></div>
+        <div className={`max-lg:order-2 max-sm:order-5 ${narrow}`}><span className="max-sm:hidden"><GuidePanel /></span><GuideStart /></div>
         <div className={`space-y-3 max-lg:order-4 ${narrow}`}><RestCards single={false} d={d} /></div>
       </div>
       <div className="space-y-3 max-lg:order-3">
         {mode === "stream" ? <StreamView /> : <>
-        <div className="flex justify-center md:hidden"><Segmented label="Phone shown" value={String(shown)} onChange={(v) => setShown(Number(v) as 0 | 1)}
-          options={[{ value: "0", label: left }, { value: "1", label: right }]} /></div>
-        <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-6 max-sm:-mx-4 md:grid-cols-2 xl:gap-10">
+        <div className="grid grid-cols-2 justify-items-center gap-6 xl:gap-10">
           {[0, 1].map((i) => (
-            <div key={i} className={"flex w-full flex-col items-center gap-2.5" + (shown === i ? "" : " max-md:hidden")}>
-              <div className="flex min-h-[3.5rem] w-full max-w-[400px] items-start justify-between gap-2 max-sm:px-4">
+            <div key={i} className="flex w-full flex-col items-center gap-2.5">
+              <div className="flex min-h-[3.5rem] w-full max-w-[400px] items-start justify-between gap-2">
                 {mode === "traditional" && i === 0
                   ? <div><p className="text-base font-bold">A conventional score app</p><p className="text-xs text-muted">Score, ball by ball, scorecard. Same moment, same data.</p></div>
                   : <><FanHeader personaId={fanOf(i)} slot={i === 0 || mode === "traditional" ? "active" : "compare"} compact />
@@ -358,24 +401,26 @@ export default function Simulation() {
   const order = usePersonas((s) => s.order);
   const label = usePersonas((s) => s.personas[active]?.label);
   const guide = useWorkspace((s) => s.guide);
+  const narrowView = useNarrow(639);
   // A deleted or unknown persona falls back to the first available one.
   useEffect(() => { if (order.length && !order.includes(active)) useWorkspace.getState().setPersonas(order[0]); }, [order, active]);
   return (
-    <section id="simulation" className="relative snap-start scroll-mt-16 border-t border-line bg-sunk py-4 md:min-h-[calc(100dvh-4rem)]" aria-labelledby="sim-title">
-      <div className="mx-auto max-w-7xl space-y-4 px-4">
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <section id="simulation" className={`relative snap-start scroll-mt-16 border-t border-line bg-sunk py-4 md:min-h-[calc(100dvh-4rem)] max-sm:scroll-mt-0 ${guide !== null ? "max-sm:pb-[calc(var(--dock-h,0px)+1rem)]" : ""}`} aria-labelledby="sim-title">
+      <div className="mx-auto max-w-7xl space-y-3 px-4 sm:space-y-4">
+        <div className="flex flex-wrap items-center sm:min-h-14 justify-between gap-x-6 gap-y-2 sm:gap-y-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="live-badge"><span className="live-dot" aria-hidden />Live replay</span>
             {guide !== null && <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">Set by the tour, step {guide + 1}</span>}
-            <h2 id="sim-title" className="display text-[2.2rem]">
+            <h2 id="sim-title" className="display text-[1.75rem] max-sm:sr-only sm:text-[2.2rem]">
               {mode === "single" ? <>The match on {label ? `${label}'s` : "a fan's"} phone</> : mode === "compare" ? "Same match, two fans" : mode === "stream" ? <>Simulated live stream{label ? ` · ${label}` : ""}</> : "Score app vs CreaseIQ"}
             </h2>
           </div>
-          <Segmented label="View" value={mode} options={MODES} onChange={(m) => useWorkspace.getState().setMode(m)} />
+          <div className="max-sm:w-full"><Segmented label="View" value={mode} options={MODES} fill={narrowView} onChange={(m) => useWorkspace.getState().setMode(m)} /></div>
         </div>
         {mode === "single" ? <SingleLayout d={d} /> : <DualLayout d={d} mode={mode} />}
         <p className="text-xs leading-4 text-muted md:truncate">The phone runs the real {BRAND.name} app on a recorded match; alerts stay inside the app. {BRAND.disclaimer}</p>
       </div>
+      {narrowView && <GuideDock />}
     </section>
   );
 }

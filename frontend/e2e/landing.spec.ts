@@ -8,7 +8,7 @@ test("landing explains the demo and shows live dataset figures and the preset fa
   await expect(page.getByRole("heading", { name: /Real engine/ })).toBeVisible();
   const facts = page.locator("dl").filter({ hasText: "Matches" }).first();
   await expect(facts).toContainText(/\d/);
-  for (const fan of ["Aarav", "Rajesh"]) await expect(page.getByText(fan).first()).toBeVisible();
+  for (const fan of ["Aarav", "Rajesh"]) await expect(page.getByText(fan).filter({ visible: true }).first()).toBeVisible();   // phones and desktop render different fan lists
   // AI disabled on the test backend: the page says so instead of claiming generation
   await expect(page.getByText(/switched off; saved AI text and verified facts shown/).first()).toBeVisible();
 });

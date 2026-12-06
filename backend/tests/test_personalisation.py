@@ -118,6 +118,8 @@ def test_feed_layout_ranking_and_depth(client):
     for a, s in zip([adv["primary"], *adv["supporting"]], [simple["primary"], *simple["supporting"]], strict=True):
         assert a["id"] == s["id"] and a["facts"] == s["facts"] and a["limitations"] == s["limitations"]
         assert s["explanation"] is None and a["explanation"]
+        # glance wording needs evidence values at every depth
+        assert [e["values"] for e in s["evidence"]] == [e["values"] for e in a["evidence"]]
     cards = [adv["primary"], *adv["supporting"]]
     assert [c["score"]["S"] for c in cards if c["level"] != "critical"] == sorted(
         [c["score"]["S"] for c in cards if c["level"] != "critical"], reverse=True)

@@ -99,7 +99,8 @@ frontend/src/
     f4_player/
       player-detail.tsx   PlayerDetail: live figures plus that player's F3/F4 candidates with evidence
     f5_feed/
-      for-you.tsx         useFeed (feed + banner + insight memory), useExplanations, insight memory (pinned insight, earlier insights), cardSummary (glanceable card form, also used by the stream overlay), ForYou home screen, InsightDetail snapshot screen
+      glance.ts           glance(card): type-aware glance wording (title, current line, takeaway, depth extras, source) built from evidence values and live facts; whole-first-sentence fallback; where(scope), MORE_ON_CARD
+      for-you.tsx         useFeed (feed + banner + insight memory), useExplanations, insight memory (pinned insight, earlier insights, usePinnedInsight), InsightCard (three layers: glance from glance.ts, Why it matters frozen while open, Full analysis), Folded (More insights, Earlier insights, Background context), ForYou home screen, InsightDetail snapshot screen
     f6_summaries/
       summaries.tsx       SummaryCard (concise catch-up / match so far: overs missed, before → after score, runs and wickets while away, ChaseChange (needed from balls left, required-rate change), "You missed" moment, players while away at balanced or advanced detail, one AI "what matters now" line; full catch-up with every narrative section, players and timeline on demand), PostMatchReport
   showcase/               the evaluator layer around the app
@@ -108,16 +109,17 @@ frontend/src/
     landing.tsx           / the page: nav, problem and fans (#fans), Simulation, how it works (#how), Behind (#behind), custom fan drawer
     fans.tsx              FAN_STORY copy, FanAvatar, FanCards (selectable fans with speech bubbles; preference line from real preferences), fanSummary
     simulation.tsx        #simulation: SingleView (workspace left, sticky phone right), DualView (two phones: Two fans, Score app vs CreaseIQ; or the stream concept), Playback, MoreControls, absence, match picker, scorecard
-    phone.tsx             PhoneFrame: bezel, status bar, home indicator from sm up; full-width app below; TourSpot (walkthrough ring on the first visible data-tour target)
-    stream.tsx            StreamView: simulated live stream on the match replay (illustrative ground and field, broadcast ScoreBar from replay state, the fan's alert banner and cardSummary overlay)
+    phone.tsx             PhoneFrame: bezel, status bar, home indicator from sm up; below 640 px the app flows in the page (no frame, no inner scroll); TourSpot (walkthrough ring on the first visible data-tour target; scrolls the app or, on phones, the page)
+    compare.tsx           MobileCompare (below 768 px): SharedMoment, one FanColumn per fan from its own useFeed and pinned insight (glance title, takeaway, "Why for"), PairLine below 360 px, TourSpot for the walkthrough, or ScoreAppColumn beside the fan
+    stream.tsx            StreamView: simulated live stream on the match replay (illustrative ground and field, broadcast ScoreBar from replay state, the fan's alert banner (one-line strip on phones) and glance overlay; on phones the top insight sits below the field)
     companion.tsx         Companion: the fan app shell (header, bell, banner, tabs Home, Matches, Following, Profile, away screen, in-app screens)
     catalogue.tsx         Featured, Recommended, Browse (filters, search, pages; outcomes hidden)
-    guide.tsx             CHECKPOINTS (IPL 1473458, full walkthrough of 15 stops in four parts; play-to and step-away targets), QUICK (six of those stops, shorter wording), stopsOf, currentStop, MORE entries, GuidePanel, GuideStart, startGuide(tour), leaveGuide (restores the evaluator's fan); semantic spot targets (name#ref), PlayTo reveal (fan's own New insight via for-you showNewInsight)
+    guide.tsx             CHECKPOINTS (IPL 1473458, full walkthrough of 15 stops in four parts; play-to and step-away targets), QUICK (six of those stops, shorter wording), stopsOf, currentStop, MORE entries, GuidePanel, GuideStart, startGuide(tour), leaveGuide (restores the evaluator's fan); semantic spot targets (name#ref), PlayTo reveal (fan's own New insight via for-you showNewInsight); GuideDock (fixed bottom walkthrough dock on phones, publishes --dock-h)
     behind.tsx            Behind the Intelligence: one ball through six clickable steps (data, this ball, history, insights, ranking for the fan, AI) with live values, ball stepper and fan switch; full ranking table, candidates and evidence explorer under "Technical detail"
   shared/
     brand.ts              BRAND (name CreaseIQ, tagline, production url, social description, disclaimer) and team badge colours
-    cricket.ts            overs, ball labels (legal balls vs extras), ball marks, event text, figure lines
-    ui.tsx                ScreenContext, Wordmark, TeamBadge, Sheet (in-app screen inside the phone, page-level dialog elsewhere; children render only while open), Segmented, Kind, Skeleton, Empty, ErrorNote
+    cricket.ts            overs, ball labels (legal balls vs extras), ball marks, event text, figure lines; alertTitle (drops worded brackets and a trailing score), shortName, shortSubject
+    ui.tsx                ScreenContext, Wordmark, TeamBadge, Sheet (in-app screen inside the phone, full screen on phones, page-level dialog elsewhere; children render only while open), Segmented (short labels on phones), useNarrow, Kind, Skeleton, Empty, ErrorNote
     evidence-explorer.tsx TierBadge, EvidenceDetail, Sources (paginated), withRecovery, EvidenceExplorer (analysis populations)
     source-badge.tsx      AI explanation / reused / verified facts, no AI / mock labels
     use-latest.ts         non-starving latest-wins request hook (with retry)
@@ -278,7 +280,7 @@ Team outcome evidence is described as a historical frequency, never as a win pro
    - `score(candidate, ctx, position, last_seen)` computes S = 0.35U + 0.25M + 0.20C + 0.15E + 0.05N with reasons;
    - candidates are grouped (`group_key`: one situation group per innings, one group per player, matchups by lifecycle group); the best member leads, the others become `related`;
    - layout: overview, 1 primary, up to 3 supporting, background (up to 8), hidden count; `_gate` keeps insufficient evidence out of prominent slots unless significance is high; critical items lead;
-   - `_card` presents the same facts and limitations at every depth; depth only changes the takeaway, explanation and evidence detail;
+   - `_card` presents the same facts, limitations and evidence values at every depth (the glance wording needs the values, D-067); depth only changes the takeaway, explanation and uncertainty detail;
    - the catch-up is passed in from F6 (below); `build_feed` only places it in the response.
 8. **Output:** `app.schemas.FeedResponse` (about 12–22 KB, against about 60 KB for the full M4 intelligence response) with `stats.generation_ms`.
 
@@ -354,7 +356,7 @@ Routes: `/` is the whole showcase; `/start` and `/experience` redirect to its `#
 4. **Attention-aware For You.** The insight memory keeps one pinned insight per persona and match: it is replaced in place by a newer revision of the same group, retired to "Earlier insights" (at most five, each with the score at which it was last current) when its group leaves the feed, or swapped when the fan taps "New insight". A rewind drops memory from later positions. Only the pinned card is explained automatically (`useExplanations`); "More for you" rows and earlier insights open `InsightDetail`, a frozen snapshot (card, explanation, position, score) that states its moment and offers "Back to latest". AI for a non-pinned card is requested on demand and not published to Behind.
 5. **Summaries.** `SummaryCard` renders the deterministic catch-up or match-so-far at once (match so far folded by default). Narration (`/summary`, `narrate: true`) is automatic only for a return from absence; the default view shows its headline and "what matters now", "Full catch-up" adds every section, players and the timeline. Refresh asks for a new deterministic match-so-far (`narrate: false`). `PostMatchReport` loads on demand after the result.
 6. **Other tabs.** Matches uses `showcase/catalogue.tsx`. Following and Profile use the F1 components; a player opens `PlayerDetail`. Detail views open as in-app screens over the shell (`ScreenContext` in `shared/ui.tsx`), so they stay inside the phone.
-7. **Views.** One fan (workspace beside the phone); Two fans (two `Companion`s, independent histories, one cursor; switchable on phones); Score app vs CreaseIQ (`ConventionalScoreboard` inside its own phone beside the fan's app); Simulated stream (`showcase/stream.tsx`, the default view: live overlays for the active fan over an illustrative field, no video). Two-phone views mark each screen `.phone-compact`, which `LiveScore` uses to show only score lines and the chase. Behind (`showcase/behind.tsx`) is a page section rendered only when opened.
+7. **Views.** One fan (workspace beside the phone); Two fans (two `Companion`s, independent histories, one cursor; below 768 px `showcase/compare.tsx` shows one shared moment and both fans side by side from their own feeds); Score app vs CreaseIQ (`ConventionalScoreboard` inside its own phone beside the fan's app); Simulated stream (`showcase/stream.tsx`, the default view: live overlays for the active fan over an illustrative field, no video). Two-phone views mark each screen `.phone-compact`, which `LiveScore` uses to show only score lines and the chase. Behind (`showcase/behind.tsx`) is a page section rendered only when opened.
 8. **Hidden views do not request.** Tabs mount only when selected, sheets render children only while open, Behind mounts only when expanded.
 9. **Evidence.** "Evidence" in an insight detail lists the card's evidence; "Full record and source matches" opens `EvidenceDetail` and `Sources`; `withRecovery` replays the typed `recovery` query if the cache evicted the record.
 10. All API calls and types live in `lib/api.ts`. The frontend computes no statistics; it only formats overs and ball labels.

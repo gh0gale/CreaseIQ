@@ -3,8 +3,10 @@
 // Phone frame (M7–M8-R, revised R2): a realistic device around the working app (never a screenshot). The app inside
 // uses the site's own dark design; the device itself is light titanium so it stands out on the dark page. Framed sizes
 // (640 px and up) are driven by the viewport height so the whole simulation fits one screen below the navigation
-// (globals.css: .phone-lg, .phone-md); below 640 px the app fills the width with no frame. The screen is a positioned
-// container, so in-app screens, the notification banner and the walkthrough spotlight stay inside it.
+// (globals.css: .phone-lg, .phone-md). The screen is a positioned container, so in-app screens, the notification banner
+// and the walkthrough spotlight stay inside it. Below 640 px (M9.4) there is no device at all: on a real phone the app is
+// the page, so the screen has no fixed height and no inner scroll (the page scrolls; header, alert and tab bar stick),
+// and detail screens cover the viewport.
 
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { BatteryFull, Signal, Wifi } from "lucide-react";
@@ -32,7 +34,7 @@ const SETTLED_TICKS = 3;
  * never the page. Re-measured while active, since the app re-renders as the replay moves. Readiness is bounded: a
  * target inside the fan's feed counts only once that feed matches the replay position, so the ring never lands on a
  * card from the previous moment while the new one loads. */
-function TourSpot({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
+export function TourSpot({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
   const spot = useWorkspace((s) => s.spot);
   const [box, setBox] = useState<Box | null>(null);
   useEffect(() => {
@@ -53,8 +55,17 @@ function TourSpot({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
         if (!root || !el) continue;
         const feedAt = el.closest<HTMLElement>("[data-feed-position]")?.dataset.feedPosition;
         if (feedAt !== undefined && feedAt !== position) continue;
-        const sc = el.closest<HTMLElement>(".overflow-y-auto");
-        if (seen < SETTLED_TICKS && sc && root.contains(sc)) {
+        const inner = el.closest<HTMLElement>("[data-app-scroll]");
+        // Below 640 px the app does not scroll inside itself: the page does (the view between the sticky remote and the
+        // walkthrough dock). Bring the target into that view once, when the step starts.
+        const sc = inner && root.contains(inner) && inner.scrollHeight > inner.clientHeight + 1 ? inner : null;
+        if (!sc && inner && seen < SETTLED_TICKS) {
+          const r = el.getBoundingClientRect();
+          const top = 90, bottom = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0) - 60;
+          if (r.top < top || r.top > bottom) { seen = 0; window.scrollBy({ top: r.top - top - 16, behavior: "smooth" }); }
+          else seen += 1;
+        }
+        if (seen < SETTLED_TICKS && sc) {
           const r = el.getBoundingClientRect(), c = sc.getBoundingClientRect();
           // Scroll only when the target's top is out of sight; a target that starts in view stays where it is, so the
           // score above it (two-phone views) is not scrolled away.
@@ -100,7 +111,7 @@ export default function PhoneFrame({ children, label, size = "lg" }: { children:
         <span className="absolute -left-[3px] top-44 hidden h-14 w-[3px] rounded-l bg-[#9ea3ad] sm:block" aria-hidden />
         <span className="absolute -right-[3px] top-36 hidden h-20 w-[3px] rounded-r bg-[#9ea3ad] sm:block" aria-hidden />
         <div className="sm:rounded-[2.9rem] sm:bg-black sm:p-[7px]">
-          <div ref={screen} className={`phone-screen ${size === "md" ? "phone-compact" : ""} relative flex h-[84dvh] min-h-[560px] flex-col overflow-hidden border-y border-line bg-bg sm:rounded-[2.45rem] sm:border-0`}>
+          <div ref={screen} className={`phone-screen ${size === "md" ? "phone-compact" : ""} relative flex flex-col bg-bg sm:h-[84dvh] sm:min-h-[560px] sm:overflow-hidden sm:rounded-[2.45rem]`}>
             <StatusBar />
             <div className="relative min-h-0 flex-1">{children}</div>
             <div className="hidden h-6 shrink-0 items-center justify-center bg-panel sm:flex" aria-hidden><span className="h-1 w-32 rounded-full bg-fg/80" /></div>

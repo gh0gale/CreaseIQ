@@ -7,6 +7,8 @@
 //   FanAvatar   initial-in-a-circle identity used on cards, the workspace and inside the app header
 //   FanCards    selectable fan cards with speech bubbles; selecting sets the workspace's active fan
 //   fanSummary  one-line preference summary from real preferences (follows, detail, alerts)
+// Below 768 px (M9.4) the cards become a plain list, one fan per row with nothing cut off at the screen edge: who the fan
+// is, what they follow, their detail and alert settings, and which one is selected; "Create your own" is the last row.
 
 import { useRef } from "react";
 import { Check, ChevronLeft, ChevronRight, Pencil, UserPlus } from "lucide-react";
@@ -53,7 +55,31 @@ export function FanCards({ onCreate, onEdit }: { onCreate: () => void; onEdit: (
   const by = (dir: number) => rail.current?.scrollBy({ left: dir * 312, behavior: "smooth" });
   const arrow = "absolute top-[calc((272px*10/16)/2)] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/20 backdrop-blur hover:bg-black md:flex sm:top-[calc((296px*10/16)/2)]";
   return (
-    <div className="relative">
+    <>
+    <ul className="space-y-2 md:hidden" aria-label="Choose a fan">
+      {order.map((id) => {
+        const p = personas[id];
+        if (!p) return null;
+        const on = id === active;
+        return (
+          <li key={id} className={`relative flex items-center gap-3 rounded-xl p-3 ${on ? "bg-accent/10 ring-2 ring-accent" : "bg-panel ring-1 ring-white/10"}`}>
+            <button className="absolute inset-0 z-10 rounded-xl" onClick={() => select(id)} aria-pressed={on} aria-label={`Watch as ${p.label}`} />
+            <FanAvatar id={id} label={p.label} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-bold leading-tight">{p.label} <span className="text-[13px] font-medium text-muted">· {FAN_STORY[id]?.who ?? "Your own fan"}</span></p>
+              <p className="mt-0.5 text-[12px] leading-snug text-muted first-letter:uppercase">{fanSummary(p, names)}</p>
+              {!FAN_STORY[id] && <button className="relative z-20 mt-1 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-accent" onClick={() => onEdit(id)}><Pencil size={12} aria-hidden />Edit</button>}
+            </div>
+            <span className={`flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-bold ${on ? "bg-accent text-white" : "bg-white/10 text-fg"}`}>{on ? <><Check size={12} aria-hidden />Watching</> : "Select"}</span>
+          </li>
+        );
+      })}
+      <li><button onClick={onCreate} className="flex min-h-14 w-full items-center gap-3 rounded-xl border-2 border-dashed border-white/15 p-3 text-left hover:border-accent/70">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/15 text-accent"><UserPlus size={18} aria-hidden /></span>
+        <span><span className="block text-[15px] font-bold">Create your own fan</span><span className="text-[12px] text-muted">Pick teams and players, or describe how you follow cricket</span></span>
+      </button></li>
+    </ul>
+    <div className="relative max-md:hidden">
     <button className={`${arrow} -left-3`} onClick={() => by(-1)} aria-label="Scroll fans left"><ChevronLeft size={22} /></button>
     <button className={`${arrow} -right-3`} onClick={() => by(1)} aria-label="Scroll fans right"><ChevronRight size={22} /></button>
     <ul ref={rail} className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] max-md:snap-x max-md:snap-mandatory" aria-label="Choose a fan">
@@ -102,5 +128,6 @@ export function FanCards({ onCreate, onEdit }: { onCreate: () => void; onEdit: (
       </li>
     </ul>
     </div>
+    </>
   );
 }

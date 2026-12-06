@@ -26,7 +26,8 @@ test("pinned insight, details with evidence and labelled verified text (AI off)"
   const phone = phones(page).first();
   const insight = phone.locator("[data-tour=insight]");
   await expect(insight).toContainText("Bumrah");
-  await expect(insight).toContainText(/Based on \d+ .* in \d+ matches \(IPL/);   // sample and scope stay on the card
+  await expect(insight).toContainText(/Past record · \d+ .* in \d+ matches/);           // sample stays on the card
+  await expect(insight).toContainText(/in the IPL/i);                                     // scope travels with the number
   await phone.locator("[data-tour=details]").click();
   await expect(page.getByText(/Verified facts, no AI/).first()).toBeVisible();
   await expect(page.getByText(/matches completed before 2025-04-07/).first()).toBeVisible();

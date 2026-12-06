@@ -309,3 +309,64 @@ Production (Render Free + Vercel Hobby), Playwright in Chrome and direct API cal
 - Browser (Chrome, 1440x900): navigation symbol visible (new drawing, ball dot present); Quick highlights opens stop 1/6 (Aarav); 0 console errors, 0 non-2xx responses. Screenshots `review/m9-3/prod-landing.png`, `review/m9-3/prod-tour.png`.
 - API: `/api/ready` ready, `cricsheet-2026-12-03.s3`; `/api/ai/status` enabled false, configured false, generation disabled, prepared 12, calls 0, attempts_used 0. Hosting unchanged (`render.yaml` plan free; no backend change since `68f89b2`).
 - Not checked: third-party preview caches (WhatsApp, LinkedIn, X). Not run: full QA, pytest, Playwright suite (no functional change).
+
+## 2026-12-06 — M9.4 mobile experience and attention-aware delivery (D-066)
+
+Environment: local production build (`next build` with `NEXT_PUBLIC_API_URL=http://localhost:8100`, served on 3300) against a review backend on 8100 with `AI_ENABLED=false` (prepared records only). Owner's dev servers on 3000 and 8000 left running and untouched.
+
+- `npx tsc --noEmit`, `npx eslint src e2e --quiet`: clean after each correction cycle. `next build`: pass.
+- Playwright suite (`E2E_API_PORT=8200 npx playwright test`, its own backend with AI off and production build, 1440x900 Chrome): first run 22 passed, 2 failed (the card's source wording changed by design; the landing test picked the hidden phone fan list). After cycle 2: landing and replay specs 9/9 and 10/10, then replay, tour and glance specs 11/11, including the full 15-stop walkthrough and Quick highlights. The other specs (availability, responsive) passed in the first run and are unaffected by the cycle-2 change.
+- Viewport sweep (scripted, Simulated stream, One fan, Two fans and Score app views, after two Next ball steps) in Chrome and in Playwright WebKit at 320x568, 360x740, 375x667, 390x844, 393x852, 430x932, 768x1024, 820x1180, 1024x768, 1366x768, 1440x900 and 1920x1080: horizontal overflow 0 and page errors 0 in all 96 runs. Below 640 px: no inner app scroller (the page scrolls), 0 visible phone frames in stream and comparison views. Stream overlays cover 5–10% of the field on phones (recording baseline: about 86%). Two fans: both columns start above the fold from 360 px; at 320 px they stack. Tablet and desktop keep the framed phones (inner scroll by design).
+- Tap targets on phones after cycle 1: Chrome 1–2 visible controls under 32 px per view (the How it works link at 31 px, the alert strip, the New insight pill), down from 17–21. Remaining 10 px labels recorded in KI-060.
+- Screenshots in git-ignored `review/m9-4/`: `before-*` from https://creaseiq-live.vercel.app at 390x844 (landing, fan selection, stream, one fan, compact insight, two fans, score app, guided tour, catch-up); `after-*` from the local production build at 390x844 (the same states plus Why it matters, Full analysis and Behind the Intelligence; desktop stream, one fan, two fans at 1440x900); `after-webkit-320-*` and `after-webkit-390-*`; `after-mobile-recording.webm` (about 25 s, Chrome mobile emulation).
+- AI: review backend `/api/ai/status` calls 0, attempts 0 at the end. Owner's local backend on 8000 (AI enabled) read calls 213 before the cache-only setup and 213 at the end. Screenshots taken earlier in the session against the 3000/8000 dev stack may have contributed to that cumulative counter; this cannot be attributed. The prepared AI cache file was not regenerated or modified.
+- Not run: backend pytest and ruff (no backend change). Not verified: a physical iPhone or Android phone (KI-058).
+
+## 2026-12-06 — M9.4 owner-review correction cycle (D-067)
+
+Environment: local production build (`NEXT_PUBLIC_API_URL=http://localhost:8100`, served on 3300) against an isolated review backend on 8100 with `AI_ENABLED=false`, non-persistent AI state in a temporary path (prepared records only). The owner's dev server (3000) and AI-enabled backend (8000) were not used and were left running. All browser results are **emulated** (Chrome mobile emulation and Playwright WebKit); no physical device.
+
+- `npx tsc --noEmit`, `npx eslint src e2e --quiet`: clean. `next build`: pass.
+- Backend: `pytest -q` 106 passed (full suite, after the `_card` change). Afterwards a comment in `test_personalisation.py` was moved to satisfy ruff E501, and `pytest tests/test_personalisation.py` gave 11 passed. `ruff check .`: all checks passed.
+- Glance unit tests (`e2e/glance.spec.ts`, pure): first 7 passed; one new spell test failed on "1 runs" (a regex in `glance.ts` held a literal backspace instead of `\b`; fixed, along with an older backspace in the entry-verb regex). Final: 9 passed.
+- Playwright suite, one run after the final code changes (`E2E_API_PORT=8200 npx playwright test`): 30 passed, 1 failed (`replay.spec.ts` "pinned insight…": the new assertion `/in the IPL/` was case-sensitive and the takeaway starts "In the IPL"; test fixed to `/in the IPL/i`). Rerun of `replay.spec.ts` only: 6 passed. The other 25 tests were not rerun.
+- Viewport sweep (Simulated stream, One fan, Two fans, Score app; 12 sizes from 320x568 to 1920x1080) in Chrome and WebKit:
+  - 96 views; 0 horizontal overflow; 0 page errors; stream overlay cover at most 21% of the field.
+  - Phones: one control under 32 px (the New insight pill), since enlarged to 40 px; the final sweep was not repeated after that change.
+  - At 320 px the two comparison columns stack (the pair line summarises them).
+  - Tablet and desktop small-control counts are unchanged (desktop speed buttons and tour list, by design).
+- Attention audit (scratchpad script replicating the client's notification dedupe, banner rule and insight memory; feed and events requests to 8100; match 1473458). Segments, playback speeds and counts:
+
+  | Segment | Positions | Speed | Updates | Events (important + critical) | Aarav banners | Aarav new primary / pinned changes / New-insight shows | Rajesh banners | Rajesh new primary / pinned changes |
+  |---|---|---|---|---|---|---|---|---|
+  | Start, Kohli arrives | 0–12 | 1× | 13 | 6 (1) | 3 | 0 / 1 / 0 | 0 | 1 / 2 |
+  | Quiet early overs | 20–45 | 1× | 26 | 1 (0) | 1 | 4 / 2 / 1 | 0 | 1 / 1 |
+  | Kohli fifty | 98–112 | 1× | 15 | 7 (2) | 3 | 4 / 1 / 3 | 0 | 0 / 0 |
+  | Middle overs | 112–200 | 5× | 19 | 14 (3) | 4 | 5 / 5 / 0 | 0 | 0 / 0 |
+  | Innings break, chase start | 245–275 | 1× | 31 | 11 (1) | 3 | 2 / 2 / 0 | 0 | 2 / 2 |
+  | Chase middle | 300–420 | 5× | 25 | 28 (5) | 7 | 0 / 0 / 0 | 0 | 0 / 0 |
+  | Final overs | 480–511 | 1× | 32 | 27 (13) | 10 | 6 / 5 / 1 | 5 | 6 / 5 |
+
+  Eligible notifications equalled banners, except for Aarav in the middle overs: 5 eligible notifications produced 4 banners, because one update grouped two. The pinned insight changed only when its context left the feed. No ranking or policy change was made (KI-061).
+- AI: review backend `/api/ai/status` reported calls 0 and attempts 0 at the end. The owner's backend on 8000 reported calls 213, unchanged from before this cycle (read-only GET). Usage during the earlier M9.4 screenshots remains unattributable, as reported before.
+- Screenshots and an emulated recording are in git-ignored `review/m9-4/owner-refinement/`, with a before and after index and iPhone LAN review steps.
+- Cleanup: review servers on 3300 and 8100 stopped; `.next-review` and `test-results` deleted; `frontend/tsconfig.json` build include lines reverted.
+- Not verified: a physical iPhone or Android phone (KI-058).
+
+## 2026-12-06 — M9.4 physical-device review environment and D-067 deployment compatibility (no implementation)
+
+- Review environment for the owner's iPhone:
+  - PC private Wi-Fi IPv4 (address not recorded; profile Public, unchanged).
+  - Backend on 0.0.0.0:8100: `AI_ENABLED=false`, generation "disabled", calls 0, attempts 0, prepared 12, non-persistent temporary state, `CORS_ORIGINS` set to the single LAN review origin on port 3300. That origin is echoed; an unrelated origin gets no CORS header.
+  - Frontend `next start -H 0.0.0.0 -p 3300` from a build with `NEXT_PUBLIC_API_URL` set to the LAN backend on port 8100, which is baked into the client chunk.
+  - Port 8000 is still bound to 127.0.0.1 and was not used.
+  - The temporary firewall rule is left for the owner to run as Administrator.
+- Compatibility checks, against the 8100 backend and the code:
+  - **Prepared AI and cache keys.** AI packages are built from the intelligence candidates (`f5_feed/explanation.package`), not from the feed card (`_card`). Cache keys are task, prompt version, provider, model, dataset and package. The D-067 change therefore cannot alter keys or prepared records.
+  - **Payload size.** Simple and Balanced feeds grow by 0.8–1.4 KB raw, 0.18–0.30 KB gzip (about 3–7%) at positions 40, 108, 260 and 500. Advanced feeds are unchanged.
+  - **Latency.** The values were already computed. Warm feeds took 2–4 ms; cold first requests took 0.5–1.1 s, from intelligence generation, which the change does not affect.
+  - **Withheld values and cutoff.** 852 evidence references across 4 presets and 32 positions at Simple depth: 3 insufficient, none with values; every scope carries the "matches completed before 2025-04-07" cutoff.
+  - **Deployed frontend (HEAD = origin/main) on the new backend.** It reads `values` only in the Evidence panel and the evidence explorer, so those panels now show values at every depth. No breakage.
+  - **New frontend on the old backend.** Values are missing below Advanced, so the glance builders return null and fall back to the cleaned first headline sentence, with no "Past record" source line. This is safe but weaker, so deploy the backend first.
+- Git exclusions confirmed with `git check-ignore`: `review/`, `/docs/*.mp4`, `.env`, `/data/`, `backend/var/`. No recordings, envs or databases are tracked. Temporary `frontend/.next-phone/` is not ignored, so it must not be staged; the cleanup deletes it.
+- Unchanged test reporting: the full browser suite ran once with 30 passed and 1 failed (an assertion); after the fix only `replay.spec.ts` was rerun (6 passed). There is no fresh 31/31 run. The layout sweep predates the final New insight pill change.

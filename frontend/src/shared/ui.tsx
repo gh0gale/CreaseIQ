@@ -43,7 +43,15 @@ type SheetProps = {
   open: boolean; onClose: () => void; title: string; children: ReactNode; side?: "right" | "left" | "bottom"; wide?: boolean;
 };
 
-/** In-app screen: covers the app screen (not the page), back button top-left, Escape closes. */
+/** True while the viewport is at most `maxWidth` px wide (M9.4). Server render and first paint assume a wide screen. */
+export function useNarrow(maxWidth = 767): boolean {
+  const query = `(max-width: ${maxWidth}px)`;
+  return useSyncExternalStore((cb) => { const m = matchMedia(query); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); },
+    () => matchMedia(query).matches, () => false);
+}
+
+/** In-app screen: covers the app screen (not the page), back button top-left, Escape closes. On a phone-sized screen,
+ * where the app runs full width in the page (M9.4), it covers the whole viewport like a native detail screen. */
 function ScreenSheet({ open, onClose, title, children }: SheetProps) {
   useEffect(() => {
     if (!open) return;
@@ -53,7 +61,7 @@ function ScreenSheet({ open, onClose, title, children }: SheetProps) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div role="dialog" aria-label={title} className="slide-in absolute inset-0 z-30 flex flex-col bg-bg">
+    <div role="dialog" aria-label={title} className="slide-in absolute inset-0 z-30 flex flex-col bg-bg max-sm:fixed max-sm:z-[60] max-sm:pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center gap-1 border-b border-line bg-panel px-2 py-2">
         <button className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Back" autoFocus><ChevronLeft size={18} /></button>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
@@ -92,15 +100,16 @@ export function Sheet(props: SheetProps) {
   return useContext(ScreenContext) ? <ScreenSheet {...props} /> : <DialogSheet {...props} />;
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label, size = "md" }: {
-  value: T; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => void; label: string; size?: "sm" | "md";
+/** Segmented control. An option's `short` label replaces its label below 640 px; `fill` stretches it to the width. */
+export function Segmented<T extends string>({ value, options, onChange, label, size = "md", fill = false }: {
+  value: T; options: { value: T; label: string; short?: string; hint?: string }[]; onChange: (v: T) => void; label: string; size?: "sm" | "md"; fill?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-lg bg-sunk p-0.5">
+    <div role="radiogroup" aria-label={label} className={`${fill ? "flex w-full" : "inline-flex flex-wrap"} gap-0.5 rounded-lg bg-sunk p-0.5`}>
       {options.map((o) => (
         <button key={o.value} role="radio" aria-checked={value === o.value} title={o.hint}
-          className={`${size === "sm" ? "min-h-7 px-2 text-[11px]" : "min-h-8 px-2.5 text-xs"} rounded-md font-medium transition-colors ${value === o.value ? "bg-fg text-bg shadow-sm" : "text-muted hover:text-fg"}`}
-          onClick={() => onChange(o.value)}>{o.label}</button>
+          className={`${size === "sm" ? "min-h-7 px-2 text-[11px]" : "min-h-8 px-2.5 text-xs max-sm:min-h-10"} ${fill ? "flex-1 whitespace-nowrap max-sm:px-1" : ""} rounded-md font-medium transition-colors ${value === o.value ? "bg-fg text-bg shadow-sm" : "text-muted hover:text-fg"}`}
+          onClick={() => onChange(o.value)}>{o.short ? <><span className="sm:hidden">{o.short}</span><span className="max-sm:hidden">{o.label}</span></> : o.label}</button>
       ))}
     </div>
   );

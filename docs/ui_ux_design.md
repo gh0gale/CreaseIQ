@@ -144,3 +144,67 @@ Final approval of the provisional product name.
 - *Catch-up:* "While you were away", then balls missed (overs), Before and Now scores, runs scored and wickets lost, "You missed" (the key moment), the chase now ("now need 63 from 26 balls; required rate up from 14.03 to 14.54") and one AI takeaway under "What matters now". Balanced and advanced detail add the fan's players while away. Full catch-up and Back to the match share one row; Full catch-up keeps every narrative section, the players and the timeline.
 - *Replay wording:* the phone score card reads Replay running only while the replay plays, and otherwise Replay paused, Innings break or Result. The value tag for current-match facts reads "this match", not LIVE. The score-app phone header reads Scores.
 - *Two phones:* each fan has one compact line (name, fan switch, what they follow). The phone height follows the viewport down to 380 px, with a minimum width of 252 px so text keeps its size. Both phones fit at 1920×1080, 1440×900 and 1366×768. At 1280×720 only the bottom 19 px of the bezel falls below the fold, and the tab bar stays visible.
+
+## Mobile experience and attention-aware delivery (M9.4, D-066)
+
+### Baseline (owner's phone recording, 62 s at 384x848, and code audit)
+
+| Problem seen | Root cause |
+|---|---|
+| Phone inside a phone: page navigation, app header, app tab bar and view tabs all on screen; the app scrolled inside a fixed-height frame | The phone frame kept a fixed height and an inner scroller below 640 px, so the page and the app competed for scrolling |
+| Stream: the alert banner (about 46% of the width) and the insight overlay (about 40%) covered most of the field | Two desktop overlays were reused at phone size |
+| Two fans shown one at a time behind tabs | Two phones cannot fit side by side, and the tab switch hid the comparison it was meant to show |
+| A tall control block and a large tour panel before the app | Two-row playback controls (speeds, restart, More) and the full GuideStart and GuidePanel at every width |
+| Fan cards clipped at the edge; "5,699" stat at the edge | A horizontal carousel of fixed 272 px cards; large stat type |
+| Metric-heavy insight cards; dense "More for you" | The glance card showed the whole headline, figures, the AI line and limitations, and every supporting row was always open |
+
+### Layout (phones, below 640 px)
+
+- **Flow mode.** The app is the page: no frame, no fixed height, no inner scroll. The app header shows the fan ("Aarav's CreaseIQ", tap for the profile) and the bell; the page navigation is not sticky on phones. The alert banner and the app tab bar are sticky; the tab bar sits above the walkthrough dock and the bottom safe area. In-app screens (insight detail, notifications) open full screen.
+- **Controls.** One row: previous, play, next, status, a speed button that cycles 0.5x, 1x, 2x and 5x, and More (restart and the rest). View tabs use short labels: Stream, One fan, Two fans, Score app.
+- **Stream.** The field is full width. The alert is a one-line strip on the field ("Wicket: PD Salt 4 (2) +2"); the top insight sits below the field with "Open Aarav's app". The transparency note stays.
+- **Two fans and Score app vs CreaseIQ (below 768 px).** One "Same match, same ball for both" header (score, overs, innings, phase, chase, current ball), then two columns from each fan's own feed request: who they follow, depth and alert level, their latest alert or why there is none (phone down, silent, nothing has met the level), their top insight at glance depth, their own New insight control, and "Open {fan}'s app". Score app vs CreaseIQ puts the conventional score app (batters, bowler, this over) beside the fan. Below 360 px the columns stack.
+- **Walkthrough.** A compact start panel; while a tour runs, a fixed bottom dock shows the stop, title (tap for the purpose), "Try:", the play-to or away status, Back and Next, and Leave. The desktop GuidePanel is unchanged. The spotlight scrolls the page once per stop on phones.
+- **Pick a fan.** A vertical list (avatar, name, summary, Watching or Select, Edit for custom fans, Create your own).
+
+### Three information layers (all widths)
+
+1. **Glance** (the card): a short title (the player, matchup or topic, initials dropped), one current line, one history line that keeps its figure, depth-dependent figures and the evidence source ("Past record · 95 balls in 16 matches · IPL, …").
+2. **Understand** ("Why it matters"): the full headline where the glance shortened it, the AI or plain takeaway (labelled), why this fan sees it, and the limitations. The card is frozen while open; "Updated since you opened it · Show latest" offers the newer revision. A rewind closes it.
+3. **Analyse** ("Full analysis"): the existing InsightDetail screen with every figure, the full explanation and the evidence, plus the complete past-record scope under the headline (competition, venue and "matches completed before" the replay date), which the glance source line omits.
+
+Glance text is derived from the structured, deterministic headline: parenthetical notes with words are dropped, numeric ones kept, and the sentence is cut at clause boundaries only. Words are never changed and no AI text is generated for it.
+
+### Quantity and depth
+
+- One primary insight by default; supporting insights fold under "More insights (N)"; earlier insights and background context fold too. When nothing ranks for the fan the card says so: "Nothing stands out for you right now. Enjoy the match…". Ranking is unchanged.
+- Depth sets density only: Simple shows one clause and no figures, Balanced two clauses and one figure, Advanced three clauses and two figures. Alerts stay a separate preference.
+
+### Notifications and catch-up
+
+- Banners show the first clause of the title ("Wicket: PD Salt 4 (2)") with the score in the detail line; the full title stays in the notification centre and the element's title. One banner at a time; a burst shows "+N". Pinned and frozen behaviour is unchanged.
+- The catch-up already opens concise (D-055) with Full catch-up on demand; M9.4 keeps its calculations and adds no AI summary.
+
+### Owner refinement (D-067)
+
+The owner reviewed the M9.4 screenshots and recording. This cycle replaced or refined parts of the M9.4 design above. Where they differ, this subsection takes precedence.
+
+- **Match first on phones.** A single app header ("Aarav's CreaseIQ · Switch fan") replaces the fan card on phones. It opens a "Whose app?" sheet with the fan list, that fan's preferences and "Create your own fan". The score is the first substantial content under the controls. The remote and the app scroll together and stop being sticky after the app, so neither stays pinned over the showcase content below. The alert banner sits above the score and does not cover it.
+- **Glance wording is type-aware** (`features/f5_feed/glance.ts`). It replaces the clause cutting described above. Each card type builds its own complete sentences from the card's structured values:
+  - matchup;
+  - batting phase, entry, current innings and role;
+  - bowling phase, spell, opening over and defending a target;
+  - checkpoint;
+  - first-innings outlook;
+  - chase and final over;
+  - target.
+
+  Scope travels with the number, for example "in the IPL at this venue" or "in the IPL since 2023". Past outcomes read as past results, never as a forecast. Any other card type shows its complete first sentence. The source line is "Past record · N unit in M matches". For this, the backend feed sends evidence values at every depth (D-067); before, it sent them at Advanced only.
+- **Layers.**
+  - The glance shows the title, the current line, the takeaway, the depth-dependent extra sentences and the source.
+  - "Why it matters" shows the rest of the record, the AI or plain takeaway (with AI observations folded), why this fan sees it, and the limitations. The "In full" repetition is gone.
+  - "Full analysis" is unchanged, including the "matches completed before" cutoff.
+- **Depth.** Simple shows the takeaway only. Balanced adds one supporting fact. Advanced adds two, plus the record and evidence on demand. Alerts remain a separate preference.
+- **Alerts.** Titles drop only bracketed notes that contain words and a trailing score ("Wicket: D Padikkal 37 (22)"). Player, event and milestone wording stay. The phone strip and banner have about 40 px targets.
+- **Two fans on phones.** Each column shows the fan's own top insight: title, takeaway, and "Why for {fan}" with the ranking reason. Below 360 px a one-line pair summary is added. The walkthrough rings the fan's insight on the comparison and uses mobile wording ("both fans", "two columns").
+- **Catch-up.** When the AI's "what matters now" only restates the runs and balls that the chase box shows, the initial view points to Full catch-up instead of repeating them. The AI text itself is not edited.

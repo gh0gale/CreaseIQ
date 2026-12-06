@@ -11,9 +11,12 @@
 // the result at 511.
 // Spotlight targets are semantic: "name#ref" rings the element with data-tour="name" whose data-ref contains ref (a
 // notification id, candidate id or player id), so a step never rings whichever card happens to sit in that place.
+// Below 640 px (M9.4) the current stop docks at the bottom of the screen (GuideDock): stop, title, what to try and Back /
+// Next, with the stop's story one tap away, so the app keeps the screen. The dock height is published as --dock-h so the
+// app's tab bar and the page end sit above it. GuideStart folds its step list and scenarios on every size.
 
-import { ArrowLeft, ArrowRight, LogOut, Moon, Play, RotateCcw, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, ChevronDown, LogOut, Moon, Play, RotateCcw, Sun } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { type History, historyKey, usePersonas } from "@/features/f1_tracking/personas";
 import { showNewInsight } from "@/features/f5_feed/for-you";
 import { type Mode, type Tour, useWorkspace } from "./store";
@@ -38,7 +41,17 @@ type Checkpoint = {
   /** When the play-to target is reached: press the fan's own "New insight" control (the normal interaction) if the
    * feed offers a newer top insight, then ring this target. */
   reveal?: { spot: string };
+  /** Wording and target for screens below 768 px, where the two-phone views are the compact comparison (M9.4). */
+  narrow?: { look?: string; done?: string; spot?: string };
 };
+
+const narrowScreen = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+/** The stop as this screen shows it: below 768 px the comparison views have no phones, so the stop says "both fans"
+ * and rings what the compact comparison actually shows. */
+function shown(c: Checkpoint): Checkpoint {
+  if (!c.narrow || !narrowScreen()) return c;
+  return { ...c, look: c.narrow.look ?? c.look, spot: c.narrow.spot ?? c.spot, play: c.play && { ...c.play, done: c.narrow.done ?? c.play.done } };
+}
 
 /** The walkthrough is one story told in four parts: one fan's match, why it differs from a score app, a second fan with
  * different needs, and full time. Each part opens with a sentence that links it to the one before. */
@@ -79,13 +92,16 @@ export const CHECKPOINTS: Checkpoint[] = [
 
   { part: 2, chapter: "Score app", title: "Score app vs CreaseIQ", position: 108, mode: "traditional", active: "aarav",
     purpose: "Same moment, Kohli's fifty, in a conventional score app and in Aarav's CreaseIQ. Both show the facts; only one says what they mean for this fan.",
-    look: "Compare the two phones: score and balls on the left; Aarav's alert, insight and evidence on the right." },
+    look: "Compare the two phones: score and balls on the left; Aarav's alert, insight and evidence on the right.",
+    narrow: { look: "Compare the two columns: the score app's score and balls on the left; Aarav's alert and top insight on the right." } },
 
   { part: 3, chapter: "Two fans", title: "Same match, different fans", position: 100, mode: "compare", active: "aarav", compare: "rajesh",
     play: { to: 108, label: "Play to Kohli's fifty", done: "Done. Same score on both phones; Aarav's top insight is Kohli's innings, Rajesh's is the team's position." },
     reveal: { spot: "insight" },
     purpose: "Now meet Rajesh, a busy Mumbai supporter who wants few alerts. Same balls, same facts, side by side with Aarav.",
-    look: "Aarav is alerted to Kohli's fifty and his top insight becomes Kohli's innings; Rajesh's phone stays quiet and keeps the team's position." },
+    look: "Aarav is alerted to Kohli's fifty and his top insight becomes Kohli's innings; Rajesh's phone stays quiet and keeps the team's position.",
+    narrow: { done: "Done. Same score for both fans; Aarav's top insight is Kohli's innings, Rajesh's is the team's position.",
+      look: "Aarav is alerted to Kohli's fifty and his top insight becomes Kohli's innings; Rajesh gets no alert and keeps the team's position." } },
   { part: 3, chapter: "Catch-up", title: "Step away, come back", position: 379, mode: "single", active: "rajesh", absence: { from: 379, to: 453 },
     purpose: "Mumbai's chase starts and Rajesh puts his phone down. The match plays on without him; his alerts wait.",
     look: "When he comes back, a short catch-up shows how the chase changed and the biggest moment he missed." },
@@ -98,7 +114,8 @@ export const CHECKPOINTS: Checkpoint[] = [
 
   { part: 4, chapter: "Result", title: "The result, and two reports", position: 511, mode: "compare", active: "aarav", compare: "rajesh", spot: "report",
     purpose: "The replay reaches the recorded result. Only now is the post-match report available, and each fan gets his own.",
-    look: "Open each report: it is written for that fan's follows and detail level. If an alert covers the button, it clears in a few seconds." },
+    look: "Open each report: it is written for that fan's follows and detail level. If an alert covers the button, it clears in a few seconds.",
+    narrow: { spot: "open-app", look: "Open each fan's app to read their report: it is written for that fan's follows and detail level." } },
   { part: 4, chapter: "Behind", title: "Behind the intelligence", position: 40, mode: "single", active: "aarav", behind: true,
     purpose: "To see how one answer is made, we go back to Bumrah's first over, when Kohli faces him. The pipeline below shows that ball: the history searched, the evidence, the ranking for Aarav and the AI.",
     look: "Click through the six steps below; move the ball or switch fan and the values change." },
@@ -116,7 +133,9 @@ export const QUICK: Checkpoint[] = [
     purpose: "Bumrah comes on to bowl at Kohli. Aarav gets their record against each other from past IPL matches, with the sample behind it.",
     look: "Tap the Kohli v Bumrah row for every figure and the source matches." }),
   stop("Two fans", { purpose: "Rajesh, a Mumbai fan, watches the same balls with few alerts. Kohli's fifty alerts Aarav only, and each gets a different top insight.",
-    look: "Same score on both phones; Aarav sees Kohli's innings, Rajesh the team's position." }),
+    look: "Same score on both phones; Aarav sees Kohli's innings, Rajesh the team's position.",
+    narrow: { look: "Same score for both fans; Aarav sees Kohli's innings, Rajesh the team's position.",
+      done: "Done. Same score for both fans; Aarav's top insight is Kohli's innings, Rajesh's is the team's position." } }),
   stop("Catch-up", { purpose: "Rajesh puts his phone down during Mumbai's chase. The match plays on.", look: "When he is back, the catch-up shows the score change and the moment he missed." }),
   stop("Behind", { purpose: "Back to Bumrah's first over, to see how Aarav's insight was made: history searched, sample checked, ranked for him, then explained by AI.", look: "Click through the six steps below." }),
 ];
@@ -146,7 +165,7 @@ export function goToCheckpoint(i: number) {
   ws.setMode(c.mode);
   ws.setBehind(!!c.behind);
   ws.showTab(c.tab ?? "home");
-  ws.setSpot(c.spot ?? null);
+  ws.setSpot(shown(c).spot ?? null);
   if (c.behind) setTimeout(() => document.getElementById("behind")?.scrollIntoView({ behavior: "smooth" }), 80);
   if (c.absence) usePersonas.getState().leave(c.active, GUIDE_MATCH, c.absence.from);
   const to = c.play?.to ?? c.absence?.to;
@@ -259,7 +278,7 @@ export function GuidePanel() {
   const tour = useWorkspace((s) => s.tour);
   if (step === null) return null;
   const list = stopsOf(tour);
-  const c = list[step];
+  const c = list[step] && shown(list[step]);
   if (!c) return null;
   const who = [c.active, c.compare].filter((x): x is string => !!x).map((id) => id.charAt(0).toUpperCase() + id.slice(1)).join(" and ");
   return (
@@ -273,7 +292,7 @@ export function GuidePanel() {
       </div>
       <div className="space-y-1.5">
         <h3 className="display text-[2rem]">{c.title}</h3>
-        <p className="text-xs text-muted">Demo set to {who} · {VIEW[c.mode]}</p>
+        <p className="text-xs text-muted">Demo set to {who} · {c.mode === "compare" && c.narrow && narrowScreen() ? "both fans side by side" : VIEW[c.mode]}</p>
         <p className="text-[15px] leading-snug">{c.purpose}</p>
         <p className="text-sm leading-snug text-muted"><span className="font-semibold text-fg">Try: </span>{c.look}</p>
       </div>
@@ -295,32 +314,76 @@ export function GuidePanel() {
   );
 }
 
+/** The current stop as a bottom dock on phone-sized screens (M9.4). Collapsed: stop number, title, what to try, the
+ * stop's play status and Back / Next. Expanded: the full story of the stop. */
+export function GuideDock() {
+  const step = useWorkspace((s) => s.guide);
+  const tour = useWorkspace((s) => s.tour);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    const root = document.documentElement;
+    if (!el) { root.style.removeProperty("--dock-h"); return; }
+    const ro = new ResizeObserver(() => root.style.setProperty("--dock-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty("--dock-h"); };
+  }, [step]);
+  if (step === null) return null;
+  const list = stopsOf(tour);
+  const c = list[step] && shown(list[step]);
+  if (!c) return null;
+  return (
+    <div ref={box} className="fixed inset-x-0 bottom-0 z-50 space-y-2 border-t border-accent/40 bg-panel/95 px-3 pt-2 shadow-[0_-12px_32px_rgba(0,0,0,0.55)] backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))]" role="region" aria-label="Walkthrough">
+      <div className="flex items-start gap-2">
+        <button className="min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="tag text-[11px] text-accent">{tour === "quick" ? "Highlights" : `Walkthrough · part ${c.part}`} · {step + 1}/{list.length}</span>
+          <span className="flex items-center gap-1 text-[15px] font-bold leading-tight">{c.title}<ChevronDown size={14} className={`shrink-0 text-muted ${open ? "rotate-180" : ""}`} aria-hidden /></span>
+        </button>
+        <button className="btn btn-sm btn-ghost h-9 w-9 px-0" onClick={() => leaveGuide(true)} aria-label="Leave walkthrough" title="Leave and explore freely"><LogOut size={15} /></button>
+      </div>
+      {open && <p className="arrive max-h-[30dvh] overflow-y-auto text-[13px] leading-snug">{c.purpose}</p>}
+      <p className={`text-[12px] leading-snug text-muted ${open ? "" : "line-clamp-2"}`}><span className="font-semibold text-fg">Try: </span>{c.look}</p>
+      {c.play && <PlayTo c={c as Checkpoint & { play: { to: number; label: string; done: string } }} />}
+      {c.absence && <AwayStory key={step} c={c as Checkpoint & { absence: { from: number; to: number } }} />}
+      <div className="flex gap-2">
+        <button className="btn min-h-10 flex-1" disabled={step === 0} onClick={() => goToCheckpoint(step - 1)} aria-label="Previous stop"><ArrowLeft size={14} aria-hidden />Back</button>
+        {step < list.length - 1
+          ? <button className="btn btn-primary min-h-10 flex-[2]" onClick={() => goToCheckpoint(step + 1)}>Next: {list[step + 1].chapter}<ArrowRight size={14} aria-hidden /></button>
+          : <button className="btn btn-primary min-h-10 flex-[2]" onClick={() => leaveGuide(true)}>Explore freely</button>}
+      </div>
+    </div>
+  );
+}
+
 /** Shown when no tour is running: quick highlights or the full walkthrough (each step can be opened directly), plus
- * other scenarios. */
+ * other scenarios. Below 640 px the heading and description fold away; the two tour buttons stay. */
 export function GuideStart() {
   const step = useWorkspace((s) => s.guide);
   if (step !== null) return null;
   const open = (i: number) => { startGuide("full"); goToCheckpoint(i); };
   return (
-    <section className="@container space-y-3 rounded-2xl bg-panel p-4" aria-label="Walkthrough">
+    <section className="@container space-y-3 rounded-2xl bg-panel p-4 max-sm:space-y-2 max-sm:p-3" aria-label="Walkthrough">
       <div className="space-y-1">
         <p className="tag text-accent">Guided tour</p>
-        <h3 className="display text-[2rem]">See it in action</h3>
-        <p className="text-sm leading-snug text-muted">A guided tour of the working prototype. It sets the right fan, view and moment for each feature; outside it, the demo is yours.</p>
+        <h3 className="display text-[2rem] max-sm:text-[1.5rem]">See it in action</h3>
+        <p className="text-sm leading-snug text-muted max-sm:hidden">A guided tour of the working prototype. It sets the right fan, view and moment for each feature; outside it, the demo is yours.</p>
       </div>
-      <button className="btn btn-primary min-h-11 w-full text-[15px]" onClick={() => startGuide("quick")}><Play size={15} aria-hidden fill="currentColor" />Quick highlights · 90 s</button>
-      <button className="btn min-h-11 w-full" onClick={() => startGuide("full")}>Full walkthrough · 15 steps, 5 min</button>
+      <div className="flex gap-2 max-sm:flex-row sm:flex-col">
+        <button className="btn btn-primary min-h-11 w-full whitespace-nowrap text-[15px] max-sm:flex-1 max-sm:px-2 max-sm:text-sm" onClick={() => startGuide("quick")}><Play size={15} aria-hidden fill="currentColor" /><span className="sm:hidden">Highlights · 90 s</span><span className="max-sm:hidden">Quick highlights · 90 s</span></button>
+        <button className="btn min-h-11 w-full whitespace-nowrap max-sm:flex-1 max-sm:px-2 max-sm:text-sm" onClick={() => startGuide("full")}><span className="sm:hidden">Full · 15 steps</span><span className="max-sm:hidden">Full walkthrough · 15 steps, 5 min</span></button>
+      </div>
       <details className="text-[13px]">
-        <summary className="cursor-pointer font-semibold text-muted hover:text-fg">All 15 steps</summary>
+        <summary className="cursor-pointer py-2.5 font-semibold text-muted hover:text-fg sm:py-0">All 15 steps</summary>
         <ol className="mt-1.5 grid grid-cols-1 gap-x-3 gap-y-1 @sm:grid-cols-2">
           {CHECKPOINTS.map((x, i) => (
-            <li key={x.title}><button className="flex w-full gap-1.5 rounded-md px-1 py-0.5 text-left text-muted hover:bg-white/5 hover:text-fg" onClick={() => open(i)}>
+            <li key={x.title}><button className="flex w-full gap-1.5 rounded-md px-1 py-0.5 text-left max-sm:min-h-10 max-sm:items-center text-muted hover:bg-white/5 hover:text-fg" onClick={() => open(i)}>
               <span className="w-4 shrink-0 text-right font-semibold text-accent">{i + 1}</span><span>{x.title}</span></button></li>
           ))}
         </ol>
       </details>
       <details className="text-[13px]">
-        <summary className="cursor-pointer font-semibold text-muted hover:text-fg">Other scenarios</summary>
+        <summary className="cursor-pointer py-2.5 font-semibold text-muted hover:text-fg sm:py-0">Other scenarios</summary>
         <ul className="mt-1.5 space-y-1">
           {MORE.map((x) => (
             <li key={x.title}><button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-white/5" onClick={() => {
