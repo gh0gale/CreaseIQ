@@ -370,3 +370,29 @@ Environment: local production build (`NEXT_PUBLIC_API_URL=http://localhost:8100`
   - **New frontend on the old backend.** Values are missing below Advanced, so the glance builders return null and fall back to the cleaned first headline sentence, with no "Past record" source line. This is safe but weaker, so deploy the backend first.
 - Git exclusions confirmed with `git check-ignore`: `review/`, `/docs/*.mp4`, `.env`, `/data/`, `backend/var/`. No recordings, envs or databases are tracked. Temporary `frontend/.next-phone/` is not ignored, so it must not be staged; the cleanup deletes it.
 - Unchanged test reporting: the full browser suite ran once with 30 passed and 1 failed (an assertion); after the fix only `replay.spec.ts` was rerun (6 passed). There is no fresh 31/31 run. The layout sweep predates the final New insight pill change.
+
+## 2026-12-06 — M9.4 production release verification (commit `53e9d83`, D-069)
+
+- Before the push, production showed AI disabled, prepared 12, calls 0, attempts 0, and `RATE_LIMIT_ENABLED=true` in `render.yaml`.
+- After the push:
+  - The Vercel JavaScript contains the new strings.
+  - The Render feed at Simple and Balanced depth (Aarav, position 40) carries values on 8 of 8 evidence references, with uncertainty null. This is the new payload; Claude did not trigger the Render deploy.
+- Production smoke, headless Chrome (`review/m9-4/production/`):
+  - Phone at 390 px:
+    - one fan: header present, glance with its source line, overflow 0;
+    - the alert banner does not overlap the score;
+    - stadium view: overflow 0;
+    - guided stop 10/15: Aarav "Kohli: 51 off 29", Rajesh "After 8 overs: 85/1", score 94/1;
+    - the next stop shows the catch-up;
+    - Highlights runs 1/6 to 6/6.
+  - Desktop at 1440 px: one and two phones, overflow 0.
+  - No failed responses and no page errors in any view.
+- API: `/api/health` 200; `/api/ready` ready; root 307 to the app; CORS only for the Vercel origin; nosniff, DENY and no-referrer headers present.
+- AI: `/api/ai/status` reports enabled false, configured false, generation disabled, prepared 12, calls 0, attempts 0, failures 0.
+- Branding: favicon, icon, touch icon and og image are byte-identical to the repository; title, canonical link and og:image are unchanged.
+- Not run: an exhaustive matrix (by instruction) and a live rate-limit test (configuration unchanged).
+- Earlier test results stand as reported:
+  - 106 backend tests passed; 9 glance tests passed after the correction.
+  - Full browser suite: 30 passed, 1 failed (assertion); after the fix, the targeted replay suite gave 6 passed. This is not a fresh 31/31 run.
+  - 96 emulated views showed 0 overflow and 0 page errors; that sweep ran before the final New insight size change.
+  - The physical iPhone result is owner-reported.

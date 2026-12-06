@@ -215,6 +215,13 @@ Facts behind it (official pages read 2026-12-05):
 - Verified on the deployed site at commit `9bb7b7c` (2026-12-05): all four assets 200 with the right type (`og.png` 1200x630), metadata and canonical on the production origin only, no localhost. Third-party preview caches not checked.
 - Platforms cache previews. To refresh or test: the Facebook Sharing Debugger ("Scrape Again"), the LinkedIn Post Inspector, and for WhatsApp or Slack a URL variant such as `https://creaseiq-live.vercel.app/?v=2`. Previews already shown in old messages do not change.
 
+### Frontend and backend release (M9.4, D-068)
+
+- M9.4 changed both services. The backend feed sends evidence values at every depth. The new frontend builds its glance wording from them; on an older backend it falls back to the first headline sentence. The older frontend shows the extra values only in its Evidence panel. Either order is safe, and a short mismatch is harmless.
+- Order used: push to `main`. Vercel deploys the frontend automatically and Render serves the same commit. Render's blueprint sets manual deploys; see the note under §17. Rollback: Vercel "Promote" the previous deployment first, then Render "Rollback" if needed (§16).
+- Check after release: a feed at Simple depth carries `values` on usable evidence and `uncertainty: null`; `/api/ai/status` still shows generation disabled, prepared 12, calls 0.
+- Verified at commit `53e9d83` (2026-12-06): see §17 and the validation log.
+
 ## 16. Rollback
 
 - Render: Rollback to the previous deploy in the dashboard. Vercel: Promote the previous deployment. Nothing is stored between deploys.
@@ -247,6 +254,21 @@ Results on the deployed site (Playwright in Chrome and direct API calls, 2026-12
   `access-control-allow-origin`, another origin does not; preflight 200; frontend 200; `/api/ai/status` generation
   disabled, not configured, 12 prepared records, 0 calls and attempts; `count=999` on `/step` rejected with 422.
 - Cold start after idle: not verified (step 5); accepted as a known limitation (D-062).
+
+M9.4 release, commit `53e9d83` (2026-12-06; production smoke in headless Chrome and direct API calls, plus the owner's own iPhone test before release):
+- Vercel served the new frontend; the JavaScript contains the new strings. Render served the new feed payload: values on all 8 evidence references at Simple and Balanced depth, `uncertainty` null below Advanced. Claude did not trigger the Render deploy. Although `render.yaml` sets manual deploys, the new payload was live within minutes of the push, so check the service's auto-deploy setting in the dashboard.
+- `/api/health` 200, `/api/ready` ready (`cricsheet-2026-12-03.s3`), root 307 to the app. CORS allows only the Vercel origin. Security headers present.
+- `/api/ai/status`: `enabled: false`, `configured: false`, generation disabled, prepared 12, calls 0, attempts 0, failures 0, before and after the smoke run.
+- Phone emulation at 390 px, with no failed requests and no page errors:
+  - One fan: app header, glance with its "Past record" source line, no overflow.
+  - Alert banner does not overlap the score.
+  - Stadium view: no overflow.
+  - Guided comparison at 94/1: Aarav "Kohli: 51 off 29", Rajesh "After 8 overs: 85/1".
+  - Catch-up appears.
+  - Highlights tour runs 1/6 to 6/6.
+- Desktop at 1440 px: one and two phones, no overflow.
+- Favicon, icon, touch icon and `og.png` are byte-identical to the repository. Title, canonical link and `og:image` are unchanged.
+- Rate limiting: `RATE_LIMIT_ENABLED=true` in `render.yaml` is unchanged and the service's environment was not edited. Not exercised live, to avoid loading production.
 
 ## 18. Browser tests
 

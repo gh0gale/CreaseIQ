@@ -388,3 +388,8 @@ Append one entry per meaningful task. Newest last.
   - `frontend/.next-phone/` and the temporary AI state deleted;
   - no "CreaseIQ" firewall rule present (read without admin rights);
   - the owner's 3000 and 8000 servers left running.
+
+## 2026-12-06 — M9.4 release and closure (D-069)
+
+- Commit `53e9d83` pushed to `main`. Vercel and Render both serve it, and production is verified (validation log).
+- Closure records added: D-069, status, `CLAUDE.md`, deployment runbook (M9.4 release section and §17 results). Documentation only.
