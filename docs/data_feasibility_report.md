@@ -467,7 +467,7 @@ Shortlisting method (`candidates.py`):
 - Wikidata (if used): CC0. No attribution is required, though it is good practice.
 
 ## 12. Approval and clarifications (3 December 2026)
-- **Approved:** the data foundation and the decisions recorded as D-024 to D-029 in `.claude/context/decisions.md`.
+- **Approved:** the data foundation and the decisions recorded as D-024 to D-029 in the project decision log.
 - **Clarifications made after review:**
   1. The innings-length check is format-specific: T20 at most 120 legal balls; ODI at most 300 (section 3.2).
   2. Always-present fields are now distinguished from event- and situation-conditional fields (section 3.1).

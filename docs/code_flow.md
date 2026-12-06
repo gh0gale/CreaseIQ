@@ -1,6 +1,6 @@
 # Code flow
 
-How the repository is organised and how a request moves through it. Names below are the actual modules and functions. Update this file after any meaningful implementation change (`.claude/rules/code-organization.md`).
+How the repository is organised and how a request moves through it. Names below are the actual modules and functions. Update this file after any meaningful implementation change.
 
 **Implemented:** F0 data foundation (M1); shared match state and replay (M2); shared historical evidence (M3); F3 match intelligence and F4 player intelligence (M4); F1 tracking and preferences, F2 events and notifications, F5 personalised feed ranking and grouping (M5); the shared AI provider, grounding validation, F5 AI explanations, F6 catch-up, match-so-far and post-match summaries, F1 natural-language preferences, and the KI-037 situation lifecycle (M6).
 

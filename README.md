@@ -291,6 +291,8 @@ Requirements:
 - about 200 MB of disk space.
 
 ```bash
+git clone https://github.com/gh0gale/CreaseIQ.git && cd CreaseIQ/backend
+
 # Backend data (from backend/): pinned snapshot, verified by SHA-256, then the analytical build (~30 s)
 uv sync
 uv run python -m f0_data.acquire
@@ -362,7 +364,7 @@ All of the following are accepted by the product owner. They are not fixed.
 - Rapid repeated clicks are coalesced.
 - Feed feedback and notification snooze are deferred.
 
-Full list: [.claude/context/known-issues.md](.claude/context/known-issues.md).
+Operational limits and their mitigations: [docs/deployment_runbook.md](docs/deployment_runbook.md).
 
 ## Data attribution and acknowledgements
 

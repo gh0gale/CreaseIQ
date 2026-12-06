@@ -5,8 +5,11 @@
 *.pem
 *.key
 
-# Claude Code local (per-user) settings
-.claude/settings.local.json
+# Local AI-assisted development (agent instructions, context, logs): kept locally, not published
+/CLAUDE.md
+CLAUDE.local.md
+/.claude/
+/frontend/AGENTS.md
 
 # OS / editor
 .DS_Store
@@ -33,14 +36,16 @@ __pycache__/
 backend/.venv/
 .pytest_cache/
 .ruff_cache/
-frontend/node_modules/
+node_modules/
+*.duckdb
+*.duckdb.wal
 frontend/.next/
 frontend/out/
 frontend/next-env.d.ts
 *.tsbuildinfo
 
 # Local review artefacts (screenshots, recordings)
-review/
+/review/
 
 # Screen recordings (too large for GitHub; keep locally)
 *.mp4
@@ -63,5 +68,10 @@ frontend/playwright/.cache/
 # Packaged dataset artefacts (built by tools/package_dataset)
 /dist/
 
-# Playwright production build
-/frontend/.next-e2e/
+# Temporary Next.js build directories (browser tests, local and phone review builds)
+/frontend/.next-*/
+
+# Python bytecode and coverage
+*.py[cod]
+.coverage
+htmlcov/
